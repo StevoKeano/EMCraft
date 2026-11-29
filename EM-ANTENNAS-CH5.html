@@ -9127,7 +9127,7 @@
       function selectModule(idx) {
         if (!modules.length || idx < 0 || idx >= modules.length) return;
         activeIdx = idx;
-        const mod = modules[idx];
+        const mod = modules[idx]; const _m=mod.title.match(/^(5-[0-9]+)/); if(_m)history.replaceState(null,"","#mod-"+_m[1]);
         moduleList
           .querySelectorAll(".mod-btn")
           .forEach((b) =>
@@ -9195,6 +9195,7 @@
         renderer.render(scene, camera);
         requestAnimationFrame(animate);
       }
+      const _initHash=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");if(!h)return;const i=modules.findIndex(m=>m.id===h||m.title.startsWith(h+" "));if(i>=0&&i!==activeIdx)selectModule(i);};_initHash();window.addEventListener("hashchange",_initHash);
       requestAnimationFrame(animate);
     </script>
   <!-- Ask Gemini In-App Continuous Chat Popover -->
@@ -9465,7 +9466,7 @@
     }
     selectedText = txt;
     lastRect = rect;
-    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 
