@@ -248,7 +248,7 @@
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <meta name="app-version" content="2026.11.29.150401">
+  <meta name="app-version" content="2026.11.29.154606">
 </head>
 <body>
 
@@ -1873,6 +1873,7 @@ requestAnimationFrame(animate);
     }
     selectedText = txt;
     lastRect = rect;
+    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 
@@ -1882,10 +1883,16 @@ requestAnimationFrame(animate);
 
   pill.addEventListener('mousedown', (e) => e.preventDefault());
   pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';
     quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
-    inputEl.value = '';
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
     positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
     setTimeout(() => inputEl.focus(), 20);
   });
@@ -1909,7 +1916,7 @@ requestAnimationFrame(animate);
 
   async function submitToGemini() {
     const extra = inputEl.value.trim();
-    if (!extra && !selectedText) return;
+    if (!extra && !selectedText) { inputEl.focus(); return; }
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';

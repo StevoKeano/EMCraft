@@ -171,7 +171,7 @@
     box-sizing: border-box;
   }
 </style>
-  <meta name="app-version" content="2026.11.29.150401">
+  <meta name="app-version" content="2026.11.29.154606">
 </head>
 <body>
 <div id="app">
@@ -3143,82 +3143,6 @@ requestAnimationFrame(animate);
 })();
 </script>
 
-<!-- Ask Gemini In-App Continuous Chat Popover -->
-<style>
-  #askGeminiPill {
-    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
-    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
-    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
-    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
-    transition: transform 0.12s ease, background 0.15s ease;
-  }
-  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
-  #askGeminiBox {
-    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
-    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
-    padding: 12px; border-radius: 12px;
-    background: #101927; border: 1px solid #355075; color: #e6eef8;
-    font: 13px/1.45 system-ui, -apple-system, sans-serif;
-    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
-  }
-  #askGeminiBox .ag-head {
-    display: flex; justify-content: space-between; align-items: center;
-    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
-  }
-  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 8px; }
-  #askGeminiBox .ag-clear {
-    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
-    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
-  }
-  #askGeminiBox .ag-clear:hover { color: #fff; border-color: #5ab0ff; }
-  #askGeminiBox .ag-close {
-    background: none; border: none; color: #8fa6c4; font-size: 17px;
-    cursor: pointer; padding: 0 4px; line-height: 1;
-  }
-  #askGeminiBox .ag-quote {
-    font-size: 11.5px; color: #b7c8df; background: #0b121c;
-    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
-    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
-  }
-  #agThread {
-    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
-    max-height: 310px; padding-right: 2px;
-  }
-  #agThread:empty { display: none; }
-  .ag-msg {
-    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
-    word-wrap: break-word;
-  }
-  .ag-msg.user {
-    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
-  }
-  .ag-msg.model {
-    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
-  }
-  .ag-msg.model p { margin: 0 0 6px 0; }
-  .ag-msg.model p:last-child { margin-bottom: 0; }
-  .ag-msg.err {
-    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
-  }
-  #askGeminiBox textarea {
-    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
-    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
-    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
-    outline: none; flex-shrink: 0;
-  }
-  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
-  #askGeminiBox .ag-foot {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
-  }
-  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
-  #askGeminiBox .ag-send {
-    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
-    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
-  }
-  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
-  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
-</style>
 <!-- Auto Version Check & Update Banner -->
 <style>
   #appUpdateBanner {
@@ -3482,7 +3406,6 @@ requestAnimationFrame(animate);
   }
 
   function checkSelection() {
-    if (isHidden) return;
     const sel = window.getSelection();
     const txt = sel ? sel.toString().trim() : '';
     if (!txt || txt.length < 2 || !sel.rangeCount) {
@@ -3498,6 +3421,7 @@ requestAnimationFrame(animate);
     }
     selectedText = txt;
     lastRect = rect;
+    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 
@@ -3507,12 +3431,16 @@ requestAnimationFrame(animate);
 
   pill.addEventListener('mousedown', (e) => e.preventDefault());
   pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
     isHidden = false;
     if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';
     quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
-    inputEl.value = '';
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
     positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
     setTimeout(() => inputEl.focus(), 20);
   });
@@ -3527,6 +3455,8 @@ requestAnimationFrame(animate);
   function unhideBox() {
     isHidden = false;
     if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
     box.style.display = 'flex';
     if (!box.style.left || !box.style.top) {
       positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
@@ -3558,7 +3488,7 @@ requestAnimationFrame(animate);
 
   async function submitToGemini() {
     const extra = inputEl.value.trim();
-    if (!extra && !selectedText) return;
+    if (!extra && !selectedText) { inputEl.focus(); return; }
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
