@@ -3581,7 +3581,7 @@ modules.push({
     function loadModule(idx) {
       if (!modules.length) return;
       const mod = modules[Math.max(0, Math.min(modules.length - 1, idx))];
-      activeMod = mod;
+      activeMod = mod; const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id));
       while (content.children.length > 0) {
         content.remove(content.children[0]);
       }
@@ -3670,7 +3670,7 @@ modules.push({
       if (activeMod && typeof activeMod.tick === 'function') { try { activeMod.tick(dt); } catch (e) { console.warn('tick error:', e); activeMod.tick = null; } }
       renderer.render(scene, camera);
     }
-    if (modules.length > 0) loadModule(0);
+    if (modules.length > 0) { const _findIdx=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");return h?modules.findIndex(m=>m.id===h||(m.title||"").startsWith(h+" ")):-1;}; const _i=_findIdx(); loadModule(_i>=0?_i:0); window.addEventListener("hashchange",()=>{const _j=_findIdx();if(_j>=0)loadModule(_j);}); }
     requestAnimationFrame(animate);
   </script>
 <!-- Ask Gemini In-App Continuous Chat Popover -->
@@ -3941,7 +3941,7 @@ modules.push({
     }
     selectedText = txt;
     lastRect = rect;
-    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 

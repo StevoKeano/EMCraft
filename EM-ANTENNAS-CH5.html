@@ -435,7 +435,7 @@
           >John D. Kraus &amp; Daniel A. Fleisch · Electromagnetics with
           Applications · Ch. 5 Antennas, Radiation, and Wireless Systems</span
         >
-        <span class="badge" id="status-badge">0 / 0<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EM-ANTENNAS-CH5.html" target="_blank" rel="noopener noreferrer" title="View EM-ANTENNAS-CH5.html commit history on GitHub" aria-label="View EM-ANTENNAS-CH5.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></span>
+        <span class="badge" id="status-badge">0 / 0</span><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EM-ANTENNAS-CH5.html" target="_blank" rel="noopener noreferrer" title="View EM-ANTENNAS-CH5.html commit history on GitHub" aria-label="View EM-ANTENNAS-CH5.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a>
       </header>
       <div id="body">
         <aside id="sidebar">
@@ -9380,6 +9380,7 @@
   const hintEl = document.getElementById('agHint');
   if (!pill || !box) return;
 
+  let isHidden = false;
   let selectedText = '';
   let lastRect = null;
   const chatHistory = [];

@@ -2179,6 +2179,7 @@ function buildQuiz(mod) {
 }
 
 function loadModule(mod) {
+  if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
   active = mod;
   controls.target.set(0, 0, 0);
   if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
@@ -2206,7 +2207,7 @@ for (const mod of modules) {
   li.addEventListener('click', () => loadModule(mod));
   listEl.appendChild(li);
 }
-if (modules.length) loadModule(modules[0]);
+if (modules.length) { const _findMod=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");return h?modules.find(m=>m.id===h||(m.title||"").startsWith(h+" ")):null;}; loadModule(_findMod()||modules[0]); window.addEventListener("hashchange",()=>{const _m2=_findMod();if(_m2)loadModule(_m2);}); }
 
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -2436,7 +2437,7 @@ requestAnimationFrame(animate);
     }
     selectedText = txt;
     lastRect = rect;
-    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 

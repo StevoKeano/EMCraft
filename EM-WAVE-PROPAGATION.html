@@ -432,7 +432,7 @@
           Propagation, Attenuation, Polarization, Reflection, Refraction &amp;
           Diffraction</span
         >
-        <span class="badge" id="status-badge">0 / 0<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EM-WAVE-PROPAGATION.html" target="_blank" rel="noopener noreferrer" title="View EM-WAVE-PROPAGATION.html commit history on GitHub" aria-label="View EM-WAVE-PROPAGATION.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></span>
+        <span class="badge" id="status-badge">0 / 0</span><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EM-WAVE-PROPAGATION.html" target="_blank" rel="noopener noreferrer" title="View EM-WAVE-PROPAGATION.html commit history on GitHub" aria-label="View EM-WAVE-PROPAGATION.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a>
       </header>
       <div id="body">
         <aside id="sidebar">
@@ -4840,7 +4840,7 @@
       function selectModule(idx) {
         if (!modules.length || idx < 0 || idx >= modules.length) return;
         activeIdx = idx;
-        const mod = modules[idx];
+        const mod = modules[idx]; const _m=mod.title.match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id));
         moduleList
           .querySelectorAll(".mod-btn")
           .forEach((b) =>
@@ -4906,6 +4906,7 @@
         renderer.render(scene, camera);
         requestAnimationFrame(animate);
       }
+      const _initHash=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");if(!h)return;const i=modules.findIndex(m=>m.id===h||m.title.startsWith(h+" "));if(i>=0&&i!==activeIdx)selectModule(i);};_initHash();window.addEventListener("hashchange",_initHash);
       requestAnimationFrame(animate);
     </script>
   <!-- Ask Gemini In-App Continuous Chat Popover -->
@@ -5176,7 +5177,7 @@
     }
     selectedText = txt;
     lastRect = rect;
-    pill.textContent = isHidden ? '✦ Unhide Gemini' : '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Gemini';
     positionNearRect(pill, rect, 8);
   }
 
