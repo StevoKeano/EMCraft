@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>How Countries Go Broke: The Big Debt Cycle</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121a2e; --panel2:#0f1626; --line:#24314d;
+    --ink:#e8eefc; --muted:#9fb0cf; --accent:#7fd1ff; --good:#4fd18b;
+    --warn:#f2b544; --bad:#ff6b6b; --gold:#ffd166;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #app{display:grid;grid-template-columns:340px 1fr;height:100vh;overflow:hidden}
+  #sidebar{background:var(--panel);border-right:1px solid var(--line);padding:14px;
+    overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+  h1{font-size:17px;margin:0;line-height:1.25}
+  .sub{font-size:12px;color:var(--muted);margin:0}
+  .modlist{display:flex;flex-direction:column;gap:6px}
+  .modbtn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    padding:8px 10px;border-radius:8px;text-align:left;font-size:12.5px;cursor:pointer}
+  .modbtn.active{border-color:var(--accent);background:#16233d}
+  .controls{display:flex;flex-direction:column;gap:10px}
+  .ctl{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .ctl label b{color:var(--ink);font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  select{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:6px;padding:6px;font-size:12px}
+  .lesson{font-size:12.5px;line-height:1.55;color:#cfdcf3;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:10px}
+  .quiz{display:flex;flex-direction:column;gap:8px}
+  .qcard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px}
+  .qcard .opts{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+  .qcard button{background:#1b2740;border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:6px 8px;text-align:left;font-size:12px;cursor:pointer}
+  .qcard button.ok{border-color:var(--good);background:#12351f}
+  .qcard button.no{border-color:var(--bad);background:#3a1620}
+  #main{position:relative;display:flex;flex-direction:column;min-width:0}
+  #stage{flex:1;min-height:0;position:relative}
+  #stage canvas{display:block}
+  #hud{position:absolute;top:12px;left:12px;right:12px;pointer-events:none;
+    background:rgba(10,16,30,.72);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;backdrop-filter:blur(6px)}
+  #hudTitle{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:4px}
+  #hudEq{font-size:13px;color:#dbe7ff;margin-bottom:6px}
+  #hudRows{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+  #hudRows span b{color:var(--ink)}
+  #chartWrap{background:var(--panel);border-top:1px solid var(--line);padding:8px 12px}
+  #chartEl{width:100%;max-width:640px;height:400px;display:block;margin:0 auto;
+    background:#0d1424;border:1px solid var(--line);border-radius:8px}
+  #sliderTip{position:fixed;pointer-events:none;background:#1b2740;border:1px solid var(--accent);
+    color:var(--ink);font-size:11px;padding:4px 7px;border-radius:6px;opacity:0;transition:opacity .12s}
+  .guides{font-size:12.5px;line-height:1.55;color:#cfdcf3}
+  .guides h4{margin:8px 0 4px;font-size:12.5px;color:var(--accent)}
+  .guides p{margin:0 0 6px}
+  .tabs{display:flex;gap:6px}
+  .tabs button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:6px;padding:6px;font-size:12px;cursor:pointer}
+  .tabs button.active{color:var(--ink);border-color:var(--accent)}
+  @media (max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+</style>
+  <meta name="app-version" content="2026.11.29.150401">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1><!-- APP_TITLE -->How Countries Go Broke: The Big Debt Cycle</h1>
+    <p class="sub"><!-- APP_SUBTITLE -->Ray Dalio — U.S. Debt Dynamics &amp; The 3% Rule</p>
+
+    <div class="modlist" id="modList"></div>
+
+    <div class="controls" id="controls"></div>
+
+    <div class="lesson" id="lessonEl"></div>
+
+    <div class="quiz" id="quizEl"></div>
+
+    <div class="tabs">
+      <button id="tabPlain" class="active">Plain guide</button>
+      <button id="tabTeen">Teen guide</button>
+    </div>
+    <div class="guides" id="guideEl"></div>
+  </aside>
+
+  <main id="main">
+    <div id="stage">
+      <div id="hud">
+        <div id="hudTitle"></div>
+        <div id="hudEq"></div>
+        <div id="hudRows"></div>
+      </div>
+    </div>
+    <div id="chartWrap"><canvas id="chartEl" width="640" height="400"></canvas></div>
+  </main>
+</div>
+<div id="sliderTip"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- renderer / scene / camera ---------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1020);
+scene.fog = new THREE.Fog(0x0b1020, 18, 46);
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(9, 7, 12);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.zoomSpeed = 0.05;
+controls.target.set(0, 2, 0);
+
+scene.add(new THREE.AmbientLight(0x9fb6ff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(8, 14, 10);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x7fd1ff, 0.5);
+rim.position.set(-10, 6, -8);
+scene.add(rim);
+
+const grid = new THREE.GridHelper(30, 30, 0x24314d, 0x1a2438);
+grid.position.y = -0.01;
+scene.add(grid);
+
+const content = new THREE.Group();
+scene.add(content);
+
+/* ---------- chart ---------- */
+const chartEl = document.getElementById('chartEl');
+const ctx = chartEl.getContext('2d');
+
+/* ---------- HUD ---------- */
+const hudTitle = document.getElementById('hudTitle');
+const hudEq = document.getElementById('hudEq');
+const hudRows = document.getElementById('hudRows');
+
+const KATEX_OPTS = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '$', right: '$', display: false },
+    { left: '\\(', right: '\\)', display: false },
+    { left: '\\[', right: '\\]', display: true }
+  ],
+  throwOnError: false,
+  strict: false
+};
+
+function renderTex(el, opts = KATEX_OPTS) {
+  if (window.renderMathInElement) renderMathInElement(el, opts);
+}
+
+function setHud(titleStr, latexEqStr, rows) {
+  hudTitle.textContent = titleStr;
+  hudEq.innerHTML = latexEqStr;
+  renderTex(hudEq);
+  hudRows.innerHTML = rows.map(r => `<span>${r.k}: <b>${r.v}</b></span>`).join('');
+}
+
+/* ---------- arrow field helper ---------- */
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color });
+  const dir = new THREE.Vector3(0, 1, 0);
+  const shaftGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 8);
+  const headGeo = new THREE.ConeGeometry(0.09, 0.22, 10);
+
+  function makeArrow(v) {
+    const len = v.len ?? v.dir.length();
+    const shaft = new THREE.Mesh(shaftGeo, mat);
+    shaft.scale.y = Math.max(len - 0.22, 0.05);
+    shaft.position.y = (len - 0.22) / 2;
+    const head = new THREE.Mesh(headGeo, mat);
+    head.position.y = len - 0.11;
+    const g = new THREE.Group();
+    g.add(shaft, head);
+    g.position.copy(v.origin);
+    g.quaternion.setFromUnitVectors(dir, v.dir.clone().normalize());
+    return g;
+  }
+
+  vectors.forEach(v => group.add(makeArrow(v)));
+
+  group.setVectors = function (nextVecs) {
+    while (group.children.length) {
+      const c = group.children.pop();
+      c.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    }
+    nextVecs.forEach(v => group.add(makeArrow(v)));
+  };
+  return group;
+}
+
+/* ---------- modules ---------- */
+const modules = [];
+
+/* ================= MODULE 1 ================= */
+modules.push({
+  id: 'mod1_three_percent_rule',
+  title: '1. Dalio\'s 3% Rule & U.S. Deficit Breakdown',
+  controls: [
+    { id: 'preset', label: 'Preset', type: 'select', options: [
+      { value: 'statusquo', label: 'U.S. Status Quo (~6.6% Deficit)' },
+      { value: 'dalio3', label: 'Dalio 3% Bipartisan Fix' },
+      { value: 'surplus90s', label: '1990s Surplus Discipline' },
+      { value: 'austerity', label: 'Austerity Shock' }
+    ], value: 'statusquo' },
+    { id: 'debt0', label: 'Initial Debt / GDP (%)', type: 'range', min: 60, max: 160, step: 1, value: 123 },
+    { id: 'tax', label: 'Tax Revenue (% GDP)', type: 'range', min: 14.0, max: 24.0, step: 0.2, value: 17.2 },
+    { id: 'spend', label: 'Primary Spending ex-Interest (% GDP)', type: 'range', min: 16.0, max: 28.0, step: 0.2, value: 20.8 },
+    { id: 'rate', label: 'Effective Interest Rate r (%)', type: 'range', min: 1.0, max: 9.0, step: 0.1, value: 3.6 }
+  ],
+  state: { preset: 'statusquo', debt0: 123, tax: 17.2, spend: 20.8, rate: 3.6 },
+  meshRefs: {},
+  build() {
+    const st = this.state;
+    const taxH = st.tax * 0.35;
+    const spendH = st.spend * 0.35;
+    const interestH = (st.rate * st.debt0 / 100) * 0.35;
+
+    const taxMat = new THREE.MeshStandardMaterial({ color: 0x4fd18b, roughness: 0.45, metalness: 0.15 });
+    const spendMat = new THREE.MeshStandardMaterial({ color: 0x7fd1ff, roughness: 0.45, metalness: 0.15 });
+    const intMat = new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: 0.45, metalness: 0.15 });
+
+    const taxBar = new THREE.Mesh(new THREE.BoxGeometry(1.6, taxH, 1.6), taxMat);
+    taxBar.position.set(-3.2, taxH / 2, 0);
+    content.add(taxBar);
+
+    const spendBar = new THREE.Mesh(new THREE.BoxGeometry(1.6, spendH, 1.6), spendMat);
+    spendBar.position.set(0, spendH / 2, 0);
+    content.add(spendBar);
+
+    const intBar = new THREE.Mesh(new THREE.BoxGeometry(1.6, interestH, 1.6), intMat);
+    intBar.position.set(3.2, interestH / 2, 0);
+    content.add(intBar);
+
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+    );
+    ceiling.rotation.x = -Math.PI / 2;
+    ceiling.position.set(0, 3.0 * 0.35, 0);
+    content.add(ceiling);
+
+    const ceilingEdge = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-6, 3.0 * 0.35, 3),
+        new THREE.Vector3(6, 3.0 * 0.35, 3)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0xffd166 })
+    );
+    content.add(ceilingEdge);
+
+    this.meshRefs = { taxBar, spendBar, intBar, ceiling, ceilingEdge };
+  },
+  update() {
+    const st = this.state;
+    const taxH = st.tax * 0.35;
+    const spendH = st.spend * 0.35;
+    const interestH = (st.rate * st.debt0 / 100) * 0.35;
+
+    const { taxBar, spendBar, intBar } = this.meshRefs;
+    taxBar.scale.y = taxH / taxBar.geometry.parameters.height;
+    taxBar.position.y = taxH / 2;
+    spendBar.scale.y = spendH / spendBar.geometry.parameters.height;
+    spendBar.position.y = spendH / 2;
+    intBar.scale.y = interestH / intBar.geometry.parameters.height;
+    intBar.position.y = interestH / 2;
+
+    const primary = st.spend - st.tax;
+    const netInt = st.rate * st.debt0 / 100;
+    const total = primary + netInt;
+    const gap = total - 3.0;
+    const ratio = netInt / st.tax;
+
+    let status = '<=3% Sustainable';
+    if (total > 5) status = '>5% Danger';
+    else if (total > 3) status = '3-5% Strain';
+
+    setHud(
+      'Dalio 3% Rule — Deficit Breakdown',
+      '\\text{Deficit} = (\\text{Spend} - \\text{Tax}) + r \\cdot d',
+      [
+        { k: 'Total Deficit (% GDP)', v: total.toFixed(2) + '%' },
+        { k: 'Gap to 3% Rule', v: gap.toFixed(2) + ' pp' },
+        { k: 'Interest / Tax Ratio', v: (ratio * 100).toFixed(1) + '%' },
+        { k: 'Cycle Status', v: status }
+      ]
+    );
+
+    /* 2D waterfall chart */
+    ctx.clearRect(0, 0, 640, 400);
+    ctx.fillStyle = '#0d1424';
+    ctx.fillRect(0, 0, 640, 400);
+
+    const x0 = 70, y0 = 340, w = 480, h = 260;
+    const maxVal = Math.max(st.spend, st.tax, total, 8);
+    const scale = h / maxVal;
+
+    ctx.strokeStyle = '#24314d';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+      const y = y0 - (h * i / 5);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      ctx.fillStyle = '#9fb0cf';
+      ctx.font = '11px sans-serif';
+      ctx.fillText((maxVal * i / 5).toFixed(1) + '%', 20, y + 4);
+    }
+
+    const bars = [
+      { label: 'Tax', val: st.tax, color: '#4fd18b' },
+      { label: 'Primary Spend', val: st.spend, color: '#7fd1ff' },
+      { label: 'Net Interest', val: netInt, color: '#ff6b6b' }
+    ];
+    const bw = w / bars.length - 20;
+    bars.forEach((b, i) => {
+      const x = x0 + i * (w / bars.length) + 10;
+      const bh = b.val * scale;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(x, y0 - bh, bw, bh);
+      ctx.fillStyle = '#e8eefc';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(b.label, x, y0 + 18);
+      ctx.fillText(b.val.toFixed(1) + '%', x, y0 - bh - 6);
+    });
+
+    const thY = y0 - 3.0 * scale;
+    ctx.strokeStyle = '#ffd166';
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, thY); ctx.lineTo(x0 + w, thY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('3.0% Deficit Ceiling', x0 + w - 150, thY - 8);
+  },
+  tick(dt) {},
+  lesson: String.raw`<p>Dalio's <b>3% rule</b> says the total deficit (primary deficit plus net interest) should stay near <b>3% of GDP</b> to keep debt sustainable. The total deficit is $\text{Deficit} = (\text{Spend} - \text{Tax}) + r\cdot d$. When $r\cdot d$ grows faster than tax revenue, interest crowds out spending and the gap to 3% widens.</p>`,
+  quiz: [
+    { q: 'If primary deficit is $3\%$ and net interest is $2\%$, the total deficit is:', opts: ['$1\%$', '$5\%$', '$3\%$', '$2\%$'], ans: 1 },
+    { q: 'Dalio\'s stabilization ceiling is approximately:', opts: ['$1\%$ of GDP', '$3\%$ of GDP', '$6\%$ of GDP', '$10\%$ of GDP'], ans: 1 },
+    { q: 'The interest/tax ratio measures:', opts: ['Growth rate', 'Debt service burden relative to revenue', 'Inflation', 'Tax elasticity'], ans: 1 }
+  ]
+});
+
+/* ================= MODULE 2 ================= */
+modules.push({
+  id: 'mod2_debt_snowball',
+  title: '2. The r vs. g Debt Snowball (20-Year Trajectory)',
+  controls: [
+    { id: 'debt0', label: 'Initial Debt / GDP (%)', type: 'range', min: 60, max: 160, step: 1, value: 123 },
+    { id: 'pb', label: 'Primary Deficit (% GDP)', type: 'range', min: -2.0, max: 8.0, step: 0.2, value: 3.6 },
+    { id: 'rBase', label: 'Base Interest Rate r (%)', type: 'range', min: 1.0, max: 8.0, step: 0.1, value: 3.6 },
+    { id: 'gNom', label: 'Nominal GDP Growth g (%)', type: 'range', min: 1.0, max: 8.0, step: 0.1, value: 4.5 },
+    { id: 'vigilante', label: 'Bond Vigilante Sensitivity φ', type: 'range', min: 0.0, max: 2.0, step: 0.1, value: 1.0 }
+  ],
+  state: { debt0: 123, pb: 3.6, rBase: 3.6, gNom: 4.5, vigilante: 1.0 },
+  meshRefs: {},
+  build() {
+    const st = this.state;
+    const pts = [];
+    let d = st.debt0 / 100;
+    for (let t = 0; t <= 20; t++) {
+      const def = st.pb / 100 + (st.rBase / 100) * d;
+      const r = st.rBase / 100 + st.vigilante * Math.max(0, d - 1.10) + 0.5 * Math.max(0, def - 0.03);
+      const g = st.gNom / 100;
+      pts.push(new THREE.Vector3(t * 0.55 - 5.5, d * 2.2, 0));
+      d = d * (1 + r) / (1 + g) + st.pb / 100;
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 80, 0.12, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0x7fd1ff, roughness: 0.4, metalness: 0.2 })
+    );
+    content.add(tube);
+
+    const markers = pts.map((p, i) => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshBasicMaterial({ color: i < 10 ? 0x4fd18b : i < 15 ? 0xf2b544 : 0xff6b6b })
+      );
+      m.position.copy(p);
+      content.add(m);
+      return m;
+    });
+
+    this.meshRefs = { tube, markers };
+  },
+  update() {
+    const st = this.state;
+    let d = st.debt0 / 100;
+    const pts = [];
+    const debtSeries = [];
+    const intSeries = [];
+    for (let t = 0; t <= 20; t++) {
+      const def = st.pb / 100 + (st.rBase / 100) * d;
+      const r = st.rBase / 100 + st.vigilante * Math.max(0, d - 1.10) + 0.5 * Math.max(0, def - 0.03);
+      const g = st.gNom / 100;
+      debtSeries.push(d * 100);
+      intSeries.push((r * d) / (st.pb / 100 + st.rBase / 100 * d + 0.001) * 100);
+      pts.push(new THREE.Vector3(t * 0.55 - 5.5, d * 2.2, 0));
+      d = d * (1 + r) / (1 + g) + st.pb / 100;
+    }
+
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const { tube, markers } = this.meshRefs;
+    tube.geometry.dispose();
+    tube.geometry = new THREE.TubeGeometry(curve, 80, 0.12, 8, false);
+    markers.forEach((m, i) => m.position.copy(pts[i]));
+
+    const spread = st.rBase - st.gNom;
+    const d10 = debtSeries[10];
+    const d20 = debtSeries[20];
+    const intTax20 = intSeries[20];
+
+    setHud(
+      'Debt Snowball — 20-Year Trajectory',
+      'd_{t+1} = d_t \\frac{1+r_t}{1+g_t} + \\text{pb}_t',
+      [
+        { k: 'r - g Spread', v: spread.toFixed(2) + ' pp' },
+        { k: 'Year-10 Debt/GDP', v: d10.toFixed(1) + '%' },
+        { k: 'Year-20 Debt/GDP', v: d20.toFixed(1) + '%' },
+        { k: 'Year-20 Interest/Tax', v: intTax20.toFixed(1) + '%' }
+      ]
+    );
+
+    ctx.clearRect(0, 0, 640, 400);
+    ctx.fillStyle = '#0d1424';
+    ctx.fillRect(0, 0, 640, 400);
+
+    const x0 = 60, y0 = 340, w = 520, h = 260;
+    const maxY = Math.max(...debtSeries, ...intSeries, 100);
+    const scale = h / maxY;
+
+    ctx.strokeStyle = '#24314d';
+    for (let i = 0; i <= 5; i++) {
+      const y = y0 - (h * i / 5);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      ctx.fillStyle = '#9fb0cf';
+      ctx.font = '11px sans-serif';
+      ctx.fillText((maxY * i / 5).toFixed(0) + '%', 15, y + 4);
+    }
+
+    function line(series, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      series.forEach((v, i) => {
+        const x = x0 + (i / 20) * w;
+        const y = y0 - v * scale;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    line(debtSeries, '#7fd1ff');
+    line(intSeries, '#ff6b6b');
+
+    const warnY = y0 - 25 * scale;
+    ctx.strokeStyle = '#ffd166';
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, warnY); ctx.lineTo(x0 + w, warnY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('25% Interest Crow-Out Warning', x0 + w - 220, warnY - 8);
+
+    ctx.fillStyle = '#e8eefc';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('Debt/GDP', x0 + 10, y0 - h - 10);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillText('Interest/Tax', x0 + 110, y0 - h - 10);
+  },
+  tick(dt) {},
+  lesson: String.raw`<p>The debt ratio evolves as $d_{t+1} = d_t \frac{1+r_t}{1+g_t} + \text{pb}_t$. If $r > g$, existing debt compounds faster than GDP grows and the ratio snowballs. Bond vigilantes raise $r$ when debt exceeds $110\%$ of GDP and deficits exceed $3\%$, accelerating the spiral.</p>`,
+  quiz: [
+    { q: 'If $r > g$ and the primary balance is zero, debt/GDP:', opts: ['Falls', 'Stays constant', 'Rises', 'Oscillates'], ans: 2 },
+    { q: 'The bond vigilante premium is triggered when debt/GDP exceeds:', opts: ['$60\%$', '$110\%$', '$150\%$', '$200\%$'], ans: 1 },
+    { q: 'A primary surplus ($\text{pb}_t < 0$) does what to the snowball?', opts: ['Accelerates it', 'Offsets part of the interest compounding', 'Has no effect', 'Doubles it'], ans: 1 }
+  ]
+});
+
+/* ================= MODULE 3 ================= */
+modules.push({
+  id: 'mod3_print_monetize',
+  title: '3. Print & Monetize: The Central Bank Dilemma',
+  controls: [
+    { id: 'deficit', label: 'Total Deficit (% GDP)', type: 'range', min: 1.0, max: 12.0, step: 0.2, value: 6.6 },
+    { id: 'privDemand', label: 'Private/Foreign Buyer Cap (% GDP)', type: 'range', min: 1.0, max: 8.0, step: 0.2, value: 3.5 },
+    { id: 'monetize', label: 'Fed Monetization / QE (%)', type: 'range', min: 0, max: 100, step: 5, value: 20 },
+    { id: 'piBase', label: 'Base Inflation π (%)', type: 'range', min: 1.0, max: 6.0, step: 0.2, value: 2.5 }
+  ],
+  state: { deficit: 6.6, privDemand: 3.5, monetize: 20, piBase: 2.5 },
+  meshRefs: {},
+  build() {
+    const st = this.state;
+    const mu = st.monetize / 100;
+    const rMarket = 4.0;
+    const rEff = rMarket * (1 - 0.65 * mu);
+    const pi = st.piBase + 1.8 * mu * Math.max(0, st.deficit / 100 - 0.02);
+
+    const beam = new THREE.Mesh(
+      new THREE.BoxGeometry(8, 0.15, 0.6),
+      new THREE.MeshStandardMaterial({ color: 0x9fb0cf, roughness: 0.5 })
+    );
+    beam.position.set(0, 2.2, 0);
+    content.add(beam);
+
+    const pivot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12, 0.12, 1.2, 12),
+      new THREE.MeshStandardMaterial({ color: 0x7fd1ff })
+    );
+    pivot.position.set(0, 1.6, 0);
+    content.add(pivot);
+
+    const rateTower = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.35, 1, 16),
+      new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: 0.4 })
+    );
+    rateTower.position.set(-2.6, 2.2, 0);
+    content.add(rateTower);
+
+    const inflRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.0, 0.18, 12, 40),
+      new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.35, metalness: 0.3 })
+    );
+    inflRing.position.set(2.6, 2.2, 0);
+    inflRing.rotation.x = Math.PI / 2;
+    content.add(inflRing);
+
+    this.meshRefs = { beam, rateTower, inflRing };
+  },
+  update() {
+    const st = this.state;
+    const mu = st.monetize / 100;
+    const rMarket = 4.0;
+    const rEff = rMarket * (1 - 0.65 * mu);
+    const pi = st.piBase + 1.8 * mu * Math.max(0, st.deficit / 100 - 0.02);
+
+    let W = 100;
+    for (let t = 0; t < 10; t++) W *= (1 + rEff / 100) / (1 + pi / 100);
+
+    const { beam, rateTower, inflRing } = this.meshRefs;
+    beam.rotation.z = (mu - 0.5) * 0.35;
+    rateTower.scale.y = Math.max(0.2, 1 - mu * 0.8);
+    inflRing.scale.setScalar(0.6 + mu * 0.9);
+
+    let type = 'Beautiful';
+    if (mu < 0.15) type = 'Hard Money Squeeze';
+    else if (mu > 0.75) type = 'Inflationary Monetization';
+
+    setHud(
+      'Print & Monetize — Central Bank Dilemma',
+      'W_{10} = 100 \\prod_{t=1}^{10} \\frac{1 + r_{\\text{eff}}}{1 + \\pi_t}',
+      [
+        { k: 'Effective Yield r', v: rEff.toFixed(2) + '%' },
+        { k: 'Resulting Inflation π', v: pi.toFixed(2) + '%' },
+        { k: '10-Yr Real $100 Bond', v: '$' + W.toFixed(1) },
+        { k: 'Deleveraging Type', v: type }
+      ]
+    );
+
+    ctx.clearRect(0, 0, 640, 400);
+    ctx.fillStyle = '#0d1424';
+    ctx.fillRect(0, 0, 640, 400);
+
+    const x0 = 60, y0 = 340, w = 520, h = 260;
+    const mus = [];
+    for (let m = 0; m <= 100; m += 5) mus.push(m / 100);
+
+    const yields = mus.map(m => rMarket * (1 - 0.65 * m));
+    const infls = mus.map(m => st.piBase + 1.8 * m * Math.max(0, st.deficit / 100 - 0.02));
+    const powers = mus.map(m => {
+      let Wv = 100;
+      const rr = rMarket * (1 - 0.65 * m);
+      const pp = st.piBase + 1.8 * m * Math.max(0, st.deficit / 100 - 0.02);
+      for (let t = 0; t < 10; t++) Wv *= (1 + rr / 100) / (1 + pp / 100);
+      return Wv;
+    });
+
+    const maxY = Math.max(...yields, ...infls, 100);
+    const scale = h / maxY;
+
+    ctx.strokeStyle = '#24314d';
+    for (let i = 0; i <= 5; i++) {
+      const y = y0 - (h * i / 5);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      ctx.fillStyle = '#9fb0cf';
+      ctx.font = '11px sans-serif';
+      ctx.fillText((maxY * i / 5).toFixed(0), 15, y + 4);
+    }
+
+    function plot(series, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      series.forEach((v, i) => {
+        const x = x0 + (i / (series.length - 1)) * w;
+        const y = y0 - v * scale;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    plot(yields, '#ff6b6b');
+    plot(infls, '#ffd166');
+    plot(powers, '#4fd18b');
+
+    const mx = x0 + (st.monetize / 100) * w;
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(mx, y0 - h); ctx.lineTo(mx, y0); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#e8eefc';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('Nominal Yield r', x0 + 10, y0 - h - 10);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText('Inflation π', x0 + 130, y0 - h - 10);
+    ctx.fillStyle = '#4fd18b';
+    ctx.fillText('Real Bond Power ($)', x0 + 250, y0 - h - 10);
+  },
+  tick(dt) {},
+  lesson: String.raw`<p>When the deficit exceeds private demand, the central bank can monetize the excess. Monetization suppresses yields ($r_{\text{eff}} = r_{\text{market}}(1-0.65\mu)$) but raises inflation ($\pi_t = \pi_{\text{base}} + 1.8\mu\max(0,\text{Deficit}-2\%)$). The real value of a bond after 10 years is $W_{10} = 100\prod_{t=1}^{10}\frac{1+r_{\text{eff}}}{1+\pi_t}$ — printing can turn a "beautiful deleveraging" into an inflationary one.</p>`,
+  quiz: [
+    { q: 'Higher monetization $\mu$ tends to:', opts: ['Raise real bond value', 'Lower nominal yields but raise inflation', 'Reduce inflation', 'Increase private demand'], ans: 1 },
+    { q: 'The real bond value formula divides by:', opts: ['$1+r$', '$1+\pi$', '$1-g$', '$1-\mu$'], ans: 1 },
+    { q: 'If $\mu \to 100\%$, the deleveraging type is:', opts: ['Hard Money Squeeze', 'Beautiful', 'Inflationary Monetization', 'Austerity'], ans: 2 }
+  ]
+});
+
+/* ================= MODULE 4 ================= */
+modules.push({
+  id: 'mod4_big_cycle_arch',
+  title: '4. The 6-Stage Big Debt Cycle Phase Space',
+  controls: [
+    { id: 'stagePos', label: 'Cycle Progression (%)', type: 'range', min: 0, max: 100, step: 1, value: 68 },
+    { id: 'policyMix', label: 'Policy Response', type: 'select', options: [
+      { value: 'statusquo', label: 'Status Quo Drift' },
+      { value: 'dalio3', label: 'Dalio 3% Beautiful Deleveraging' },
+      { value: 'printing', label: 'Unchecked Money Printing' },
+      { value: 'austerity', label: 'Hard Austerity' }
+    ], value: 'statusquo' },
+    { id: 'reserveStatus', label: 'Reserve Currency Privilege', type: 'range', min: 0.0, max: 1.0, step: 0.1, value: 0.8 }
+  ],
+  state: { stagePos: 68, policyMix: 'statusquo', reserveStatus: 0.8 },
+  meshRefs: {},
+  build() {
+    const st = this.state;
+    const pts = [];
+    for (let i = 0; i <= 100; i++) {
+      const a = (i / 100) * Math.PI * 2;
+      const r = 3.0 + Math.sin(a * 2) * 0.8;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, 1.5 + Math.sin(a) * 1.2, Math.sin(a) * r));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 120, 0.14, 8, false),
+      new THREE.MeshStandardMaterial({ color: 0x7fd1ff, roughness: 0.4, metalness: 0.2 })
+    );
+    content.add(tube);
+
+    const beacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    );
+    content.add(beacon);
+
+    this.meshRefs = { tube, beacon, curve };
+  },
+  update() {
+    const st = this.state;
+    const { tube, beacon, curve } = this.meshRefs;
+    const p = curve.getPoint(st.stagePos / 100);
+    beacon.position.copy(p);
+
+    const stage = Math.min(6, Math.floor(st.stagePos / 100 * 6) + 1);
+    const names = [
+      '1. Sound Money & Low Debt',
+      '2. Debt Bubble & Rising Leverage',
+      '3. Top & Market Reversal',
+      '4. Depression / Deleveraging Squeeze',
+      '5. Beautiful vs. Ugly Deleveraging',
+      '6. Currency Reset / New Monetary Order'
+    ];
+    const active = names[stage - 1];
+
+    const reserveCushion = st.reserveStatus * 100;
+    const currencyRisk = (1 - st.reserveStatus) * 100;
+
+    let fix = 'Maintain 3% deficit ceiling';
+    if (st.policyMix === 'printing') fix = 'Stop monetization; restore real yields';
+    else if (st.policyMix === 'austerity') fix = 'Ease austerity; protect growth';
+    else if (st.policyMix === 'dalio3') fix = 'Balanced tax/spend at 3%';
+
+    setHud(
+      'Big Debt Cycle — Phase Space',
+      '\\text{Stress} = f\\!\\left(\\frac{\\text{Debt}}{\\text{GDP}},\\ \\text{Deficit},\\ \\mu\\right)',
+      [
+        { k: 'Active Stage', v: active },
+        { k: 'Reserve Cushion', v: reserveCushion.toFixed(0) + '%' },
+        { k: 'Currency Risk', v: currencyRisk.toFixed(0) + '%' },
+        { k: 'Recommended Fix', v: fix }
+      ]
+    );
+
+    ctx.clearRect(0, 0, 640, 400);
+    ctx.fillStyle = '#0d1424';
+    ctx.fillRect(0, 0, 640, 400);
+
+    const x0 = 60, y0 = 340, w = 520, h = 260;
+    ctx.strokeStyle = '#24314d';
+    for (let i = 0; i <= 5; i++) {
+      const y = y0 - (h * i / 5);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      ctx.fillStyle = '#9fb0cf';
+      ctx.font = '11px sans-serif';
+      ctx.fillText((i * 20) + '%', 15, y + 4);
+    }
+
+    const colors = ['#4fd18b', '#7fd1ff', '#f2b544', '#ff6b6b', '#ffd166', '#c77dff'];
+    for (let s = 0; s < 6; s++) {
+      const a0 = (s / 6) * Math.PI * 2;
+      const a1 = ((s + 1) / 6) * Math.PI * 2;
+      ctx.strokeStyle = colors[s];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const a = a0 + (a1 - a0) * (i / 20);
+        const x = x0 + w / 2 + Math.cos(a) * (w / 2 - 20);
+        const y = y0 - h / 2 - Math.sin(a) * (h / 2 - 20);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    const a = (st.stagePos / 100) * Math.PI * 2;
+    const bx = x0 + w / 2 + Math.cos(a) * (w / 2 - 20);
+    const by = y0 - h / 2 - Math.sin(a) * (h / 2 - 20);
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#e8eefc';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('Debt/GDP →', x0 + w - 100, y0 + 20);
+    ctx.fillText('Stress ↑', x0 - 40, y0 - h + 10);
+  },
+  tick(dt) {},
+  lesson: String.raw`<p>Dalio's Big Cycle has six stages: sound money, debt bubble, top/reversal, deleveraging squeeze, beautiful vs. ugly deleveraging, and currency reset. The stress function $\text{Stress} = f(\text{Debt}/\text{GDP}, \text{Deficit}, \mu)$ rises through stages 2–4; a 3% deficit rule and reserve-currency privilege can bend the trajectory back toward the green zone.</p>`,
+  quiz: [
+    { q: 'Which stage involves printing/monetization?', opts: ['Stage 1', 'Stage 3', 'Stage 5', 'Stage 6'], ans: 2 },
+    { q: 'A high reserve-currency privilege:', opts: ['Raises currency risk', 'Lowers currency risk', 'Has no effect', 'Doubles debt'], ans: 1 },
+    { q: 'Dalio\'s "beautiful deleveraging" combines:', opts: ['Only austerity', 'Only printing', 'Deficit reduction plus modest monetization', 'Default'], ans: 2 }
+  ]
+});
+
+/* ---------- guides ---------- */
+const PLAIN_GUIDES = {
+  mod1_three_percent_rule: {
+    title: 'The 3% Rule',
+    idea: 'A country\'s total deficit is spending minus taxes, plus interest on debt. Dalio says keep it near 3% of GDP.',
+    view3d: 'Three bars: taxes (green), primary spending (blue), interest (red). The gold plane is the 3% ceiling.',
+    tryIt: 'Raise the interest rate slider and watch the red bar grow and the gap to 3% widen.'
+  },
+  mod2_debt_snowball: {
+    title: 'The Debt Snowball',
+    idea: 'If interest rates exceed growth, debt compounds faster than the economy and the debt ratio rises.',
+    view3d: 'A 20-year ribbon rising from green to red as debt/GDP climbs.',
+    tryIt: 'Set r above g and watch Year-20 debt explode; set a primary surplus to bend it down.'
+  },
+  mod3_print_monetize: {
+    title: 'Printing & Monetization',
+    idea: 'The central bank can buy bonds to suppress yields, but that raises inflation and erodes real bond value.',
+    view3d: 'A balance beam: low monetization pushes the red rate tower up; high monetization inflates the gold ring.',
+    tryIt: 'Slide monetization from 0% to 100% and watch the 10-year real $100 bond value fall.'
+  },
+  mod4_big_cycle_arch: {
+    title: 'The Big Cycle',
+    idea: 'Debt cycles pass through six stages, from sound money to currency reset.',
+    view3d: 'A spiral wave divided into six colored stages with a beacon tracking the current position.',
+    tryIt: 'Move the cycle progression slider and switch policy mixes to see the recommended fix change.'
+  }
+};
+
+const TEEN_GUIDES = {
+  mod1_three_percent_rule: {
+    title: 'The 3% Rule',
+    idea: 'Think of a household budget: income (taxes) vs. spending plus credit-card interest. Dalio says the gap should stay under 3% of GDP.',
+    view3d: 'Green = income, blue = spending, red = interest. The gold plane is the 3% limit.',
+    tryIt: 'Step 1: set the preset to "U.S. Status Quo." Step 2: raise the interest rate. Step 3: watch the gap to 3% grow.',
+    qa: 'Q: Why does interest matter? A: It is paid every year and crowds out other spending.'
+  },
+  mod2_debt_snowball: {
+    title: 'The Debt Snowball',
+    idea: 'If your debt\'s interest rate is higher than your income growth, the debt grows faster than your income — like a snowball rolling downhill.',
+    view3d: 'The ribbon is debt/GDP over 20 years; it turns red when interest outruns growth.',
+    tryIt: 'Step 1: set r = 6% and g = 3%. Step 2: watch Year-20 debt. Step 3: add a primary surplus and see it bend down.',
+    qa: 'Q: What is r − g? A: The gap between interest rate and growth; positive means the snowball grows.'
+  },
+  mod3_print_monetize: {
+    title: 'Printing & Monetization',
+    idea: 'The central bank can "print" money to buy bonds. That keeps rates low but makes prices rise, so your bond buys less later.',
+    view3d: 'The beam tips toward the gold inflation ring as monetization rises.',
+    tryIt: 'Step 1: set monetization to 0%. Step 2: slide to 100%. Step 3: compare the 10-year real $100 bond value.',
+    qa: 'Q: Why not print everything? A: Inflation erodes the real value of money and bonds.'
+  },
+  mod4_big_cycle_arch: {
+    title: 'The Big Cycle',
+    idea: 'Countries go through six stages: low debt, bubble, top, squeeze, deleveraging, and currency reset.',
+    view3d: 'The spiral shows the six stages; the gold beacon is where the U.S. is now.',
+    tryIt: 'Step 1: move the progression slider. Step 2: switch policy mixes. Step 3: read the recommended fix.',
+    qa: 'Q: What is "beautiful deleveraging"? A: Reducing debt without a depression, using a mix of austerity and modest printing.'
+  }
+};
+
+/* ---------- UI controller ---------- */
+/* === UI CONTROLLER === */
+let activeModule = null;
+let guideMode = 'plain';
+
+const modList = document.getElementById('modList');
+const controlsEl = document.getElementById('controls');
+const lessonEl = document.getElementById('lessonEl');
+const quizEl = document.getElementById('quizEl');
+const guideEl = document.getElementById('guideEl');
+const sliderTip = document.getElementById('sliderTip');
+
+function buildControls(mod) {
+  controlsEl.innerHTML = '';
+  mod.controls.forEach(c => {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctl';
+    const label = document.createElement('label');
+    label.innerHTML = `<span>${c.label}</span><b id="val_${c.id}"></b>`;
+    wrap.appendChild(label);
+
+    let input;
+    if (c.type === 'range') {
+      input = document.createElement('input');
+      input.type = 'range';
+      input.min = c.min; input.max = c.max; input.step = c.step;
+      input.value = mod.state[c.id];
+      input.addEventListener('input', () => {
+        mod.state[c.id] = parseFloat(input.value);
+        document.getElementById(`val_${c.id}`).textContent = input.value;
+        mod.update();
+      });
+      input.addEventListener('mousemove', e => {
+        sliderTip.style.opacity = '1';
+        sliderTip.style.left = (e.clientX + 12) + 'px';
+        sliderTip.style.top = (e.clientY - 10) + 'px';
+        sliderTip.textContent = input.value;
+      });
+      input.addEventListener('mouseleave', () => { sliderTip.style.opacity = '0'; });
+      document.getElementById(`val_${c.id}`).textContent = input.value;
+    } else if (c.type === 'select') {
+      input = document.createElement('select');
+      c.options.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.value; opt.textContent = o.label;
+        input.appendChild(opt);
+      });
+      input.value = mod.state[c.id];
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.value;
+        applyPreset(mod, input.value);
+        mod.update();
+      });
+    } else if (c.type === 'check') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!mod.state[c.id];
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.checked;
+        mod.update();
+      });
+    }
+    wrap.appendChild(input);
+    controlsEl.appendChild(wrap);
+  });
+}
+
+function applyPreset(mod, preset) {
+  if (mod.id !== 'mod1_three_percent_rule') return;
+  const presets = {
+    statusquo: { debt0: 123, tax: 17.2, spend: 20.8, rate: 3.6 },
+    dalio3: { debt0: 123, tax: 20.0, spend: 20.0, rate: 3.6 },
+    surplus90s: { debt0: 60, tax: 20.0, spend: 18.5, rate: 5.0 },
+    austerity: { debt0: 123, tax: 17.2, spend: 16.5, rate: 3.6 }
+  };
+  const p = presets[preset];
+  if (!p) return;
+  Object.assign(mod.state, p);
+  mod.controls.forEach(c => {
+    if (c.type === 'range' && p[c.id] !== undefined) {
+      const el = controlsEl.querySelector(`input[type=range]`);
+      // re-render controls to reflect preset
+    }
+  });
+  buildControls(mod);
+}
+
+function buildQuiz(mod) {
+  quizEl.innerHTML = '';
+  mod.quiz.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'qcard';
+    card.innerHTML = `<div>${item.q}</div>`;
+    renderTex(card);
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    item.opts.forEach((o, i) => {
+      const btn = document.createElement('button');
+      btn.innerHTML = o;
+      renderTex(btn);
+      btn.addEventListener('click', () => {
+        if (i === item.ans) btn.classList.add('ok');
+        else btn.classList.add('no');
+      });
+      opts.appendChild(btn);
+    });
+    card.appendChild(opts);
+    quizEl.appendChild(card);
+  });
+}
+
+function renderHelp(mod) {
+  const g = guideMode === 'plain' ? PLAIN_GUIDES[mod.id] : TEEN_GUIDES[mod.id];
+  if (!g) { guideEl.innerHTML = ''; return; }
+  guideEl.innerHTML = `
+    <h4>${g.title}</h4>
+    <p><b>Idea:</b> ${g.idea}</p>
+    <p><b>3D view:</b> ${g.view3d}</p>
+    <p><b>Try it:</b> ${g.tryIt}</p>
+    ${g.qa ? `<p><b>Q&A:</b> ${g.qa}</p>` : ''}
+  `;
+}
+
+function loadModule(mod) {
+  activeModule = mod;
+  content.clear();
+  mod.build();
+  buildControls(mod);
+  lessonEl.innerHTML = mod.lesson;
+  renderTex(lessonEl);
+  buildQuiz(mod);
+  renderHelp(mod);
+  mod.update();
+  modList.querySelectorAll('.modbtn').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === mod.id);
+  });
+}
+
+modules.forEach(mod => {
+  const btn = document.createElement('button');
+  btn.className = 'modbtn';
+  btn.dataset.id = mod.id;
+  btn.textContent = mod.title;
+  btn.addEventListener('click', () => loadModule(mod));
+  modList.appendChild(btn);
+});
+
+document.getElementById('tabPlain').addEventListener('click', () => {
+  guideMode = 'plain';
+  document.getElementById('tabPlain').classList.add('active');
+  document.getElementById('tabTeen').classList.remove('active');
+  if (activeModule) renderHelp(activeModule);
+});
+document.getElementById('tabTeen').addEventListener('click', () => {
+  guideMode = 'teen';
+  document.getElementById('tabTeen').classList.add('active');
+  document.getElementById('tabPlain').classList.remove('active');
+  if (activeModule) renderHelp(activeModule);
+});
+
+/* ---------- animate ---------- */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  if (activeModule && activeModule.tick) activeModule.tick(dt);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+
+loadModule(modules[0]);
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+</style>
+<div id="appUpdateBanner" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  if (!meta) return;
+  const CURRENT_VERSION = meta.content.trim();
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hardReloadToVersion(ver) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver);
+    window.location.replace(url.toString());
+  }
+
+  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn.addEventListener('click', () => {
+    dismissed = true;
+    banner.style.display = 'none';
+  });
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (match && match[1].trim() !== CURRENT_VERSION) {
+        latestVersion = match[1].trim();
+        banner.style.display = 'flex';
+      }
+    } catch (_) {
+      // Ignore offline/network blips
+    }
+  }
+
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+})();
+</script>
+</body>
+</html>
