@@ -1,0 +1,868 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chapter 9: Bioelectromagnetics — Kraus &amp; Fleisch, Electromagnetics with Applications</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<style>
+  :root{
+    --bg:#0b1016; --panel:#121a24; --panel2:#0f1620; --line:#22303f;
+    --ink:#dbe7f3; --dim:#8fa3b8; --accent:#7fd1ff; --accent2:#ffb86b;
+    --good:#5fd38d; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #app{display:grid;grid-template-columns:300px 1fr 340px;height:100vh;overflow:hidden}
+  /* ---------- LEFT SIDEBAR ---------- */
+  #sidebar{background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden}
+  #brand{padding:14px 16px;border-bottom:1px solid var(--line)}
+  #brand h1{margin:0;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+  #brand p{margin:6px 0 0;font-size:11.5px;color:var(--dim);line-height:1.45}
+  #moduleList{flex:1;overflow-y:auto;padding:8px}
+  .modBtn{display:block;width:100%;text-align:left;background:var(--panel2);
+    border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    padding:9px 11px;margin:6px 0;font-size:12.5px;cursor:pointer;transition:.15s}
+  .modBtn:hover{border-color:var(--accent);color:#fff}
+  .modBtn.active{background:#16324a;border-color:var(--accent);color:#fff}
+  .modBtn .num{color:var(--accent2);font-weight:700;margin-right:6px}
+  /* ---------- CENTER STAGE ---------- */
+  #stage{position:relative;display:flex;flex-direction:column;min-width:0}
+  #glWrap{flex:1;min-height:0;position:relative}
+  #glWrap canvas{display:block;width:100%;height:100%}
+  #chartWrap{height:190px;border-top:1px solid var(--line);background:var(--panel2)}
+  #chartEl{display:block;width:100%;height:100%}
+  #titleBar{padding:10px 16px;border-bottom:1px solid var(--line);
+    font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:12px}
+  #titleBar b{color:var(--ink)}
+  /* ---------- RIGHT PANEL ---------- */
+  #right{background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;overflow-y:auto}
+  .sec{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .sec h2{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  /* controls */
+  .ctl{margin:10px 0}
+  .ctl label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:5px}
+  .ctl input[type=range]{width:100%;accent-color:var(--accent)}
+  .ctl select{width:100%;background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px}
+  .ctl .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink)}
+  .ctl .val{float:right;color:var(--accent2);font-variant-numeric:tabular-nums}
+  /* HUD */
+  #hudTitle{font-size:12.5px;color:var(--ink);margin-bottom:8px}
+  #hudEq{font-size:13px;color:var(--accent);margin-bottom:10px;overflow-x:auto}
+  #hudRows{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px}
+  #hudRows .k{color:var(--dim)}
+  #hudRows .v{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+  /* lesson */
+  #lesson{font-size:12.5px;line-height:1.55;color:var(--ink)}
+  #lesson p{margin:0 0 8px}
+  #lesson code{background:#0a1219;padding:1px 4px;border-radius:4px;color:var(--accent2)}
+  /* quiz */
+  .q{margin:12px 0}
+  .q .qt{font-size:12.5px;margin-bottom:7px}
+  .q .opt{display:block;width:100%;text-align:left;background:var(--panel2);
+    border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:7px 9px;margin:4px 0;font-size:12px;cursor:pointer}
+  .q .opt:hover{border-color:var(--accent)}
+  .q .opt.right{background:#123a26;border-color:var(--good)}
+  .q .opt.wrong{background:#3a1616;border-color:var(--bad)}
+  #quizScore{font-size:12px;color:var(--dim);margin-top:6px}
+  /* misc */
+  .hint{font-size:11px;color:var(--dim);margin-top:6px}
+  #err{position:absolute;left:12px;bottom:12px;background:#3a1616;color:#ffd7d7;
+    border:1px solid var(--bad);border-radius:6px;padding:8px 10px;font-size:12px;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= LEFT SIDEBAR ================= -->
+  <aside id="sidebar">
+    <div id="brand">
+      <h1>Chapter 9 · Bioelectromagnetics</h1>
+      <p>John D. Kraus &amp; Daniel A. Fleisch<br/><em>Electromagnetics with Applications</em></p>
+    </div>
+    <nav id="moduleList"></nav>
+  </aside>
+
+  <!-- ================= CENTER STAGE ================= -->
+  <main id="stage">
+    <div id="titleBar"><span id="modTitle">Loading…</span><span id="modId"></span></div>
+    <div id="glWrap"></div>
+    <div id="chartWrap"><canvas id="chartEl"></canvas></div>
+    <div id="err"></div>
+  </main>
+
+  <!-- ================= RIGHT PANEL ================= -->
+  <aside id="right">
+    <section class="sec">
+      <h2>Controls</h2>
+      <div id="controls"></div>
+    </section>
+    <section class="sec">
+      <h2>HUD</h2>
+      <div id="hudTitle"></div>
+      <div id="hudEq"></div>
+      <div id="hudRows"></div>
+    </section>
+    <section class="sec">
+      <h2>Lesson</h2>
+      <div id="lesson"></div>
+    </section>
+    <section class="sec">
+      <h2>Quiz</h2>
+      <div id="quiz"></div>
+      <div id="quizScore"></div>
+    </section>
+  </aside>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   GLOBAL HARNESS
+   ============================================================ */
+const glWrap   = document.getElementById('glWrap');
+const chartEl  = document.getElementById('chartEl');
+const chartCtx = chartEl.getContext('2d');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(glWrap.clientWidth, glWrap.clientHeight);
+renderer.setClearColor(0x0b1016, 1);
+glWrap.appendChild(renderer.domElement);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, glWrap.clientWidth / glWrap.clientHeight, 0.1, 500);
+camera.position.set(6, 5, 9);
+
+const controls3D = new OrbitControls(camera, renderer.domElement);
+controls3D.enableDamping = true;
+controls3D.dampingFactor = 0.08;
+controls3D.target.set(0, 0, 0);
+
+scene.add(new THREE.AmbientLight(0x9fb6cc, 0.75));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+keyLight.position.set(8, 12, 6);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x7fd1ff, 0.55);
+rimLight.position.set(-8, -4, -6);
+scene.add(rimLight);
+
+/* Grid floor (visual reference only) */
+const grid = new THREE.GridHelper(20, 20, 0x22303f, 0x182430);
+grid.position.y = -2.2;
+scene.add(grid);
+
+/* The per-module content group. Cleared on every module switch. */
+const content = new THREE.Group();
+scene.add(content);
+
+/* ---------- helpers exposed to modules ---------- */
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color });
+  for (const v of vectors) {
+    if (!v || !v.origin || !v.dir) continue;
+    const dir = v.dir.clone();
+    const len = (typeof v.len === 'number' && isFinite(v.len) && v.len > 0) ? v.len : dir.length();
+    if (dir.lengthSq() < 1e-12) continue;
+    dir.normalize();
+    const shaftLen = Math.max(len * 0.82, 1e-3);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, shaftLen, 8), mat);
+    shaft.position.copy(v.origin).addScaledVector(dir, shaftLen / 2);
+    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    group.add(shaft);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, Math.max(len * 0.18, 1e-3), 10), mat);
+    head.position.copy(v.origin).addScaledVector(dir, shaftLen + len * 0.09);
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    group.add(head);
+  }
+  group.setVectors = function(nextVecs) {
+    while (group.children.length) {
+      const c = group.children[0];
+      if (c.geometry) c.geometry.dispose();
+      group.remove(c);
+    }
+    for (const v of (nextVecs || [])) {
+      if (!v || !v.origin || !v.dir) continue;
+      const dir = v.dir.clone();
+      const len = (typeof v.len === 'number' && isFinite(v.len) && v.len > 0) ? v.len : dir.length();
+      if (dir.lengthSq() < 1e-12) continue;
+      dir.normalize();
+      const shaftLen = Math.max(len * 0.82, 1e-3);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, shaftLen, 8), mat);
+      shaft.position.copy(v.origin).addScaledVector(dir, shaftLen / 2);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(shaft);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, Math.max(len * 0.18, 1e-3), 10), mat);
+      head.position.copy(v.origin).addScaledVector(dir, shaftLen + len * 0.09);
+      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(head);
+    }
+  };
+  content.add(group);
+  return group;
+}
+
+function setHud(titleStr, latexEqStr, rows) {
+  document.getElementById('hudTitle').textContent = titleStr || '';
+  const eqEl = document.getElementById('hudEq');
+  eqEl.textContent = '';
+  if (latexEqStr) {
+    if (window.katex && typeof window.katex.render === 'function') {
+      try {
+        window.katex.render(latexEqStr, eqEl, { throwOnError: false, displayMode: true });
+      } catch (e) {
+        eqEl.textContent = latexEqStr;
+      }
+    } else {
+      eqEl.textContent = latexEqStr;
+    }
+  }
+  const rowsEl = document.getElementById('hudRows');
+  rowsEl.innerHTML = '';
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      if (!r) continue;
+      const k = document.createElement('div'); k.className = 'k'; k.textContent = r.k ?? '';
+      const v = document.createElement('div'); v.className = 'v'; v.textContent = r.v ?? '';
+      rowsEl.appendChild(k); rowsEl.appendChild(v);
+    }
+  }
+}
+
+/* ---------- recursive disposal (guardrail #1) ---------- */
+function disposeNode(node) {
+  if (!node) return;
+  if (node.children && node.children.length) {
+    for (const child of node.children.slice()) disposeNode(child);
+  }
+  if (node.geometry) {
+    try { node.geometry.dispose(); } catch (e) { /* ignore */ }
+  }
+  if (node.material) {
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const m of mats) {
+      if (!m) continue;
+      for (const key of Object.keys(m)) {
+        const val = m[key];
+        if (val && typeof val === 'object' && typeof val.dispose === 'function') {
+          try { val.dispose(); } catch (e) { /* ignore */ }
+        }
+      }
+      try { m.dispose(); } catch (e) { /* ignore */ }
+    }
+  }
+}
+
+/* ============================================================
+   MODULE REGISTRY
+   ============================================================ */
+const modules = [];
+
+/* === UI CONTROLLER === */
+let currentIndex = -1;
+let currentModule = null;
+let lastTime = performance.now();
+let rafId = 0;
+
+function buildControls(mod) {
+  const host = document.getElementById('controls');
+  host.innerHTML = '';
+  const st = mod.state || (mod.state = {});
+  for (const c of (mod.controls || [])) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctl';
+    const label = document.createElement('label');
+    label.textContent = c.label || c.id;
+    wrap.appendChild(label);
+
+    if (c.type === 'range') {
+      const valSpan = document.createElement('span');
+      valSpan.className = 'val';
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.min = c.min ?? 0;
+      input.max = c.max ?? 1;
+      input.step = c.step ?? 0.01;
+      input.value = c.value ?? c.min ?? 0;
+      st[c.id] = Number(input.value);
+      valSpan.textContent = String(st[c.id]);
+      input.addEventListener('input', () => {
+        st[c.id] = Number(input.value);
+        valSpan.textContent = String(st[c.id]);
+        if (typeof mod.update === 'function') mod.update();
+      });
+      label.appendChild(valSpan);
+      wrap.appendChild(input);
+    } else if (c.type === 'select') {
+      const sel = document.createElement('select');
+      for (const o of (c.options || [])) {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label ?? o.value;
+        sel.appendChild(opt);
+      }
+      sel.value = c.value ?? (c.options && c.options[0] ? c.options[0].value : '');
+      st[c.id] = sel.value;
+      sel.addEventListener('change', () => {
+        st[c.id] = sel.value;
+        if (typeof mod.update === 'function') mod.update();
+      });
+      wrap.appendChild(sel);
+    } else if (c.type === 'check') {
+      const row = document.createElement('div');
+      row.className = 'chk';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!c.value;
+      st[c.id] = !!c.value;
+      box.addEventListener('change', () => {
+        st[c.id] = box.checked;
+        if (typeof mod.update === 'function') mod.update();
+      });
+      row.appendChild(box);
+      const txt = document.createElement('span');
+      txt.textContent = c.label || c.id;
+      row.appendChild(txt);
+      wrap.appendChild(row);
+    }
+    host.appendChild(wrap);
+  }
+}
+
+function buildQuiz(mod) {
+  const host = document.getElementById('quiz');
+  host.innerHTML = '';
+  const scoreEl = document.getElementById('quizScore');
+  let answered = 0, correct = 0;
+  const items = mod.quiz || [];
+  items.forEach((item, qi) => {
+    const box = document.createElement('div');
+    box.className = 'q';
+    const qt = document.createElement('div');
+    qt.className = 'qt';
+    qt.textContent = `${qi + 1}. ${item.q}`;
+    box.appendChild(qt);
+    const opts = item.options || [];
+    opts.forEach((optText, oi) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = optText;
+      btn.addEventListener('click', () => {
+        if (box.dataset.done === '1') return;
+        box.dataset.done = '1';
+        answered++;
+        if (oi === item.answer) {
+          btn.classList.add('right');
+          correct++;
+        } else {
+          btn.classList.add('wrong');
+          const rightBtn = box.querySelectorAll('.opt')[item.answer];
+          if (rightBtn) rightBtn.classList.add('right');
+        }
+        scoreEl.textContent = `Score: ${correct} / ${answered} answered (${items.length} total)`;
+      });
+      box.appendChild(btn);
+    });
+    host.appendChild(box);
+  });
+  scoreEl.textContent = `Score: 0 / 0 answered (${items.length} total)`;
+}
+
+function loadModule(idx) {
+  if (idx < 0 || idx >= modules.length) return;
+  currentIndex = idx;
+  currentModule = modules[idx];
+
+  /* --- guardrail #1: free all WebGL resources before rebuilding --- */
+  disposeNode(content);
+  while (content.children.length) content.remove(content.children[0]);
+  renderer.renderLists.dispose();
+
+  /* reset camera to a sane default per module */
+  camera.position.set(6, 5, 9);
+  controls3D.target.set(0, 0, 0);
+  controls3D.update();
+
+  document.getElementById('modTitle').textContent = currentModule.title || `Module ${idx + 1}`;
+  document.getElementById('modId').textContent = currentModule.id || '';
+  document.getElementById('lesson').innerHTML = currentModule.lesson || '';
+  document.getElementById('err').style.display = 'none';
+
+  currentModule.state = currentModule.state || {};
+  buildControls(currentModule);
+  buildQuiz(currentModule);
+
+  try {
+    if (typeof currentModule.build === 'function') currentModule.build();
+    if (typeof currentModule.update === 'function') currentModule.update();
+  } catch (e) {
+    const errEl = document.getElementById('err');
+    errEl.textContent = 'Module error: ' + (e && e.message ? e.message : String(e));
+    errEl.style.display = 'block';
+    console.error(e);
+  }
+
+  /* highlight sidebar */
+  document.querySelectorAll('.modBtn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+}
+
+function buildSidebar() {
+  const nav = document.getElementById('moduleList');
+  nav.innerHTML = '';
+  modules.forEach((m, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'modBtn';
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i + 1);
+    btn.appendChild(num);
+    btn.appendChild(document.createTextNode(m.title || m.id));
+    btn.addEventListener('click', () => loadModule(i));
+    nav.appendChild(btn);
+  });
+}
+
+/* ============================================================
+   RENDER LOOP
+   ============================================================ */
+function resize() {
+  const w = glWrap.clientWidth, h = glWrap.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const cw = chartEl.clientWidth, ch = chartEl.clientHeight;
+  if (cw > 0 && ch > 0) {
+    chartEl.width = Math.floor(cw * Math.min(window.devicePixelRatio, 2));
+    chartEl.height = Math.floor(ch * Math.min(window.devicePixelRatio, 2));
+  }
+}
+window.addEventListener('resize', resize);
+
+function tick(dt) {
+  controls3D.update();
+  if (currentModule && typeof currentModule.tick === 'function') {
+    try {
+      /* guardrail #2: tick() must only touch lightweight transform/phase state,
+         never call the full update() (which redraws meshes + chart + HUD). */
+      currentModule.tick(dt);
+    } catch (e) {
+      console.error('tick error', e);
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+function animate(now) {
+  rafId = requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  tick(dt);
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function boot() {
+  resize();
+  buildSidebar();
+  if (modules.length > 0) loadModule(0);
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(animate);
+}
+
+/* KaTeX is loaded lazily so the page works even offline */
+(function loadKatex() {
+  if (window.katex) { boot(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
+  s.onload = boot;
+  s.onerror = boot;
+  document.head.appendChild(s);
+})();
+</script>
+<!-- Ask Gemini In-App Continuous Chat Popover -->
+<style>
+  #askGeminiPill {
+    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
+  #askGeminiBox {
+    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+    padding: 12px; border-radius: 12px;
+    background: #101927; border: 1px solid #355075; color: #e6eef8;
+    font: 13px/1.45 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  #askGeminiBox .ag-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 8px; }
+  #askGeminiBox .ag-clear {
+    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+  }
+  #askGeminiBox .ag-clear:hover { color: #fff; border-color: #5ab0ff; }
+  #askGeminiBox .ag-close {
+    background: none; border: none; color: #8fa6c4; font-size: 17px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  #askGeminiBox .ag-quote {
+    font-size: 11.5px; color: #b7c8df; background: #0b121c;
+    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+  }
+  #agThread {
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    max-height: 310px; padding-right: 2px;
+  }
+  #agThread:empty { display: none; }
+  .ag-msg {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+    word-wrap: break-word;
+  }
+  .ag-msg.user {
+    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+  }
+  .ag-msg.model {
+    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+  }
+  .ag-msg.model p { margin: 0 0 6px 0; }
+  .ag-msg.model p:last-child { margin-bottom: 0; }
+  .ag-msg.err {
+    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+  }
+  #askGeminiBox textarea {
+    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+    outline: none; flex-shrink: 0;
+  }
+  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
+  #askGeminiBox .ag-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
+  #askGeminiBox .ag-send {
+    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+</style>
+<style>
+  #askGeminiPill {
+    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
+  #askGeminiBox {
+    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+    padding: 12px; border-radius: 12px;
+    background: #101927; border: 1px solid #355075; color: #e6eef8;
+    font: 13px/1.45 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  #askGeminiBox .ag-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 8px; }
+  #askGeminiBox .ag-clear {
+    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+  }
+  #askGeminiBox .ag-clear:hover { color: #fff; border-color: #5ab0ff; }
+  #askGeminiBox .ag-close {
+    background: none; border: none; color: #8fa6c4; font-size: 17px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  #askGeminiBox .ag-quote {
+    font-size: 11.5px; color: #b7c8df; background: #0b121c;
+    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+  }
+  #agThread {
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    max-height: 310px; padding-right: 2px;
+  }
+  #agThread:empty { display: none; }
+  .ag-msg {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+    word-wrap: break-word;
+  }
+  .ag-msg.user {
+    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+  }
+  .ag-msg.model {
+    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+  }
+  .ag-msg.model p { margin: 0 0 6px 0; }
+  .ag-msg.model p:last-child { margin-bottom: 0; }
+  .ag-msg.err {
+    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+  }
+  #askGeminiBox textarea {
+    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+    outline: none; flex-shrink: 0;
+  }
+  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
+  #askGeminiBox .ag-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
+  #askGeminiBox .ag-send {
+    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+</style>
+<button id="askGeminiPill" type="button">✦ Ask Gemini</button>
+<div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
+  <div class="ag-head">
+    <span>✦ Ask Gemini (EM Lab)</span>
+    <div class="ag-actions">
+      <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
+      <button type="button" class="ag-close" id="agClose" title="Close">×</button>
+    </div>
+  </div>
+  <div class="ag-quote" id="agQuote"></div>
+  <div id="agThread"></div>
+  <textarea id="agInput" placeholder="Ask about this passage… (Enter to send, Shift+Enter for newline)"></textarea>
+  <div class="ag-foot">
+    <span class="ag-hint" id="agHint">Continuous session thread</span>
+    <button type="button" class="ag-send" id="agSend">Ask ✦</button>
+  </div>
+</div>
+<script>
+(() => {
+  const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const pill = document.getElementById('askGeminiPill');
+  const box = document.getElementById('askGeminiBox');
+  const quoteEl = document.getElementById('agQuote');
+  const threadEl = document.getElementById('agThread');
+  const inputEl = document.getElementById('agInput');
+  const sendBtn = document.getElementById('agSend');
+  const clearBtn = document.getElementById('agClear');
+  const closeBtn = document.getElementById('agClose');
+  const hintEl = document.getElementById('agHint');
+  if (!pill || !box) return;
+
+  let selectedText = '';
+  let lastRect = null;
+  const chatHistory = [];
+
+  function getActiveContext() {
+    const sel = document.querySelector('#moduleSelect option:checked');
+    const activeModBtn = document.querySelector('.mod-btn.active');
+    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
+    const secTitle = sel
+      ? sel.textContent.trim()
+      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+
+    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
+    let hudRows = [];
+    if (kvRows.length >= 2) {
+      for (let i = 0; i + 1 < kvRows.length; i += 2) {
+        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
+      }
+    } else {
+      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+    return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
+  }
+
+  function positionNearRect(el, rect, offsetY = 8) {
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 140;
+    const h = el.offsetHeight || 38;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let top = rect.top - h - offsetY;
+    if (top < 12) top = Math.min(window.innerHeight - h - 12, rect.bottom + offsetY);
+    el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function formatReplyHtml(md) {
+    let safe = escapeHtml(md);
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  }
+
+  function appendMessage(role, text, isError = false) {
+    const div = document.createElement('div');
+    div.className = `ag-msg ${isError ? 'err' : role}`;
+    if (role === 'model' && !isError) {
+      div.innerHTML = formatReplyHtml(text);
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(div, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    } else {
+      div.textContent = text;
+    }
+    threadEl.appendChild(div);
+    threadEl.scrollTop = threadEl.scrollHeight;
+    return div;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 2 || !sel.rangeCount) {
+      pill.style.display = 'none';
+      return;
+    }
+    const anchorNode = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode);
+    if (anchorNode && box.contains(anchorNode)) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      pill.style.display = 'none';
+      return;
+    }
+    selectedText = txt;
+    lastRect = rect;
+    positionNearRect(pill, rect, 8);
+  }
+
+  document.addEventListener('mouseup', () => setTimeout(checkSelection, 10));
+  document.addEventListener('touchend', () => setTimeout(checkSelection, 30));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) setTimeout(checkSelection, 10); });
+
+  pill.addEventListener('mousedown', (e) => e.preventDefault());
+  pill.addEventListener('click', () => {
+    pill.style.display = 'none';
+    quoteEl.style.display = selectedText ? 'block' : 'none';
+    quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
+    inputEl.value = '';
+    positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    setTimeout(() => inputEl.focus(), 20);
+  });
+
+  function closeBox() {
+    box.style.display = 'none';
+    pill.style.display = 'none';
+  }
+  closeBtn.addEventListener('click', closeBox);
+  clearBtn.addEventListener('click', () => {
+    chatHistory.length = 0;
+    threadEl.innerHTML = '';
+    hintEl.textContent = 'Thread cleared';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (box.style.display === 'flex' && !box.contains(e.target) && e.target !== pill) {
+      closeBox();
+    }
+  });
+
+  async function submitToGemini() {
+    const extra = inputEl.value.trim();
+    if (!extra && !selectedText) return;
+
+    const ctx = getActiveContext();
+    const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
+    const fullTurnText = selectedText
+      ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+
+    appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
+    chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
+
+    selectedText = '';
+    quoteEl.style.display = 'none';
+    inputEl.value = '';
+
+    sendBtn.disabled = true;
+    hintEl.textContent = 'Thinking…';
+    const thinkingEl = appendMessage('model', 'Thinking…');
+
+    try {
+      const resp = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: chatHistory })
+      });
+      const data = await resp.json();
+      thinkingEl.remove();
+
+      if (!resp.ok || data.error) {
+        const errMsg = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        appendMessage('model', `Error: ${errMsg}`, true);
+        chatHistory.pop();
+      } else {
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendMessage('model', reply);
+        hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+      }
+    } catch (err) {
+      thinkingEl.remove();
+      appendMessage('model', `Network error: ${err.message}`, true);
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', submitToGemini);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitToGemini();
+    } else if (e.key === 'Escape') {
+      closeBox();
+    }
+  });
+})();
+</script>
+</body>
+</html>
