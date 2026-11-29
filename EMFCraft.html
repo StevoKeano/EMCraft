@@ -645,7 +645,17 @@
           width: 300px;
         }
       }
-    </style>
+      .home-circle-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid var(--accent, #7fd1ff); color: var(--accent, #7fd1ff);
+    text-decoration: none; line-height: 1; flex-shrink: 0; vertical-align: middle;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .home-circle-link:hover {
+    background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
+  }
+</style>
 
     <script type="importmap">
       {
@@ -664,9 +674,42 @@
       defer
       src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
     ></script>
-    <meta name="app-version" content="2026.11.29.155613">
+    <meta name="app-version" content="2026.11.29.160335">
+<style id="emcraftCircleIconsStyle">
+  a.info-circle-link, a.home-circle-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid var(--accent, #7fd1ff) !important;
+    color: var(--accent, #7fd1ff) !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+    margin-left: 6px !important;
+    box-sizing: border-box !important;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  a.info-circle-link {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    font-style: italic !important;
+    font-family: Georgia, serif !important;
+  }
+  a.info-circle-link:hover, a.home-circle-link:hover {
+    background: var(--accent, #7fd1ff) !important;
+    color: #0b1220 !important;
+    transform: scale(1.08);
+  }
+</style>
 </head>
-  <body>
+  <body><div style="padding:8px 12px;"><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EMFCraft.html" target="_blank" rel="noopener noreferrer" title="View EMFCraft.html commit history on GitHub" aria-label="View EMFCraft.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
     <div id="app"></div>
 
     <!-- ================= TOP BAR ================= -->
@@ -3619,26 +3662,5 @@ requestAnimationFrame(animate);
   });
 })();
 </script>
-<!-- EMCraft Parent Directory Home Link -->
-<style>
-  #emcraftParentLink {
-    position: fixed; top: 10px; left: 10px; z-index: 9998;
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; padding: 0; border-radius: 50%;
-    background: rgba(16, 25, 39, 0.88); backdrop-filter: blur(6px);
-    border: 1px solid #355075; color: #dcebff; text-decoration: none;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-  }
-  #emcraftParentLink:hover {
-    background: #21426d; border-color: #5ab0ff; color: #ffffff;
-    transform: translateY(-1px);
-  }
-</style>
-<a href="./" id="emcraftParentLink" title="Back to EMCraft directory" aria-label="Back to EMCraft directory">
-  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-    <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/>
-  </svg>
-</a>
 </body>
 </html>
