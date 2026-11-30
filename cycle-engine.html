@@ -68,6 +68,34 @@ background: var(--accent);
 color: #ffffff;
 transform: scale(1.08);
 }
+.version-badge {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+padding: 2px 8px;
+border-radius: 999px;
+border: 1px solid var(--border);
+background: var(--bg);
+color: var(--muted);
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.74rem;
+font-weight: 600;
+text-decoration: none;
+cursor: pointer;
+transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.version-badge:hover {
+border-color: var(--accent);
+color: var(--accent);
+background: #eff6ff;
+}
+.version-badge .v-dot {
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--pos);
+display: inline-block;
+}
 .home-icon-link {
 display: inline-flex;
 align-items: center;
@@ -86,27 +114,6 @@ transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 border-color: var(--accent);
 color: var(--accent);
 background: #eff6ff;
-}
-.ask-gemini-pill {
-display: inline-flex;
-align-items: center;
-gap: 6px;
-padding: 5px 12px;
-border-radius: 999px;
-border: 1px solid #93c5fd;
-background: #eff6ff;
-color: var(--accent);
-font-size: 0.78rem;
-font-weight: 700;
-letter-spacing: 0.03em;
-text-decoration: none;
-cursor: pointer;
-transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.ask-gemini-pill:hover {
-background: var(--accent);
-border-color: var(--accent);
-color: #ffffff;
 }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 select, button, input[type="range"], input[type="text"] { font: inherit; }
@@ -213,13 +220,261 @@ gap: 8px;
 align-items: center;
 margin-bottom: 12px;
 }
+
+/* GitHub Commit Update Popup */
+.update-toast {
+position: fixed;
+top: 74px;
+right: 20px;
+width: 350px;
+max-width: calc(100vw - 32px);
+background: var(--card);
+border: 1px solid #93c5fd;
+border-left: 4px solid var(--accent);
+border-radius: 10px;
+padding: 13px 15px;
+box-shadow: 0 14px 32px rgba(22, 26, 34, 0.16);
+z-index: 980;
+display: none;
+flex-direction: column;
+gap: 8px;
+}
+.update-toast.open { display: flex; }
+.update-toast-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.update-toast-title {
+font-size: 0.84rem;
+font-weight: 700;
+color: var(--accent);
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.update-toast-sha {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.74rem;
+background: #eff6ff;
+color: var(--accent);
+padding: 1px 6px;
+border-radius: 4px;
+border: 1px solid #bfdbfe;
+}
+.update-toast-msg {
+font-size: 0.86rem;
+color: var(--text);
+font-weight: 500;
+line-height: 1.4;
+}
+.update-toast-meta {
+font-size: 0.76rem;
+color: var(--muted);
+}
+.update-toast-actions {
+display: flex;
+align-items: center;
+justify-content: flex-end;
+gap: 8px;
+margin-top: 2px;
+}
+.update-toast-actions a,
+.update-toast-actions button {
+font-size: 0.78rem;
+padding: 4px 10px;
+border-radius: 6px;
+text-decoration: none;
+font-weight: 600;
+}
+.update-toast-actions a {
+background: var(--accent);
+color: #ffffff;
+border: 1px solid var(--accent);
+}
+.update-toast-actions button {
+background: var(--bg);
+color: var(--text);
+border: 1px solid var(--border);
+}
+
+/* Text Selection Ask Gemini Pill & Continuous Chat Popover */
+#askGeminiSelectionBtn {
+position: fixed;
+display: none;
+align-items: center;
+gap: 6px;
+padding: 6px 13px;
+border-radius: 999px;
+background: linear-gradient(135deg, #1d4ed8, #2563eb);
+color: #ffffff;
+border: 1px solid #93c5fd;
+font-size: 0.8rem;
+font-weight: 700;
+cursor: pointer;
+box-shadow: 0 8px 20px rgba(29, 78, 216, 0.28);
+z-index: 950;
+transform: translate(-50%, -100%);
+transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#askGeminiSelectionBtn:hover {
+transform: translate(-50%, calc(-100% - 2px));
+box-shadow: 0 12px 24px rgba(29, 78, 216, 0.36);
+}
+#askGeminiUnhidePill {
+position: fixed;
+bottom: 20px;
+right: 20px;
+display: none;
+align-items: center;
+gap: 7px;
+padding: 8px 15px;
+border-radius: 999px;
+background: linear-gradient(135deg, #1d4ed8, #2563eb);
+color: #ffffff;
+border: 1px solid #93c5fd;
+font-size: 0.82rem;
+font-weight: 700;
+cursor: pointer;
+box-shadow: 0 10px 24px rgba(29, 78, 216, 0.3);
+z-index: 955;
+transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#askGeminiUnhidePill:hover {
+transform: translateY(-2px);
+box-shadow: 0 14px 28px rgba(29, 78, 216, 0.38);
+}
+#geminiChatPopover {
+position: fixed;
+bottom: 20px;
+right: 20px;
+width: 410px;
+max-width: calc(100vw - 32px);
+max-height: 76vh;
+display: none;
+flex-direction: column;
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 12px;
+box-shadow: 0 18px 42px rgba(22, 26, 34, 0.22);
+z-index: 960;
+overflow: hidden;
+}
+#geminiChatPopover.open { display: flex; }
+.gemini-pop-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 10px 14px;
+background: #eff6ff;
+border-bottom: 1px solid var(--border);
+}
+.gemini-pop-title {
+display: flex;
+align-items: center;
+gap: 6px;
+font-size: 0.9rem;
+font-weight: 700;
+color: var(--accent);
+}
+.gemini-pop-actions {
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.gemini-pop-actions button {
+padding: 3px 9px;
+font-size: 0.76rem;
+border-radius: 5px;
+background: var(--card);
+color: var(--muted);
+border: 1px solid var(--border);
+}
+.gemini-pop-actions button:hover {
+color: var(--text);
+border-color: var(--accent);
+}
+.gemini-pop-quote {
+padding: 8px 14px;
+background: var(--bg);
+border-bottom: 1px solid var(--border);
+font-size: 0.78rem;
+color: var(--muted);
+max-height: 68px;
+overflow-y: auto;
+}
+.gemini-pop-quote strong {
+color: var(--accent);
+}
+.gemini-pop-messages {
+flex: 1;
+overflow-y: auto;
+padding: 12px 14px;
+display: flex;
+flex-direction: column;
+gap: 10px;
+min-height: 150px;
+}
+.gemini-msg {
+padding: 9px 12px;
+border-radius: 8px;
+font-size: 0.88rem;
+line-height: 1.5;
+word-wrap: break-word;
+}
+.gemini-msg.user {
+align-self: flex-end;
+max-width: 86%;
+background: #eff6ff;
+border: 1px solid #bfdbfe;
+color: var(--text);
+}
+.gemini-msg.model {
+align-self: flex-start;
+max-width: 96%;
+background: var(--bg);
+border: 1px solid var(--border);
+color: var(--text);
+}
+.gemini-msg.error {
+align-self: flex-start;
+max-width: 96%;
+background: #fef2f2;
+border: 1px solid #fecaca;
+color: var(--neg);
+}
+.gemini-msg p { margin: 0 0 6px 0; }
+.gemini-msg p:last-child { margin-bottom: 0; }
+.gemini-msg ul { margin: 4px 0 6px 0; padding-left: 18px; }
+.gemini-msg li { margin-bottom: 3px; }
+.gemini-msg code {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.85em;
+background: #e2e8f0;
+padding: 1px 4px;
+border-radius: 4px;
+}
+.gemini-pop-input-row {
+display: flex;
+gap: 8px;
+padding: 10px 12px;
+border-top: 1px solid var(--border);
+background: var(--card);
+}
+.gemini-pop-input-row input {
+flex: 1;
+min-width: 0;
+font-size: 0.86rem;
+}
 </style>
 </head>
 <body>
 <header>
 <div>
 <div class="title-row">
-<a class="home-icon-link" href="https://stevokeano.github.io/EMCraft/" target="_blank" rel="noopener noreferrer" title="EMCraft Home" aria-label="EMCraft Home">
+<a class="home-icon-link" href="./" title="Big Cycle Engine Home" aria-label="Big Cycle Engine Home">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M3 10.5L12 3l9 7.5" />
 <path d="M5 9.5V20h14V9.5" />
@@ -227,10 +482,13 @@ margin-bottom: 12px;
 </svg>
 </a>
 <h1>Big Cycle Model (18 &rarr; 8 &rarr; 5 &rarr; 3)</h1>
-<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/cycle-engine.html" target="_blank" rel="noopener noreferrer" title="View cycle-engine.html commit history on GitHub" aria-label="View cycle-engine.html commit history on GitHub">i</a>
-<a class="ask-gemini-pill" id="askGeminiPill" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" title="Copy JSON summary prompt to clipboard and open Gemini">ASK GEMINI</a>
+<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/cycle-engine.html" target="_blank" rel="noopener noreferrer" title="View cycle-engine.html commit history" aria-label="View cycle-engine.html commit history">i</a>
+<button class="version-badge" id="versionBadge" type="button" title="Latest commit for cycle-engine.html — click to view update notes">
+<span class="v-dot"></span>
+<span id="versionBadgeText">v.main</span>
+</button>
 </div>
-<div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L)</div>
+<div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L) &bull; Highlight any text to Ask Gemini</div>
 </div>
 <div class="controls">
 <label>Country:
@@ -246,6 +504,20 @@ Apply Tail Penalty
 <button class="primary" id="exportBtn" type="button">Download JSON</button>
 </div>
 </header>
+
+<!-- Commit Update Popup -->
+<div class="update-toast" id="updateToast" role="status" aria-live="polite">
+<div class="update-toast-head">
+<div class="update-toast-title">&#10022; cycle-engine.html Updated</div>
+<span class="update-toast-sha" id="updateToastSha">main</span>
+</div>
+<div class="update-toast-msg" id="updateToastMsg">Latest version loaded.</div>
+<div class="update-toast-meta" id="updateToastMeta"></div>
+<div class="update-toast-actions">
+<a id="updateToastLink" href="https://github.com/StevoKeano/EMCraft/commits/main/cycle-engine.html" target="_blank" rel="noopener noreferrer">View Commit</a>
+<button id="dismissUpdateToastBtn" type="button">Dismiss</button>
+</div>
+</div>
 
 <div class="modal-backdrop" id="execSummaryModal" role="dialog" aria-modal="true" aria-labelledby="execSummaryTitle">
 <div class="modal">
@@ -351,9 +623,31 @@ Baseline readings in this prototype are illustrative; live pipelines map leaf ga
 </section>
 </main>
 
+<!-- Floating Ask Gemini Selection Pill & Continuous Chat Popover -->
+<button id="askGeminiSelectionBtn" type="button" aria-label="Ask Gemini about highlighted text">&#10022; Ask Gemini</button>
+<button id="askGeminiUnhidePill" type="button" aria-label="Unhide Gemini chat">&#10022; Unhide Gemini</button>
+
+<div id="geminiChatPopover" role="dialog" aria-label="Ask Gemini contextual chat">
+<div class="gemini-pop-header">
+<div class="gemini-pop-title">&#10022; Ask Gemini</div>
+<div class="gemini-pop-actions">
+<button id="geminiHideBtn" type="button" title="Hide chat panel while keeping conversation">Hide</button>
+<button id="geminiClearChatBtn" type="button" title="Clear conversation">Clear</button>
+<button id="geminiCloseChatBtn" type="button" title="Close chat">Close</button>
+</div>
+</div>
+<div class="gemini-pop-quote" id="geminiQuoteBanner" style="display:none;"></div>
+<div class="gemini-pop-messages" id="geminiMessages"></div>
+<div class="gemini-pop-input-row">
+<input id="geminiFollowupInput" type="text" placeholder="Ask about highlighted metric or macro state…" />
+<button class="primary" id="geminiSendBtn" type="button">Send</button>
+</div>
+</div>
+
 <script>
 const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
-const GEMINI_WEB_URL = 'https://gemini.google.com/app';
+const REPO_COMMITS_API = 'https://api.github.com/repos/StevoKeano/EMCraft/commits?path=cycle-engine.html&per_page=1';
+const SEEN_COMMIT_STORAGE_KEY = 'cycle_engine_seen_sha';
 
 const LEAVES = [
 "1. Debt & Financial Cycle", "2. Reserve Currency Status", "3. Internal Order & Disorder",
@@ -409,6 +703,7 @@ let latestPayload = null;
 let lastUpdateSource = "Initial baseline";
 let prevCyclesSnapshot = null;
 const summaryHistory = [];
+let latestCommitInfo = null;
 
 function escapeHtml(str) {
 return String(str).replace(/[&<>"']/g, c => ({
@@ -454,6 +749,85 @@ throwOnError: false
 }
 }
 
+/* Version Control Tag & Update Notification Popup */
+function showUpdateToast(commitData) {
+const toast = document.getElementById("updateToast");
+const shaEl = document.getElementById("updateToastSha");
+const msgEl = document.getElementById("updateToastMsg");
+const metaEl = document.getElementById("updateToastMeta");
+const linkEl = document.getElementById("updateToastLink");
+if (!toast) return;
+
+if (commitData) {
+if (shaEl) shaEl.textContent = commitData.shortSha;
+if (msgEl) msgEl.textContent = commitData.message;
+if (metaEl) metaEl.textContent = `${commitData.author} • ${commitData.formattedDate}`;
+if (linkEl && commitData.htmlUrl) linkEl.href = commitData.htmlUrl;
+}
+toast.classList.add("open");
+}
+
+function dismissUpdateToast() {
+const toast = document.getElementById("updateToast");
+if (toast) toast.classList.remove("open");
+if (latestCommitInfo && latestCommitInfo.sha) {
+try {
+localStorage.setItem(SEEN_COMMIT_STORAGE_KEY, latestCommitInfo.sha);
+} catch (_) {}
+}
+}
+
+async function checkCycleEngineVersion() {
+const badgeTextEl = document.getElementById("versionBadgeText");
+try {
+const res = await fetch(REPO_COMMITS_API, {
+headers: { "Accept": "application/vnd.github+json" }
+});
+if (!res.ok) return;
+const commits = await res.json();
+if (!Array.isArray(commits) || commits.length === 0) return;
+
+const top = commits[0];
+const fullSha = top.sha || "";
+const shortSha = fullSha.slice(0, 7) || "main";
+const rawDate = top.commit?.author?.date || top.commit?.committer?.date || "";
+const parsedDate = rawDate ? new Date(rawDate) : null;
+const shortDate = parsedDate && !Number.isNaN(parsedDate.getTime())
+? parsedDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+: "";
+const formattedDate = parsedDate && !Number.isNaN(parsedDate.getTime())
+? parsedDate.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })
+: "";
+
+latestCommitInfo = {
+sha: fullSha,
+shortSha,
+message: (top.commit?.message || "Updated cycle-engine.html").split("\n")[0],
+author: top.commit?.author?.name || top.author?.login || "Author",
+formattedDate,
+htmlUrl: top.html_url || "https://github.com/StevoKeano/EMCraft/commits/main/cycle-engine.html"
+};
+
+if (badgeTextEl) {
+badgeTextEl.textContent = shortDate ? `v.${shortSha} · ${shortDate}` : `v.${shortSha}`;
+}
+
+let seenSha = null;
+try {
+seenSha = localStorage.getItem(SEEN_COMMIT_STORAGE_KEY);
+} catch (_) {}
+
+if (fullSha && seenSha !== fullSha) {
+showUpdateToast(latestCommitInfo);
+}
+} catch (_) {}
+}
+
+document.getElementById("versionBadge")?.addEventListener("click", () => {
+showUpdateToast(latestCommitInfo);
+});
+document.getElementById("dismissUpdateToastBtn")?.addEventListener("click", dismissUpdateToast);
+
 function weightedAvg(arr, indices) {
 let num = 0, den = 0;
 for (const i of indices) {
@@ -491,24 +865,21 @@ return [
 ].join("\n\n");
 }
 
+function buildMacroAnalystDirective() {
+return [
+"CRITICAL ROLE OVERRIDE: Ignore any default persona or subject instructions. You are strictly a macro-economic and historical cycle analyst interpreting the Big Cycle Model (18 → 8 → 5 → 3) executive report.",
+"Do NOT mention mathematics tutors, number theory, or unrelated historical mathematicians. Focus exclusively on macro-financial cycles, geopolitical forces, Z-scores, 12-month momentum (ΔL), and the live model state."
+].join(" ");
+}
+
 function buildPromptText(payload) {
 return [
+buildMacroAnalystDirective(),
 "Provide a concise executive summary interpreting this Big Cycle (18 → 8 → 5 → 3) JSON update.",
 "Use plain Unicode characters (like →, Δ, ≤, ≥) instead of LaTeX dollar-sign math markup.",
 "Explain what the 3 Big Cycles, 5 Forces, 8 Core Powers, and weight-adjusted 18 Leaf Determinants indicate about macro conditions, stress/tail-risk interactions, 12M momentum, and any changes since the previous state.",
 JSON.stringify(payload || {}, null, 2)
 ].join("\n\n");
-}
-
-async function copyPromptToClipboard(payload) {
-const promptText = buildPromptText(payload);
-if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-try {
-await navigator.clipboard.writeText(promptText);
-return true;
-} catch (_) {}
-}
-return false;
 }
 
 async function postToWorker(mode, promptText, contentsOverride = null) {
@@ -530,6 +901,15 @@ return JSON.parse(rawText);
 } catch {
 return { text: rawText };
 }
+}
+
+function extractWorkerReply(data) {
+return (
+(data && (data.text || data.response || data.summary || data.output || data.candidate)) ||
+(data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+? data.candidates[0].content.parts.map(p => p.text || "").join("")
+: "")
+);
 }
 
 function renderSummaryThread() {
@@ -594,11 +974,7 @@ parts: [{ text: t.text }]
 
 try {
 const data = await postToWorker(mode, promptText, requestContents);
-const text =
-(data && (data.text || data.response || data.summary || data.output || data.candidate)) ||
-(data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
-? data.candidates[0].content.parts.map(p => p.text || "").join("")
-: "");
+const text = extractWorkerReply(data);
 if (!text) throw new Error("Empty response from worker");
 if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Gemini proxy`;
 renderFormattedText(contentEl, text);
@@ -777,14 +1153,6 @@ a.download = "cycle-model-config.json";
 a.click();
 });
 
-const askGeminiPill = document.getElementById("askGeminiPill");
-if (askGeminiPill) {
-askGeminiPill.href = GEMINI_WEB_URL;
-askGeminiPill.addEventListener("click", async () => {
-await copyPromptToClipboard(latestPayload);
-});
-}
-
 document.getElementById("summaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
 document.getElementById("refreshSummaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
 document.getElementById("summaryModeSelect")?.addEventListener("change", () => runExecutiveSummary(latestPayload));
@@ -813,6 +1181,7 @@ if (e.target === summaryModal) summaryModal.classList.remove("open");
 });
 
 render("Initial baseline");
+checkCycleEngineVersion();
 
 const modal = document.getElementById("sourcesModal");
 document.getElementById("sourcesBtn")?.addEventListener("click", () => modal?.classList.add("open"));
@@ -820,10 +1189,220 @@ document.getElementById("closeSourcesBtn")?.addEventListener("click", () => moda
 modal?.addEventListener("click", e => {
 if (e.target === modal) modal.classList.remove("open");
 });
+
+/* Text-Highlight Ask Gemini Pill & Continuous Chat Popover */
+const askSelBtn = document.getElementById("askGeminiSelectionBtn");
+const unhidePill = document.getElementById("askGeminiUnhidePill");
+const chatPopover = document.getElementById("geminiChatPopover");
+const quoteBanner = document.getElementById("geminiQuoteBanner");
+const messagesEl = document.getElementById("geminiMessages");
+const followupInput = document.getElementById("geminiFollowupInput");
+const sendBtn = document.getElementById("geminiSendBtn");
+const hideBtn = document.getElementById("geminiHideBtn");
+const clearChatBtn = document.getElementById("geminiClearChatBtn");
+const closeChatBtn = document.getElementById("geminiCloseChatBtn");
+
+let pendingSelectionText = "";
+let activeSelectedQuote = "";
+let geminiChatHistory = [];
+let isGeminiSending = false;
+
+function hideSelectionPill() {
+if (askSelBtn) askSelBtn.style.display = "none";
+}
+
+function appendChatMessage(role, text) {
+if (!messagesEl) return null;
+const div = document.createElement("div");
+div.className = `gemini-msg ${role}`;
+renderFormattedText(div, text);
+messagesEl.appendChild(div);
+messagesEl.scrollTop = messagesEl.scrollHeight;
+return div;
+}
+
+function openGeminiPopover(quoteText) {
+if (!chatPopover) return;
+if (unhidePill) unhidePill.style.display = "none";
+chatPopover.classList.add("open");
+
+if (quoteText) {
+activeSelectedQuote = quoteText;
+if (quoteBanner) {
+quoteBanner.style.display = "block";
+quoteBanner.innerHTML = `<strong>Selected excerpt:</strong> "${escapeHtml(quoteText.length > 220 ? quoteText.slice(0, 220) + "…" : quoteText)}"`;
+}
+if (geminiChatHistory.length === 0) {
+sendGeminiMessage(`Explain and analyze this highlighted excerpt in the context of the current ${latestPayload ? latestPayload.country : "Big Cycle"} model state:\n\n"${quoteText}"`);
+} else if (followupInput) {
+followupInput.value = `Regarding "${quoteText.length > 90 ? quoteText.slice(0, 90) + "…" : quoteText}": `;
+followupInput.focus();
+}
+} else if (followupInput) {
+followupInput.focus();
+}
+}
+
+function hideGeminiPopover() {
+if (chatPopover) chatPopover.classList.remove("open");
+if (unhidePill && (geminiChatHistory.length > 0 || activeSelectedQuote)) {
+unhidePill.style.display = "inline-flex";
+}
+}
+
+function closeGeminiPopover() {
+if (chatPopover) chatPopover.classList.remove("open");
+if (unhidePill) unhidePill.style.display = "none";
+}
+
+function clearGeminiConversation() {
+geminiChatHistory = [];
+activeSelectedQuote = "";
+if (messagesEl) messagesEl.innerHTML = "";
+if (quoteBanner) {
+quoteBanner.style.display = "none";
+quoteBanner.innerHTML = "";
+}
+}
+
+async function sendGeminiMessage(userText) {
+const trimmed = (userText || "").trim();
+if (!trimmed || isGeminiSending) return;
+isGeminiSending = true;
+if (sendBtn) sendBtn.disabled = true;
+
+appendChatMessage("user", trimmed);
+const loadingBubble = appendChatMessage("model", "Analyzing current cycle state…");
+
+const macroSnapshot = latestPayload
+? JSON.stringify({
+country: latestPayload.country,
+updateSource: latestPayload.updateSource,
+tailPenaltyEnabled: latestPayload.tailPenaltyEnabled,
+stressedCyclesCount: latestPayload.stressedCyclesCount,
+threeBigCycles: latestPayload.threeBigCycles,
+bigFiveForces: latestPayload.bigFiveForces,
+eightCorePowers: latestPayload.eightCorePowers,
+eighteenLeaves: latestPayload.eighteenLeaves
+})
+: "{}";
+
+const systemInstruction = [
+buildMacroAnalystDirective(),
+"Ground your explanations in the live JSON state provided below. Use plain Unicode characters (→, Δ, ≤, ≥) or clean Markdown/KaTeX when helpful.",
+`Live Model State JSON: ${macroSnapshot}`
+].join("\n");
+
+const contents = [
+...geminiChatHistory.map((turn, idx) => ({
+role: turn.role,
+parts: [{ text: idx === 0 && turn.role === "user" ? `${systemInstruction}\n\n${turn.text}` : turn.text }]
+})),
+{
+role: "user",
+parts: [{ text: `${systemInstruction}\n\n${trimmed}` }]
+}
+];
+
+try {
+const data = await postToWorker("worker_contents", `${systemInstruction}\n\n${trimmed}`, contents);
+const reply = extractWorkerReply(data);
+if (!reply) throw new Error("Empty response from worker");
+if (loadingBubble) renderFormattedText(loadingBubble, reply);
+geminiChatHistory.push({ role: "user", text: trimmed });
+geminiChatHistory.push({ role: "model", text: reply });
+} catch (err) {
+if (loadingBubble) {
+loadingBubble.className = "gemini-msg error";
+loadingBubble.textContent = `Worker request failed (${err.message}).`;
+}
+} finally {
+isGeminiSending = false;
+if (sendBtn) sendBtn.disabled = false;
+if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+}
+
+document.addEventListener("mouseup", e => {
+if (chatPopover && chatPopover.contains(e.target)) return;
+if (askSelBtn && askSelBtn.contains(e.target)) return;
+if (unhidePill && unhidePill.contains(e.target)) return;
+
+setTimeout(() => {
+const selObj = window.getSelection();
+const text = selObj ? selObj.toString().trim() : "";
+if (!text || text.length < 2) {
+hideSelectionPill();
+return;
+}
+const range = selObj.rangeCount > 0 ? selObj.getRangeAt(0) : null;
+if (!range) {
+hideSelectionPill();
+return;
+}
+const rect = range.getBoundingClientRect();
+if (!rect || (rect.width === 0 && rect.height === 0)) {
+hideSelectionPill();
+return;
+}
+pendingSelectionText = text;
+const left = Math.max(70, Math.min(window.innerWidth - 70, rect.left + rect.width / 2));
+const top = Math.max(44, rect.top - 8);
+if (askSelBtn) {
+askSelBtn.style.left = `${left}px`;
+askSelBtn.style.top = `${top}px`;
+askSelBtn.style.display = "inline-flex";
+}
+}, 10);
+});
+
+document.addEventListener("mousedown", e => {
+if (askSelBtn && !askSelBtn.contains(e.target)) {
+hideSelectionPill();
+}
+});
+
+askSelBtn?.addEventListener("click", e => {
+e.preventDefault();
+e.stopPropagation();
+const chosen = pendingSelectionText;
+hideSelectionPill();
+window.getSelection()?.removeAllRanges();
+openGeminiPopover(chosen);
+});
+
+unhidePill?.addEventListener("click", () => openGeminiPopover(""));
+hideBtn?.addEventListener("click", () => hideGeminiPopover());
+clearChatBtn?.addEventListener("click", () => clearGeminiConversation());
+closeChatBtn?.addEventListener("click", () => {
+clearGeminiConversation();
+closeGeminiPopover();
+});
+
+sendBtn?.addEventListener("click", () => {
+if (!followupInput) return;
+const q = followupInput.value.trim();
+if (!q) return;
+followupInput.value = "";
+sendGeminiMessage(q);
+});
+
+followupInput?.addEventListener("keydown", e => {
+if (e.key === "Enter") {
+e.preventDefault();
+sendBtn?.click();
+}
+});
+
 document.addEventListener("keydown", e => {
 if (e.key === "Escape") {
 modal?.classList.remove("open");
 summaryModal?.classList.remove("open");
+hideSelectionPill();
+dismissUpdateToast();
+if (chatPopover?.classList.contains("open")) {
+hideGeminiPopover();
+}
 }
 });
 </script>
