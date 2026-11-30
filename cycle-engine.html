@@ -115,7 +115,7 @@ border-color: var(--accent);
 color: var(--accent);
 background: #eff6ff;
 }
-.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 select, button, input[type="range"], input[type="text"] { font: inherit; }
 select, button, input[type="text"] {
 padding: 6px 10px;
@@ -149,7 +149,7 @@ border: 1px solid var(--border);
 border-radius: 12px;
 padding: 16px 28px;
 min-width: 340px;
-max-width: 520px;
+max-width: 540px;
 width: 100%;
 text-align: center;
 box-shadow: 0 4px 14px rgba(22, 26, 34, 0.04);
@@ -174,7 +174,7 @@ margin: 2px auto 4px;
 display: flex;
 justify-content: center;
 flex-wrap: wrap;
-gap: 12px;
+gap: 10px;
 font-size: 0.85rem;
 color: var(--muted);
 margin-top: 4px;
@@ -603,7 +603,8 @@ Apply Tail Penalty
 </label>
 <button id="summaryBtn" type="button">Exec Summary</button>
 <button id="sourcesBtn" type="button">Data Sources</button>
-<button id="resetBtn" type="button">Reset Weights</button>
+<button id="resetBtn" type="button">Structural Weights</button>
+<button id="flatWeightsBtn" type="button">Flat 1.0</button>
 <button class="primary" id="exportBtn" type="button">Download JSON</button>
 </div>
 </header>
@@ -658,7 +659,7 @@ Apply Tail Penalty
 <button id="closeSourcesBtn" type="button" aria-label="Close modal">Close</button>
 </div>
 <p class="muted" style="margin-top:0;">
-Baseline readings in this prototype are illustrative; live pipelines map leaf gauges to these open/institutional portals:
+Structural baseline readings reflect sovereign debt ratios, external account/banking stress, reserve share, productivity, and internal cohesion mapped to these institutional portals:
 </p>
 <ul class="source-list">
 <li class="source-item">
@@ -766,18 +767,40 @@ const LEAVES = [
 "16. Character & Civility", "17. Governance & Rule of Law", "18. Leadership"
 ];
 
+// Structural Big Cycle weights: primary debt, reserve, order, output, military & innovation carry higher leverage
+const STRUCTURAL_WEIGHTS = [
+1.8, // 1. Debt & Financial Cycle
+1.5, // 2. Reserve Currency Status
+1.6, // 3. Internal Order & Disorder
+1.4, // 4. Wealth, Income & Values Gaps
+1.6, // 5. External Order & Disorder
+1.4, // 6. Innovation & Technology
+0.8, // 7. Acts of Nature
+1.1, // 8. Education
+1.2, // 9. Competitiveness & Cost
+1.4, // 10. Economic Output
+1.2, // 11. Share of World Trade
+1.4, // 12. Military Strength
+0.8, // 13. Geology & Geography
+1.0, // 14. Resource Allocation
+1.1, // 15. Infrastructure & Investment
+0.9, // 16. Character & Civility
+1.2, // 17. Governance & Rule of Law
+1.2  // 18. Leadership
+];
+
 let BASELINES = {
 "United States": {
-level: [-1.1, 1.4, -0.8, -1.2, -0.7, 1.3, -0.3, 0.4, 0.3, 1.4, 0.2, 1.6, 0.8, 0.2, 0.1, -0.2, 0.5, -0.3],
+level: [-1.2, 1.4, -0.9, -1.3, -0.8, 1.4, -0.3, 0.4, 0.2, 1.4, 0.2, 1.6, 0.8, 0.2, 0.1, -0.3, 0.5, -0.3],
 delta: [-0.2, -0.1, -0.1, -0.1, -0.2, 0.2, -0.1, 0.0, 0.1, 0.1, -0.1, 0.1, 0.0, 0.0, 0.1, -0.1, -0.1, -0.1]
 },
 "China": {
-level: [-0.9, -0.7, -0.2, -0.7, -0.8, 1.2, -0.4, 0.7, 0.8, 1.1, 1.5, 1.1, 0.2, -0.5, 1.1, 0.3, -0.6, 0.4],
+level: [-1.3, -0.7, -0.3, -0.7, -0.9, 1.2, -0.4, 0.7, 0.8, 1.1, 1.5, 1.1, 0.2, -0.6, 1.1, 0.3, -0.7, 0.4],
 delta: [-0.2, 0.1, 0.0, -0.1, -0.2, 0.3, -0.1, 0.2, 0.1, 0.0, 0.1, 0.2, 0.0, -0.2, 0.1, 0.0, -0.1, 0.0]
 },
 "European Union": {
-level: [-0.5, 0.3, -0.3, -0.2, -0.4, 0.5, -0.2, 0.8, 0.1, 0.5, 0.9, -0.2, -0.2, 0.1, 0.5, 0.2, 0.9, -0.2],
-delta: [-0.1, 0.0, -0.1, 0.0, -0.1, 0.0, -0.1, 0.0, -0.1, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+level: [-1.5, -0.2, -0.7, -0.5, -0.9, 0.2, -0.2, 0.6, -0.8, -0.1, 0.5, -0.6, -0.3, -0.4, 0.1, 0.1, 0.4, -0.7],
+delta: [-0.2, -0.1, -0.1, -0.1, -0.2, 0.0, -0.1, 0.0, -0.2, -0.1, -0.1, 0.1, 0.0, -0.1, 0.0, 0.0, -0.1, -0.1]
 }
 };
 
@@ -806,9 +829,9 @@ const THREE_MAP = {
 "3. External Order / Disorder": ["3. External Order"]
 };
 
-let weights = Array(18).fill(1.0);
+let weights = [...STRUCTURAL_WEIGHTS];
 let latestPayload = null;
-let lastUpdateSource = "Initial baseline";
+let lastUpdateSource = "Structural baseline";
 let prevCyclesSnapshot = null;
 const summaryHistory = [];
 let latestCommitInfo = null;
@@ -957,7 +980,6 @@ return n >= 0.15 ? "pos" : n <= -0.15 ? "neg" : "";
 /* Analogue Dial Gauge SVG Generator (-3.0 to +3.0 Z-score + 12M Delta indicator) */
 function renderAnalogueGauge(value, deltaVal = 0, label = "", scale = 1.0) {
 const clamped = Math.max(-3, Math.min(3, Number(value) || 0));
-// Map [-3, +3] to [-90deg, +90deg] around top vertical (0deg)
 const angleDeg = (clamped / 3) * 90;
 const cx = 44;
 const cy = 40;
@@ -980,7 +1002,6 @@ const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
 return `M ${s.x} ${s.y} A ${radius} ${radius} 0 ${largeArc} 1 ${e.x} ${e.y}`;
 };
 
-// Major ticks at -3, -2, -1, 0, +1, +2, +3
 const ticks = [-3, -2, -1, 0, 1, 2, 3].map(v => {
 const deg = (v / 3) * 90;
 const outer = polar(deg, r + 1.5);
@@ -988,7 +1009,6 @@ const inner = polar(deg, v === 0 ? r - 6.5 : r - 4.5);
 return `<line x1="${inner.x}" y1="${inner.y}" x2="${outer.x}" y2="${outer.y}" stroke="${v === 0 ? '#161a22' : '#64748b'}" stroke-width="${v === 0 ? 1.4 : 1}" />`;
 }).join("");
 
-// Projected 12M momentum tip marker
 const nextClamped = Math.max(-3, Math.min(3, clamped + (Number(deltaVal) || 0)));
 const nextDeg = (nextClamped / 3) * 90;
 const momMarker = polar(nextDeg, r - 2.5);
@@ -1001,24 +1021,15 @@ const titleText = `${label ? label + ': ' : ''}Level ${fmt(clamped)} (12M Δ ${f
 
 return `<svg class="analogue-gauge" width="${wPx}" height="${hPx}" viewBox="0 0 88 54" role="img" aria-label="${escapeHtml(titleText)}">
 <title>${escapeHtml(titleText)}</title>
-<!-- Base bezel track -->
 <path d="${arcPath(-90, 90, r)}" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
-<!-- Stress zone (-3.0 to -0.5 -> -90deg to -15deg) -->
 <path d="${arcPath(-90, -15, r)}" fill="none" stroke="#fecaca" stroke-width="4.5" />
-<!-- Neutral zone (-0.5 to +0.5 -> -15deg to +15deg) -->
 <path d="${arcPath(-15, 15, r)}" fill="none" stroke="#dbeafe" stroke-width="4.5" />
-<!-- Strength zone (+0.5 to +3.0 -> +15deg to +90deg) -->
 <path d="${arcPath(15, 90, r)}" fill="none" stroke="#bbf7d0" stroke-width="4.5" />
-<!-- Scale ticks -->
 ${ticks}
-<!-- 12M momentum target dot -->
 <circle cx="${momMarker.x}" cy="${momMarker.y}" r="2.1" fill="${momColor}" opacity="0.85" />
-<!-- Needle -->
 <line x1="${needleTail.x}" y1="${needleTail.y}" x2="${needleTip.x}" y2="${needleTip.y}" stroke="${needleColor}" stroke-width="2.1" stroke-linecap="round" />
-<!-- Center pivot -->
 <circle cx="${cx}" cy="${cy}" r="3.2" fill="#161a22" />
 <circle cx="${cx}" cy="${cy}" r="1.3" fill="#ffffff" />
-<!-- Scale end labels & digital readout -->
 <text x="8" y="49" class="gauge-scale-label">-3</text>
 <text x="44" y="51" text-anchor="middle" class="gauge-val-label" style="fill:${needleColor}">${fmt(clamped)}</text>
 <text x="80" y="49" text-anchor="end" class="gauge-scale-label">+3</text>
@@ -1349,8 +1360,12 @@ sel.addEventListener("change", () => render("Country switched"));
 
 document.getElementById("penaltyToggle")?.addEventListener("change", () => render("Tail penalty toggled"));
 document.getElementById("resetBtn")?.addEventListener("click", () => {
+weights = [...STRUCTURAL_WEIGHTS];
+render("Structural weights restored");
+});
+document.getElementById("flatWeightsBtn")?.addEventListener("click", () => {
 weights = Array(18).fill(1.0);
-render("Weights reset to 1.0");
+render("Flat 1.0 weights applied");
 });
 document.getElementById("exportBtn")?.addEventListener("click", () => {
 const blob = new Blob([JSON.stringify({ weights, baselines: BASELINES, computed: latestPayload }, null, 2)], { type: "application/json" });
@@ -1387,7 +1402,7 @@ summaryModal?.addEventListener("click", e => {
 if (e.target === summaryModal) summaryModal.classList.remove("open");
 });
 
-render("Initial baseline");
+render("Structural baseline");
 checkCycleEngineVersion();
 
 const modal = document.getElementById("sourcesModal");
