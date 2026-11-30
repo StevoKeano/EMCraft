@@ -131,31 +131,134 @@ color: #fff;
 border-color: var(--accent);
 }
 main {
-max-width: 1280px;
+max-width: 1320px;
 margin: 20px auto;
 padding: 0 20px 40px;
 display: grid;
 gap: 20px;
 }
+
+/* Top-Center Overall Country Composite Gauge Banner */
+.overall-hero-wrap {
+display: flex;
+justify-content: center;
+}
+.overall-hero-card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 16px 28px;
+min-width: 340px;
+max-width: 520px;
+width: 100%;
+text-align: center;
+box-shadow: 0 4px 14px rgba(22, 26, 34, 0.04);
+}
+.overall-hero-label {
+font-size: 0.78rem;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.06em;
+color: var(--muted);
+}
+.overall-hero-country {
+font-size: 1.25rem;
+font-weight: 800;
+color: var(--text);
+margin: 2px 0 6px;
+}
+.overall-hero-gauge {
+margin: 2px auto 4px;
+}
+.overall-hero-meta {
+display: flex;
+justify-content: center;
+flex-wrap: wrap;
+gap: 12px;
+font-size: 0.85rem;
+color: var(--muted);
+margin-top: 4px;
+}
+.status-chip {
+display: inline-flex;
+align-items: center;
+padding: 1px 8px;
+border-radius: 999px;
+font-size: 0.75rem;
+font-weight: 600;
+background: #eff6ff;
+color: var(--accent);
+border: 1px solid #bfdbfe;
+}
+.status-chip.warn {
+background: #fef2f2;
+color: var(--neg);
+border-color: #fecaca;
+}
+
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+.grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
 .card {
 background: var(--card);
 border: 1px solid var(--border);
 border-radius: 10px;
 padding: 14px 16px;
 }
+.metric-card {
+display: flex;
+flex-direction: column;
+align-items: center;
+text-align: center;
+}
+.metric-card .metric-title {
+font-weight: 600;
+color: var(--text);
+font-size: 0.92rem;
+margin-bottom: 6px;
+}
+.metric-card .metric-gauge {
+margin: 2px 0 4px;
+}
 .card h2, .card h3 { margin: 0 0 8px; font-size: 1rem; }
 .score { font-size: 1.6rem; font-weight: 700; }
 .pos { color: var(--pos); }
 .neg { color: var(--neg); }
 .muted { color: var(--muted); font-size: 0.85rem; }
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 th { color: var(--muted); font-weight: 600; }
-.bar-wrap { width: 110px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; }
-.bar-fill { height: 100%; }
+
+/* Analogue Dial Gauge */
+.gauge-cell {
+width: 96px;
+min-width: 96px;
+text-align: center;
+padding: 4px 6px;
+}
+.analogue-gauge {
+display: inline-block;
+vertical-align: middle;
+overflow: visible;
+}
+.gauge-val-label {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 8.5px;
+font-weight: 700;
+fill: var(--text);
+}
+.gauge-scale-label {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 6.5px;
+fill: var(--muted);
+}
+.weight-cell {
+white-space: nowrap;
+}
+.weight-cell input[type="range"] {
+width: 82px;
+vertical-align: middle;
+}
 
 .modal-backdrop {
 position: fixed;
@@ -221,7 +324,7 @@ align-items: center;
 margin-bottom: 12px;
 }
 
-/* GitHub Commit Update Popup */
+/* Commit Update Popup */
 .update-toast {
 position: fixed;
 top: 74px;
@@ -595,6 +698,11 @@ Baseline readings in this prototype are illustrative; live pipelines map leaf ga
 </div>
 
 <main>
+<!-- Top-Center Overall Composite Country Gauge -->
+<section class="overall-hero-wrap" aria-label="Overall Country Composite Standing">
+<div class="overall-hero-card" id="overallCountryCard"></div>
+</section>
+
 <section>
 <h2>The 3 Big Cycles</h2>
 <div class="grid-3" id="threeCycles"></div>
@@ -609,14 +717,14 @@ Baseline readings in this prototype are illustrative; live pipelines map leaf ga
 <div class="card">
 <h2>The 8 Core Powers</h2>
 <table>
-<thead><tr><th>Power</th><th>Level</th><th>12M &Delta;</th><th>Visual</th></tr></thead>
+<thead><tr><th>Power</th><th style="text-align:center;">Analogue Dial</th><th>Level</th><th>12M &Delta;</th></tr></thead>
 <tbody id="eightPowers"></tbody>
 </table>
 </div>
 <div class="card">
 <h2>18 Leaf Determinants &amp; Weights</h2>
 <table>
-<thead><tr><th>Determinant</th><th>Level</th><th>12M &Delta;</th><th>Weight</th></tr></thead>
+<thead><tr><th>Determinant</th><th style="text-align:center;">Analogue Dial</th><th>12M &Delta;</th><th>Weight</th></tr></thead>
 <tbody id="eighteenLeaves"></tbody>
 </table>
 </div>
@@ -846,6 +954,77 @@ function cls(n) {
 return n >= 0.15 ? "pos" : n <= -0.15 ? "neg" : "";
 }
 
+/* Analogue Dial Gauge SVG Generator (-3.0 to +3.0 Z-score + 12M Delta indicator) */
+function renderAnalogueGauge(value, deltaVal = 0, label = "", scale = 1.0) {
+const clamped = Math.max(-3, Math.min(3, Number(value) || 0));
+// Map [-3, +3] to [-90deg, +90deg] around top vertical (0deg)
+const angleDeg = (clamped / 3) * 90;
+const cx = 44;
+const cy = 40;
+const r = 30;
+const wPx = Math.round(88 * scale);
+const hPx = Math.round(54 * scale);
+
+const polar = (deg, radius) => {
+const rad = ((deg - 90) * Math.PI) / 180;
+return {
+x: +(cx + radius * Math.cos(rad)).toFixed(2),
+y: +(cy + radius * Math.sin(rad)).toFixed(2)
+};
+};
+
+const arcPath = (startDeg, endDeg, radius) => {
+const s = polar(startDeg, radius);
+const e = polar(endDeg, radius);
+const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+return `M ${s.x} ${s.y} A ${radius} ${radius} 0 ${largeArc} 1 ${e.x} ${e.y}`;
+};
+
+// Major ticks at -3, -2, -1, 0, +1, +2, +3
+const ticks = [-3, -2, -1, 0, 1, 2, 3].map(v => {
+const deg = (v / 3) * 90;
+const outer = polar(deg, r + 1.5);
+const inner = polar(deg, v === 0 ? r - 6.5 : r - 4.5);
+return `<line x1="${inner.x}" y1="${inner.y}" x2="${outer.x}" y2="${outer.y}" stroke="${v === 0 ? '#161a22' : '#64748b'}" stroke-width="${v === 0 ? 1.4 : 1}" />`;
+}).join("");
+
+// Projected 12M momentum tip marker
+const nextClamped = Math.max(-3, Math.min(3, clamped + (Number(deltaVal) || 0)));
+const nextDeg = (nextClamped / 3) * 90;
+const momMarker = polar(nextDeg, r - 2.5);
+const momColor = deltaVal > 0.02 ? "#15803d" : deltaVal < -0.02 ? "#b91c1c" : "#64748b";
+
+const needleTip = polar(angleDeg, r - 4);
+const needleTail = polar(angleDeg + 180, 5);
+const needleColor = clamped >= 0.15 ? "#15803d" : clamped <= -0.15 ? "#b91c1c" : "#1d4ed8";
+const titleText = `${label ? label + ': ' : ''}Level ${fmt(clamped)} (12M Δ ${fmt(deltaVal)})`;
+
+return `<svg class="analogue-gauge" width="${wPx}" height="${hPx}" viewBox="0 0 88 54" role="img" aria-label="${escapeHtml(titleText)}">
+<title>${escapeHtml(titleText)}</title>
+<!-- Base bezel track -->
+<path d="${arcPath(-90, 90, r)}" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
+<!-- Stress zone (-3.0 to -0.5 -> -90deg to -15deg) -->
+<path d="${arcPath(-90, -15, r)}" fill="none" stroke="#fecaca" stroke-width="4.5" />
+<!-- Neutral zone (-0.5 to +0.5 -> -15deg to +15deg) -->
+<path d="${arcPath(-15, 15, r)}" fill="none" stroke="#dbeafe" stroke-width="4.5" />
+<!-- Strength zone (+0.5 to +3.0 -> +15deg to +90deg) -->
+<path d="${arcPath(15, 90, r)}" fill="none" stroke="#bbf7d0" stroke-width="4.5" />
+<!-- Scale ticks -->
+${ticks}
+<!-- 12M momentum target dot -->
+<circle cx="${momMarker.x}" cy="${momMarker.y}" r="2.1" fill="${momColor}" opacity="0.85" />
+<!-- Needle -->
+<line x1="${needleTail.x}" y1="${needleTail.y}" x2="${needleTip.x}" y2="${needleTip.y}" stroke="${needleColor}" stroke-width="2.1" stroke-linecap="round" />
+<!-- Center pivot -->
+<circle cx="${cx}" cy="${cy}" r="3.2" fill="#161a22" />
+<circle cx="${cx}" cy="${cy}" r="1.3" fill="#ffffff" />
+<!-- Scale end labels & digital readout -->
+<text x="8" y="49" class="gauge-scale-label">-3</text>
+<text x="44" y="51" text-anchor="middle" class="gauge-val-label" style="fill:${needleColor}">${fmt(clamped)}</text>
+<text x="80" y="49" text-anchor="end" class="gauge-scale-label">+3</text>
+</svg>`;
+}
+
 function buildFallbackSummary(payload) {
 const p = payload || latestPayload;
 if (!p) return "No cycle state computed yet.";
@@ -859,7 +1038,7 @@ const deltaNote = p.deltaFromPrevious
 : "";
 
 return [
-`**Subject:** ${p.country} | **Source:** ${p.updateSource}${deltaNote}`,
+`**Subject:** ${p.country} | **Overall Composite:** ${fmt(p.overallStanding?.level || 0)} (12M Δ ${fmt(p.overallStanding?.delta12m || 0)}) | **Source:** ${p.updateSource}${deltaNote}`,
 `**Stressed Big Cycles (< -0.50):** ${stressed.length ? stressed.join(", ") : "None"} (Tail penalty ${p.tailPenaltyEnabled ? "enabled" : "off"}).`,
 `**Top Big Five Force:** ${strongest ? `${strongest[0]} (${fmt(strongest[1])})` : "N/A"} | **Weakest Big Five Force:** ${weakest ? `${weakest[0]} (${fmt(weakest[1])})` : "N/A"}.`
 ].join("\n\n");
@@ -877,7 +1056,7 @@ return [
 buildMacroAnalystDirective(),
 "Provide a concise executive summary interpreting this Big Cycle (18 → 8 → 5 → 3) JSON update.",
 "Use plain Unicode characters (like →, Δ, ≤, ≥) instead of LaTeX dollar-sign math markup.",
-"Explain what the 3 Big Cycles, 5 Forces, 8 Core Powers, and weight-adjusted 18 Leaf Determinants indicate about macro conditions, stress/tail-risk interactions, 12M momentum, and any changes since the previous state.",
+"Explain what the Overall Country Composite, 3 Big Cycles, 5 Forces, 8 Core Powers, and weight-adjusted 18 Leaf Determinants indicate about macro conditions, stress/tail-risk interactions, 12M momentum, and any changes since the previous state.",
 JSON.stringify(payload || {}, null, 2)
 ].join("\n\n");
 }
@@ -1000,6 +1179,7 @@ const country = (countryEl && countryEl.value) || Object.keys(BASELINES)[0];
 const tailPenalty = penaltyEl ? !!penaltyEl.checked : true;
 const baseline = BASELINES[country] || Object.values(BASELINES)[0];
 const { level, delta } = baseline;
+const allIndices = Array.from({ length: 18 }, (_, i) => i);
 
 const fiveLvl = {};
 const fiveDlt = {};
@@ -1018,19 +1198,46 @@ if (val < -0.5) stressedCount++;
 threeLvl[k] = val;
 threeDlt[k] = dVal;
 }
-if (tailPenalty && stressedCount >= 2) {
+const penaltyActive = tailPenalty && stressedCount >= 2;
+if (penaltyActive) {
 for (const k of Object.keys(threeLvl)) {
 if (threeLvl[k] < 0) threeLvl[k] *= 1.15;
 }
 }
 
+// Overall Country Composite Standing across all 18 weight-adjusted determinants
+let overallLvl = weightedAvg(level, allIndices);
+const overallDlt = weightedAvg(delta, allIndices);
+if (penaltyActive && overallLvl < 0) {
+overallLvl *= 1.15;
+}
+
+const overallCardEl = document.getElementById("overallCountryCard");
+if (overallCardEl) {
+const regimeText = overallLvl >= 0.45
+? "Ascending / Strong Standing"
+: overallLvl <= -0.35
+? "Late-Cycle / Elevated Stress"
+: "Transitional / Mixed Equilibrium";
+overallCardEl.innerHTML = `
+<div class="overall-hero-label">Overall Country Composite Index</div>
+<div class="overall-hero-country">${escapeHtml(country)}</div>
+<div class="overall-hero-gauge">${renderAnalogueGauge(overallLvl, overallDlt, `${country} Overall`, 1.75)}</div>
+<div class="overall-hero-meta">
+<span>12M &Delta;: <strong class="${cls(overallDlt)}">${fmt(overallDlt)}</strong></span>
+<span class="status-chip ${stressedCount >= 2 ? 'warn' : ''}">${regimeText}</span>
+<span class="status-chip ${penaltyActive ? 'warn' : ''}">${stressedCount}/3 Cycles Stressed${penaltyActive ? ' (1.15× Penalty)' : ''}</span>
+</div>
+`;
+}
+
 const threeEl = document.getElementById("threeCycles");
 if (threeEl) {
 threeEl.innerHTML = Object.entries(threeLvl).map(([k, v]) => `
-<div class="card">
-<div class="muted">${k}</div>
-<div class="score ${cls(v)}">${fmt(v)}</div>
-<div class="muted">12M &Delta;: <span class="${cls(threeDlt[k])}">${fmt(threeDlt[k])}</span></div>
+<div class="card metric-card">
+<div class="metric-title">${k}</div>
+<div class="metric-gauge">${renderAnalogueGauge(v, threeDlt[k], k, 1.38)}</div>
+<div class="muted">12M &Delta;: <strong class="${cls(threeDlt[k])}">${fmt(threeDlt[k])}</strong></div>
 </div>
 `).join("");
 }
@@ -1038,10 +1245,10 @@ threeEl.innerHTML = Object.entries(threeLvl).map(([k, v]) => `
 const fiveEl = document.getElementById("bigFive");
 if (fiveEl) {
 fiveEl.innerHTML = Object.entries(fiveLvl).map(([k, v]) => `
-<div class="card">
-<div class="muted">${k}</div>
-<div class="score ${cls(v)}">${fmt(v)}</div>
-<div class="muted">12M &Delta;: <span class="${cls(fiveDlt[k])}">${fmt(fiveDlt[k])}</span></div>
+<div class="card metric-card">
+<div class="metric-title">${k}</div>
+<div class="metric-gauge">${renderAnalogueGauge(v, fiveDlt[k], k, 1.18)}</div>
+<div class="muted">12M &Delta;: <strong class="${cls(fiveDlt[k])}">${fmt(fiveDlt[k])}</strong></div>
 </div>
 `).join("");
 }
@@ -1053,12 +1260,11 @@ eightEl.innerHTML = Object.entries(EIGHT_MAP).map(([k, idxs]) => {
 const v = weightedAvg(level, idxs);
 const d = weightedAvg(delta, idxs);
 eightSummary[k] = { level: Number(v.toFixed(2)), delta12m: Number(d.toFixed(2)) };
-const pct = Math.max(0, Math.min(100, ((v + 3) / 6) * 100));
 return `<tr>
-<td>${k}</td>
+<td><strong>${k}</strong></td>
+<td class="gauge-cell">${renderAnalogueGauge(v, d, k)}</td>
 <td class="${cls(v)}"><strong>${fmt(v)}</strong></td>
 <td class="${cls(d)}">${fmt(d)}</td>
-<td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${v >= 0 ? "#15803d" : "#b91c1c"}"></div></div></td>
 </tr>`;
 }).join("");
 }
@@ -1075,9 +1281,9 @@ if (leavesEl) {
 leavesEl.innerHTML = LEAVES.map((name, i) => `
 <tr>
 <td>${name}</td>
-<td class="${cls(level[i])}">${fmt(level[i])}</td>
+<td class="gauge-cell">${renderAnalogueGauge(level[i], delta[i], name)}</td>
 <td class="${cls(delta[i])}">${fmt(delta[i])}</td>
-<td>
+<td class="weight-cell">
 <input type="range" min="0" max="2.5" step="0.1" value="${weights[i]}" data-idx="${i}" class="w-slider" />
 <span class="muted">${weights[i].toFixed(1)}</span>
 </td>
@@ -1107,6 +1313,7 @@ country,
 updateSource: lastUpdateSource,
 tailPenaltyEnabled: tailPenalty,
 stressedCyclesCount: stressedCount,
+overallStanding: { level: Number(overallLvl.toFixed(3)), delta12m: Number(overallDlt.toFixed(3)) },
 deltaFromPrevious,
 threeBigCycles: threeLvl,
 bigFiveForces: fiveLvl,
@@ -1278,6 +1485,7 @@ const macroSnapshot = latestPayload
 ? JSON.stringify({
 country: latestPayload.country,
 updateSource: latestPayload.updateSource,
+overallStanding: latestPayload.overallStanding,
 tailPenaltyEnabled: latestPayload.tailPenaltyEnabled,
 stressedCyclesCount: latestPayload.stressedCyclesCount,
 threeBigCycles: latestPayload.threeBigCycles,
