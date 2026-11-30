@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <style>
 :root {
 --bg: #f6f7f9;
@@ -83,16 +87,37 @@ border-color: var(--accent);
 color: var(--accent);
 background: #eff6ff;
 }
+.ask-gemini-pill {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+padding: 5px 12px;
+border-radius: 999px;
+border: 1px solid #93c5fd;
+background: #eff6ff;
+color: var(--accent);
+font-size: 0.78rem;
+font-weight: 700;
+letter-spacing: 0.03em;
+text-decoration: none;
+cursor: pointer;
+transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.ask-gemini-pill:hover {
+background: var(--accent);
+border-color: var(--accent);
+color: #ffffff;
+}
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-select, button, input[type="range"] { font: inherit; }
-select, button {
+select, button, input[type="range"], input[type="text"] { font: inherit; }
+select, button, input[type="text"] {
 padding: 6px 10px;
 border-radius: 6px;
 border: 1px solid var(--border);
 background: var(--card);
 color: var(--text);
-cursor: pointer;
 }
+select, button { cursor: pointer; }
 button.primary {
 background: var(--accent);
 color: #fff;
@@ -140,7 +165,7 @@ z-index: 1000;
 background: var(--card);
 border: 1px solid var(--border);
 border-radius: 12px;
-max-width: 720px;
+max-width: 760px;
 width: 100%;
 max-height: 85vh;
 overflow-y: auto;
@@ -151,6 +176,7 @@ box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
 display: flex;
 align-items: center;
 justify-content: space-between;
+gap: 12px;
 border-bottom: 1px solid var(--border);
 padding-bottom: 12px;
 margin-bottom: 14px;
@@ -165,6 +191,28 @@ background: var(--bg);
 }
 .source-item a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .source-item a:hover { text-decoration: underline; }
+.summary-prose {
+font-size: 0.95rem;
+line-height: 1.55;
+}
+.summary-prose p { margin: 0 0 8px 0; }
+.summary-prose p:last-child { margin-bottom: 0; }
+.summary-prose ul { margin: 4px 0 8px 0; padding-left: 20px; }
+.summary-prose li { margin-bottom: 4px; }
+.summary-prose code {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.88em;
+background: #eef2f7;
+padding: 1px 5px;
+border-radius: 4px;
+}
+.worker-bar {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+align-items: center;
+margin-bottom: 12px;
+}
 </style>
 </head>
 <body>
@@ -180,6 +228,7 @@ background: var(--bg);
 </a>
 <h1>Big Cycle Model (18 &rarr; 8 &rarr; 5 &rarr; 3)</h1>
 <a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/cycle-engine.html" target="_blank" rel="noopener noreferrer" title="View cycle-engine.html commit history on GitHub" aria-label="View cycle-engine.html commit history on GitHub">i</a>
+<a class="ask-gemini-pill" id="askGeminiPill" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" title="Copy JSON summary prompt to clipboard and open Gemini">ASK GEMINI</a>
 </div>
 <div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L)</div>
 </div>
@@ -191,17 +240,47 @@ background: var(--bg);
 <input type="checkbox" id="penaltyToggle" checked />
 Apply Tail Penalty
 </label>
-<button id="sourcesBtn">Data Sources</button>
-<button id="resetBtn">Reset Weights</button>
-<button class="primary" id="exportBtn">Download JSON</button>
+<button id="summaryBtn" type="button">Exec Summary</button>
+<button id="sourcesBtn" type="button">Data Sources</button>
+<button id="resetBtn" type="button">Reset Weights</button>
+<button class="primary" id="exportBtn" type="button">Download JSON</button>
 </div>
 </header>
+
+<div class="modal-backdrop" id="execSummaryModal" role="dialog" aria-modal="true" aria-labelledby="execSummaryTitle">
+<div class="modal">
+<div class="modal-header">
+<h2 id="execSummaryTitle">Executive Summary (18 &rarr; 8 &rarr; 5 &rarr; 3)</h2>
+<div style="display:flex;gap:8px;align-items:center;">
+<button id="refreshSummaryBtn" type="button">Re-run</button>
+<button id="clearSummaryThreadBtn" type="button">Clear Thread</button>
+<button id="closeSummaryBtn" type="button" aria-label="Close summary modal">Close</button>
+</div>
+</div>
+<div class="worker-bar">
+<label class="muted">Engine:
+<select id="summaryModeSelect">
+<option value="worker_contents" selected>Worker POST { contents }</option>
+<option value="worker_prompt">Worker POST { prompt }</option>
+<option value="local">Local Summary (No Worker POST)</option>
+</select>
+</label>
+<span class="muted" id="execSummaryMeta"></span>
+</div>
+<div class="summary-prose" id="execSummaryContent"></div>
+<div id="execSummaryThread" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+<div style="display:flex;gap:8px;margin-top:12px;">
+<input id="execFollowupInput" type="text" placeholder="Ask a follow-up about this cycle state…" style="flex:1;" />
+<button class="primary" id="execFollowupBtn" type="button">Ask</button>
+</div>
+</div>
+</div>
 
 <div class="modal-backdrop" id="sourcesModal" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
 <div class="modal">
 <div class="modal-header">
 <h2 id="sourcesTitle">Reference Data Sources for Determinants</h2>
-<button id="closeSourcesBtn" aria-label="Close modal">Close</button>
+<button id="closeSourcesBtn" type="button" aria-label="Close modal">Close</button>
 </div>
 <p class="muted" style="margin-top:0;">
 Baseline readings in this prototype are illustrative; live pipelines map leaf gauges to these open/institutional portals:
@@ -243,7 +322,6 @@ Baseline readings in this prototype are illustrative; live pipelines map leaf ga
 </div>
 </div>
 
-
 <main>
 <section>
 <h2>The 3 Big Cycles</h2>
@@ -274,6 +352,9 @@ Baseline readings in this prototype are illustrative; live pipelines map leaf ga
 </main>
 
 <script>
+const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+const GEMINI_WEB_URL = 'https://gemini.google.com/app';
+
 const LEAVES = [
 "1. Debt & Financial Cycle", "2. Reserve Currency Status", "3. Internal Order & Disorder",
 "4. Wealth, Income & Values Gaps", "5. External Order & Disorder", "6. Innovation & Technology",
@@ -283,7 +364,7 @@ const LEAVES = [
 "16. Character & Civility", "17. Governance & Rule of Law", "18. Leadership"
 ];
 
-const BASELINES = {
+let BASELINES = {
 "United States": {
 level: [-1.1, 1.4, -0.8, -1.2, -0.7, 1.3, -0.3, 0.4, 0.3, 1.4, 0.2, 1.6, 0.8, 0.2, 0.1, -0.2, 0.5, -0.3],
 delta: [-0.2, -0.1, -0.1, -0.1, -0.2, 0.2, -0.1, 0.0, 0.1, 0.1, -0.1, 0.1, 0.0, 0.0, 0.1, -0.1, -0.1, -0.1]
@@ -324,6 +405,54 @@ const THREE_MAP = {
 };
 
 let weights = Array(18).fill(1.0);
+let latestPayload = null;
+let lastUpdateSource = "Initial baseline";
+let prevCyclesSnapshot = null;
+const summaryHistory = [];
+
+function escapeHtml(str) {
+return String(str).replace(/[&<>"']/g, c => ({
+"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+}[c]));
+}
+
+function formatRichTextHtml(md) {
+const protectedMath = [];
+let raw = String(md || "").replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g, m => {
+const idx = protectedMath.push(m) - 1;
+return `@@MATH_${idx}@@`;
+});
+let safe = escapeHtml(raw);
+safe = safe.replace(/^###\s+(.+)$/gm, "<strong>$1</strong>");
+safe = safe.replace(/^##\s+(.+)$/gm, "<strong>$1</strong>");
+safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+const blocks = safe.split(/\n{2,}/).map(block => {
+const lines = block.split("\n");
+if (lines.every(l => /^\s*[-*]\s+/.test(l))) {
+const items = lines.map(l => `<li>${l.replace(/^\s*[-*]\s+/, "")}</li>`).join("");
+return `<ul>${items}</ul>`;
+}
+return `<p>${lines.join("<br>")}</p>`;
+}).join("");
+return blocks.replace(/@@MATH_(\d+)@@/g, (_, idx) => protectedMath[Number(idx)] || "");
+}
+
+function renderFormattedText(el, text) {
+if (!el) return;
+el.innerHTML = formatRichTextHtml(text);
+if (typeof window.renderMathInElement === "function") {
+try {
+window.renderMathInElement(el, {
+delimiters: [
+{ left: "$$", right: "$$", display: true },
+{ left: "$", right: "$", display: false }
+],
+throwOnError: false
+});
+} catch (_) {}
+}
+}
 
 function weightedAvg(arr, indices) {
 let num = 0, den = 0;
@@ -343,10 +472,158 @@ function cls(n) {
 return n >= 0.15 ? "pos" : n <= -0.15 ? "neg" : "";
 }
 
-function render() {
-const country = document.getElementById("countrySelect").value;
-const tailPenalty = document.getElementById("penaltyToggle").checked;
-const { level, delta } = BASELINES[country];
+function buildFallbackSummary(payload) {
+const p = payload || latestPayload;
+if (!p) return "No cycle state computed yet.";
+const cycles = p.threeBigCycles || {};
+const stressed = Object.entries(cycles).filter(([, v]) => v < -0.5).map(([k, v]) => `${k} (${fmt(v)})`);
+const forces = Object.entries(p.bigFiveForces || {}).sort((a, b) => b[1] - a[1]);
+const strongest = forces[0];
+const weakest = forces[forces.length - 1];
+const deltaNote = p.deltaFromPrevious
+? `\nDelta vs prior state: ${Object.entries(p.deltaFromPrevious).map(([k, d]) => `${k} ${fmt(d)}`).join(", ")}`
+: "";
+
+return [
+`**Subject:** ${p.country} | **Source:** ${p.updateSource}${deltaNote}`,
+`**Stressed Big Cycles (< -0.50):** ${stressed.length ? stressed.join(", ") : "None"} (Tail penalty ${p.tailPenaltyEnabled ? "enabled" : "off"}).`,
+`**Top Big Five Force:** ${strongest ? `${strongest[0]} (${fmt(strongest[1])})` : "N/A"} | **Weakest Big Five Force:** ${weakest ? `${weakest[0]} (${fmt(weakest[1])})` : "N/A"}.`
+].join("\n\n");
+}
+
+function buildPromptText(payload) {
+return [
+"Provide a concise executive summary interpreting this Big Cycle (18 → 8 → 5 → 3) JSON update.",
+"Use plain Unicode characters (like →, Δ, ≤, ≥) instead of LaTeX dollar-sign math markup.",
+"Explain what the 3 Big Cycles, 5 Forces, 8 Core Powers, and weight-adjusted 18 Leaf Determinants indicate about macro conditions, stress/tail-risk interactions, 12M momentum, and any changes since the previous state.",
+JSON.stringify(payload || {}, null, 2)
+].join("\n\n");
+}
+
+async function copyPromptToClipboard(payload) {
+const promptText = buildPromptText(payload);
+if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+try {
+await navigator.clipboard.writeText(promptText);
+return true;
+} catch (_) {}
+}
+return false;
+}
+
+async function postToWorker(mode, promptText, contentsOverride = null) {
+const body = mode === "worker_contents"
+? { contents: contentsOverride || [{ role: "user", parts: [{ text: promptText }] }] }
+: { prompt: promptText };
+
+const res = await fetch(WORKER_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(body)
+});
+const rawText = await res.text();
+if (!res.ok) {
+throw new Error(`HTTP ${res.status}${rawText ? `: ${rawText.slice(0, 180)}` : ""}`);
+}
+try {
+return JSON.parse(rawText);
+} catch {
+return { text: rawText };
+}
+}
+
+function renderSummaryThread() {
+const threadEl = document.getElementById("execSummaryThread");
+if (!threadEl) return;
+threadEl.innerHTML = "";
+for (const turn of summaryHistory) {
+const item = document.createElement("div");
+item.className = "source-item";
+const label = document.createElement("div");
+label.className = "muted";
+label.style.fontWeight = "700";
+label.style.marginBottom = "4px";
+label.textContent = turn.role === "model" ? "Gemini" : "You";
+const prose = document.createElement("div");
+prose.className = "summary-prose";
+renderFormattedText(prose, turn.text);
+item.appendChild(label);
+item.appendChild(prose);
+threadEl.appendChild(item);
+}
+}
+
+async function runExecutiveSummary(payload, followupText = "") {
+const modal = document.getElementById("execSummaryModal");
+const metaEl = document.getElementById("execSummaryMeta");
+const contentEl = document.getElementById("execSummaryContent");
+const modeSelect = document.getElementById("summaryModeSelect");
+const mode = (modeSelect && modeSelect.value) || "worker_contents";
+const activePayload = payload || latestPayload;
+
+if (modal) modal.classList.add("open");
+if (!activePayload) {
+if (contentEl) contentEl.textContent = "No cycle payload available yet.";
+return;
+}
+
+const promptText = followupText
+? `${buildPromptText(activePayload)}\n\nFollow-up question: ${followupText}`
+: buildPromptText(activePayload);
+
+if (mode === "local") {
+const localSummary = buildFallbackSummary(activePayload);
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Local executive summary`;
+renderFormattedText(contentEl, localSummary);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text: localSummary });
+renderSummaryThread();
+return;
+}
+
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Querying worker...`;
+if (contentEl) contentEl.textContent = "Generating executive summary from current JSON state...";
+
+const requestContents = [
+...summaryHistory.map(t => ({
+role: t.role === "model" ? "model" : "user",
+parts: [{ text: t.text }]
+})),
+{ role: "user", parts: [{ text: promptText }] }
+];
+
+try {
+const data = await postToWorker(mode, promptText, requestContents);
+const text =
+(data && (data.text || data.response || data.summary || data.output || data.candidate)) ||
+(data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+? data.candidates[0].content.parts.map(p => p.text || "").join("")
+: "");
+if (!text) throw new Error("Empty response from worker");
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Gemini proxy`;
+renderFormattedText(contentEl, text);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text });
+renderSummaryThread();
+} catch (err) {
+const fallback = buildFallbackSummary(activePayload);
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${err.message} • Local summary`;
+renderFormattedText(contentEl, fallback);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text: fallback });
+renderSummaryThread();
+}
+}
+
+function render(sourceLabel) {
+if (sourceLabel) lastUpdateSource = sourceLabel;
+
+const countryEl = document.getElementById("countrySelect");
+const penaltyEl = document.getElementById("penaltyToggle");
+const country = (countryEl && countryEl.value) || Object.keys(BASELINES)[0];
+const tailPenalty = penaltyEl ? !!penaltyEl.checked : true;
+const baseline = BASELINES[country] || Object.values(BASELINES)[0];
+const { level, delta } = baseline;
 
 const fiveLvl = {};
 const fiveDlt = {};
@@ -371,25 +648,35 @@ if (threeLvl[k] < 0) threeLvl[k] *= 1.15;
 }
 }
 
-document.getElementById("threeCycles").innerHTML = Object.entries(threeLvl).map(([k, v]) => `
+const threeEl = document.getElementById("threeCycles");
+if (threeEl) {
+threeEl.innerHTML = Object.entries(threeLvl).map(([k, v]) => `
 <div class="card">
 <div class="muted">${k}</div>
 <div class="score ${cls(v)}">${fmt(v)}</div>
 <div class="muted">12M &Delta;: <span class="${cls(threeDlt[k])}">${fmt(threeDlt[k])}</span></div>
 </div>
 `).join("");
+}
 
-document.getElementById("bigFive").innerHTML = Object.entries(fiveLvl).map(([k, v]) => `
+const fiveEl = document.getElementById("bigFive");
+if (fiveEl) {
+fiveEl.innerHTML = Object.entries(fiveLvl).map(([k, v]) => `
 <div class="card">
 <div class="muted">${k}</div>
 <div class="score ${cls(v)}">${fmt(v)}</div>
 <div class="muted">12M &Delta;: <span class="${cls(fiveDlt[k])}">${fmt(fiveDlt[k])}</span></div>
 </div>
 `).join("");
+}
 
-document.getElementById("eightPowers").innerHTML = Object.entries(EIGHT_MAP).map(([k, idxs]) => {
+const eightSummary = {};
+const eightEl = document.getElementById("eightPowers");
+if (eightEl) {
+eightEl.innerHTML = Object.entries(EIGHT_MAP).map(([k, idxs]) => {
 const v = weightedAvg(level, idxs);
 const d = weightedAvg(delta, idxs);
+eightSummary[k] = { level: Number(v.toFixed(2)), delta12m: Number(d.toFixed(2)) };
 const pct = Math.max(0, Math.min(100, ((v + 3) / 6) * 100));
 return `<tr>
 <td>${k}</td>
@@ -398,8 +685,18 @@ return `<tr>
 <td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${v >= 0 ? "#15803d" : "#b91c1c"}"></div></div></td>
 </tr>`;
 }).join("");
+}
 
-document.getElementById("eighteenLeaves").innerHTML = LEAVES.map((name, i) => `
+const leafSummary = LEAVES.map((name, i) => ({
+determinant: name,
+level: level[i],
+delta12m: delta[i],
+weight: weights[i]
+}));
+
+const leavesEl = document.getElementById("eighteenLeaves");
+if (leavesEl) {
+leavesEl.innerHTML = LEAVES.map((name, i) => `
 <tr>
 <td>${name}</td>
 <td class="${cls(level[i])}">${fmt(level[i])}</td>
@@ -411,47 +708,123 @@ document.getElementById("eighteenLeaves").innerHTML = LEAVES.map((name, i) => `
 </tr>
 `).join("");
 
-document.querySelectorAll(".w-slider").forEach(el => {
+leavesEl.querySelectorAll(".w-slider").forEach(el => {
 el.addEventListener("input", e => {
 const idx = Number(e.target.dataset.idx);
 weights[idx] = Number(e.target.value);
-render();
+render("Weight slider adjusted");
 });
 });
 }
 
+let deltaFromPrevious = null;
+if (prevCyclesSnapshot && prevCyclesSnapshot.country === country) {
+deltaFromPrevious = {};
+for (const k of Object.keys(threeLvl)) {
+deltaFromPrevious[k] = Number((threeLvl[k] - prevCyclesSnapshot.threeLvl[k]).toFixed(3));
+}
+}
+prevCyclesSnapshot = { country, threeLvl: { ...threeLvl } };
+
+latestPayload = {
+country,
+updateSource: lastUpdateSource,
+tailPenaltyEnabled: tailPenalty,
+stressedCyclesCount: stressedCount,
+deltaFromPrevious,
+threeBigCycles: threeLvl,
+bigFiveForces: fiveLvl,
+eightCorePowers: eightSummary,
+eighteenLeaves: leafSummary
+};
+}
+
+window.applyCycleJsonUpdate = function(nextJson, sourceName = "JSON update", autoSummarize = false) {
+if (nextJson && nextJson.baselines) BASELINES = nextJson.baselines;
+if (nextJson && Array.isArray(nextJson.weights) && nextJson.weights.length === 18) {
+weights = nextJson.weights.map(Number);
+}
+const countryEl = document.getElementById("countrySelect");
+if (nextJson && nextJson.country && BASELINES[nextJson.country] && countryEl) {
+countryEl.value = nextJson.country;
+}
+render(sourceName);
+if (autoSummarize) runExecutiveSummary(latestPayload);
+return latestPayload;
+};
+
 const sel = document.getElementById("countrySelect");
+if (sel) {
 Object.keys(BASELINES).forEach(c => {
 const opt = document.createElement("option");
 opt.value = c;
 opt.textContent = c;
 sel.appendChild(opt);
 });
+sel.addEventListener("change", () => render("Country switched"));
+}
 
-sel.addEventListener("change", render);
-document.getElementById("penaltyToggle").addEventListener("change", render);
-document.getElementById("resetBtn").addEventListener("click", () => {
+document.getElementById("penaltyToggle")?.addEventListener("change", () => render("Tail penalty toggled"));
+document.getElementById("resetBtn")?.addEventListener("click", () => {
 weights = Array(18).fill(1.0);
-render();
+render("Weights reset to 1.0");
 });
-document.getElementById("exportBtn").addEventListener("click", () => {
-const blob = new Blob([JSON.stringify({ weights, baselines: BASELINES }, null, 2)], { type: "application/json" });
+document.getElementById("exportBtn")?.addEventListener("click", () => {
+const blob = new Blob([JSON.stringify({ weights, baselines: BASELINES, computed: latestPayload }, null, 2)], { type: "application/json" });
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = "cycle-model-config.json";
 a.click();
 });
 
-render();
+const askGeminiPill = document.getElementById("askGeminiPill");
+if (askGeminiPill) {
+askGeminiPill.href = GEMINI_WEB_URL;
+askGeminiPill.addEventListener("click", async () => {
+await copyPromptToClipboard(latestPayload);
+});
+}
+
+document.getElementById("summaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
+document.getElementById("refreshSummaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
+document.getElementById("summaryModeSelect")?.addEventListener("change", () => runExecutiveSummary(latestPayload));
+document.getElementById("clearSummaryThreadBtn")?.addEventListener("click", () => {
+summaryHistory.length = 0;
+renderSummaryThread();
+});
+document.getElementById("execFollowupBtn")?.addEventListener("click", () => {
+const inp = document.getElementById("execFollowupInput");
+const q = inp ? inp.value.trim() : "";
+if (!q) return;
+inp.value = "";
+runExecutiveSummary(latestPayload, q);
+});
+document.getElementById("execFollowupInput")?.addEventListener("keydown", e => {
+if (e.key === "Enter") {
+e.preventDefault();
+document.getElementById("execFollowupBtn")?.click();
+}
+});
+
+const summaryModal = document.getElementById("execSummaryModal");
+document.getElementById("closeSummaryBtn")?.addEventListener("click", () => summaryModal?.classList.remove("open"));
+summaryModal?.addEventListener("click", e => {
+if (e.target === summaryModal) summaryModal.classList.remove("open");
+});
+
+render("Initial baseline");
 
 const modal = document.getElementById("sourcesModal");
-document.getElementById("sourcesBtn").addEventListener("click", () => modal.classList.add("open"));
-document.getElementById("closeSourcesBtn").addEventListener("click", () => modal.classList.remove("open"));
-modal.addEventListener("click", e => {
+document.getElementById("sourcesBtn")?.addEventListener("click", () => modal?.classList.add("open"));
+document.getElementById("closeSourcesBtn")?.addEventListener("click", () => modal?.classList.remove("open"));
+modal?.addEventListener("click", e => {
 if (e.target === modal) modal.classList.remove("open");
 });
 document.addEventListener("keydown", e => {
-if (e.key === "Escape") modal.classList.remove("open");
+if (e.key === "Escape") {
+modal?.classList.remove("open");
+summaryModal?.classList.remove("open");
+}
 });
 </script>
 </body>
