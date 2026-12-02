@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Big Cycle</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: rgba(15, 23, 42, 0.86);
+    --border: rgba(56, 189, 248, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #68d391;
+    --bad: #fc8181;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+  }
+  #shell { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+  #topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(56,189,248,0.15);
+    background: rgba(2,6,23,0.6);
+  }
+  #topbar h1 { margin: 0; font-weight: 700; letter-spacing: 0.04em; font-size: 15px; color: #f1f5f9; }
+  #topbar .sub { color: var(--muted); font-size: 12px; }
+  #topbar .badge {
+    margin-left: auto; font-size: 11px; color: var(--accent);
+    background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3);
+    padding: 3px 9px; border-radius: 999px; font-variant-numeric: tabular-nums;
+  }
+  #body { display: grid; grid-template-columns: 244px 1fr; min-height: 0; }
+  #sidebar {
+    border-right: 1px solid rgba(56,189,248,0.12);
+    background: rgba(2,6,23,0.45);
+    overflow-y: auto;
+    padding: 10px 8px;
+  }
+  #sidebar h2 {
+    margin: 0; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--muted); padding: 6px 8px 10px; font-weight: 600;
+  }
+  #module-list { display: flex; flex-direction: column; gap: 4px; }
+  .mod-btn {
+    display: flex; align-items: flex-start; gap: 8px;
+    width: 100%; text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--text);
+    font-size: 12px; line-height: 1.35; cursor: pointer;
+  }
+  .mod-btn:hover { background: rgba(56,189,248,0.08); }
+  .mod-btn.active { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.4); }
+  .mod-btn .num { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 16px; margin-top: 1px; }
+  #main { display: flex; flex-direction: column; min-height: 0; }
+  #stage { flex: 1; position: relative; min-height: 0; overflow: hidden; background: #0a0e13; }
+  #stage canvas.webgl, #chart-canvas {
+    position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block;
+  }
+  #chart-canvas { display: none; z-index: 2; pointer-events: none; }
+  #controls {
+    position: absolute; top: 12px; right: 12px; width: 295px;
+    max-height: calc(100% - 24px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55); backdrop-filter: blur(14px);
+    padding: 12px 14px; font-size: 12px; z-index: 10;
+  }
+  .ctl { margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+  .ctl:last-child { margin-bottom: 0; }
+  .ctl label { color: var(--muted); font-size: 11px; flex: 1 1 auto; }
+  .ctl .val { color: var(--accent); font-size: 11px; font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+  .ctl input[type="range"] {
+    width: 100%; height: 4px; border-radius: 2px; order: 3;
+    background: rgba(56,189,248,0.2); outline: none; -webkit-appearance: none;
+  }
+  .ctl input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; box-shadow: 0 0 8px rgba(56,189,248,0.6);
+  }
+  .ctl input[type="checkbox"] { accent-color: var(--accent); }
+  .ctl select {
+    width: 100%; padding: 6px 8px; border-radius: 7px;
+    background: rgba(2,6,23,0.75); color: var(--text);
+    border: 1px solid rgba(56,189,248,0.25); font-size: 12px; outline: none;
+  }
+  #hud {
+    position: absolute; left: 12px; bottom: 12px; width: 380px; max-width: calc(100% - 330px);
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55); backdrop-filter: blur(14px);
+    padding: 12px 14px; font-size: 12px; z-index: 10;
+  }
+  #hud-title { font-weight: 600; color: #f1f5f9; font-size: 12px; margin-bottom: 6px; }
+  #hud-eq { color: #cbd5e1; min-height: 20px; margin-bottom: 8px; }
+  #hud-eq .katex { font-size: 0.95em; }
+  #hud-values { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; }
+  #hud-values .k { color: var(--muted); font-size: 11px; }
+  #hud-values .v {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--accent); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right;
+  }
+  #bottom {
+    height: 31vh; min-height: 185px;
+    display: grid; grid-template-columns: 1fr 1fr;
+    border-top: 1px solid rgba(56,189,248,0.12);
+    background: rgba(2,6,23,0.5);
+  }
+  #lesson, #quiz { overflow-y: auto; padding: 14px 16px; }
+  #lesson { border-right: 1px solid rgba(56,189,248,0.12); }
+  #lesson h3, #quiz h3 { margin: 0 0 8px; font-size: 13px; color: #f1f5f9; }
+  #lesson p { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: #cbd5e1; }
+  #lesson .eq, #lesson .eqblock { margin: 8px 0; color: #e2e8f0; }
+  .qcard { margin-bottom: 12px; }
+  .qcard .qtext { font-size: 12px; color: #e2e8f0; margin-bottom: 6px; }
+  .qcard .opts { display: flex; flex-direction: column; gap: 4px; }
+  .qcard .opts button {
+    text-align: left; padding: 5px 9px; border-radius: 6px; cursor: pointer;
+    background: rgba(15, 23, 42, 0.7); color: #cbd5e1;
+    border: 1px solid rgba(56,189,248,0.18); font-size: 11.5px;
+  }
+  .qcard .opts button:hover { background: rgba(56,189,248,0.12); }
+  .qcard .opts button.correct { border-color: var(--ok); background: rgba(104,211,145,0.18); color: #f0fff4; }
+  .qcard .opts button.wrong { border-color: var(--bad); background: rgba(252,129,129,0.18); color: #fff5f5; }
+  .qcard .fb { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 900px) {
+    #body { grid-template-columns: 1fr; }
+    #sidebar { display: none; }
+    #controls { width: 240px; }
+    #hud { width: calc(100% - 24px); max-width: none; }
+    #bottom { grid-template-columns: 1fr; height: 40vh; }
+    #lesson { border-right: none; border-bottom: 1px solid rgba(56,189,248,0.12); }
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header id="topbar">
+    <h1>The Big Cycle</h1>
+    <span class="sub">Ray Dalio — Principles for Dealing with the Changing World</span>
+    <span class="badge" id="status-badge">0 / 0</span>
+  </header>
+  <div id="body">
+    <aside id="sidebar">
+      <h2>Modules</h2>
+      <div id="module-list"></div>
+    </aside>
+    <section id="main">
+      <div id="stage">
+        <canvas id="chart-canvas"></canvas>
+        <div id="controls"></div>
+        <div id="hud">
+          <div id="hud-title">—</div>
+          <div id="hud-eq"></div>
+          <div id="hud-values"></div>
+        </div>
+      </div>
+      <div id="bottom">
+        <div id="lesson"></div>
+        <div id="quiz"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const stageEl    = document.getElementById("stage");
+const chartEl    = document.getElementById("chart-canvas");
+const controlsEl = document.getElementById("controls");
+const hudTitle   = document.getElementById("hud-title");
+const hudEq      = document.getElementById("hud-eq");
+const hudValues  = document.getElementById("hud-values");
+const lessonEl   = document.getElementById("lesson");
+const quizEl     = document.getElementById("quiz");
+const moduleList = document.getElementById("module-list");
+const badgeEl    = document.getElementById("status-badge");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const initW = Math.max(1, stageEl.clientWidth || window.innerWidth - 244);
+const initH = Math.max(1, stageEl.clientHeight || Math.round(window.innerHeight * 0.6));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(initW, initH);
+renderer.setClearColor(0x0a0e13, 1);
+renderer.domElement.classList.add("webgl");
+renderer.domElement.style.outline = "none";
+stageEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a0e13, 0.03);
+const camera = new THREE.PerspectiveCamera(50, initW / initH, 0.1, 200);
+camera.position.set(4.6, 3.6, 5.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = false;
+controls.enableZoom = false;
+controls.minDistance = 1.5;
+controls.maxDistance = 40;
+
+renderer.domElement.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const dir = Math.sign(e.deltaY);
+  if (!dir) return;
+  const offset = camera.position.clone().sub(controls.target);
+  const dist = offset.length() || 1;
+  const factor = dir > 0 ? 1.04 : 1 / 1.04;
+  offset.setLength(Math.min(40, Math.max(1.5, dist * factor)));
+  camera.position.copy(controls.target).add(offset);
+}, { passive: false });
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(5, 8, 6);
+scene.add(dirLight);
+
+const content = new THREE.Group();
+scene.add(content);
+
+function disposeObj(o) {
+  o.traverse(n => {
+    const isSharedArrowGeo = n.isArrowHelper || (n.parent && n.parent.isArrowHelper);
+    if (!isSharedArrowGeo && n.geometry) n.geometry.dispose();
+    if (n.material) {
+      if (Array.isArray(n.material)) n.material.forEach(m => m.dispose());
+      else n.material.dispose();
+    }
+  });
+}
+
+function clearContent() {
+  while (content.children.length) disposeObj(content.children.pop());
+}
+
+function addAxes(group, len = 3.2) {
+  const mk = (color, a, b) => new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([a, b]),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 })
+  );
+  group.add(mk(0xef4444, new THREE.Vector3(-len, 0, 0), new THREE.Vector3(len, 0, 0)));
+  group.add(mk(0x22c55e, new THREE.Vector3(0, -len, 0), new THREE.Vector3(0, len, 0)));
+  group.add(mk(0x3b82f6, new THREE.Vector3(0, 0, -len), new THREE.Vector3(0, 0, len)));
+}
+
+function addGrid(group, size = 8, y = -2.2) {
+  const g = new THREE.GridHelper(size, 16, 0x1e2a36, 0x1e2a36);
+  g.position.y = y;
+  group.add(g);
+}
+
+function addArrowField(group, fn, opts = {}) {
+  if (Array.isArray(group)) {
+    const color = typeof fn === "number" ? fn : 0x7fd1ff;
+    const g = new THREE.Group();
+    for (const v of group) {
+      const dir = v.dir.clone().normalize();
+      const L = v.len ?? 1;
+      g.add(new THREE.ArrowHelper(dir, v.origin, L, color, L * 0.25, L * 0.15));
+    }
+    content.add(g);
+    return g;
+  }
+  const { range = 1.8, step = 0.6, color = 0x4fd1c5, scale = 0.35, maxLen = 0.55 } = opts;
+  const arrows = [];
+  for (let x = -range; x <= range + 1e-9; x += step) {
+    for (let y = -range; y <= range + 1e-9; y += step) {
+      for (let z = -range; z <= range + 1e-9; z += step) {
+        const v = fn(x, y, z);
+        const len = Math.hypot(v[0], v[1], v[2]);
+        if (len < 1e-6) continue;
+        const dir = new THREE.Vector3(v[0], v[1], v[2]).normalize();
+        const L = Math.min(len * scale, maxLen);
+        const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(x, y, z), L, color, L * 0.35, L * 0.2);
+        group.add(arrow);
+        arrows.push(arrow);
+      }
+    }
+  }
+  return arrows;
+}
+
+function renderMath(el, tex, display = true) {
+  let s = (tex || '').trim();
+  let disp = display;
+  if (s.startsWith('$$') && s.endsWith('$$')) { s = s.slice(2, -2).trim(); disp = true; }
+  else if (s.startsWith('$') && s.endsWith('$') && s.length > 1) { s = s.slice(1, -1).trim(); }
+  else if (s.startsWith('\\[') && s.endsWith('\\]')) { s = s.slice(2, -2).trim(); disp = true; }
+  else if (s.startsWith('\\(') && s.endsWith('\\)')) { s = s.slice(2, -2).trim(); }
+  if (window.katex) {
+    try { katex.render(s, el, { throwOnError: false, displayMode: disp }); return; } catch (e) {}
+  }
+  el.textContent = s;
+}
+
+function renderAllMath(root) {
+  root.querySelectorAll("[data-tex]").forEach(el => {
+    renderMath(el, el.getAttribute("data-tex"), el.classList.contains("eq") || el.classList.contains("eqblock"));
+  });
+}
+
+function setHud(title, eqTex, rows) {
+  hudTitle.textContent = title;
+  renderMath(hudEq, eqTex, true);
+  hudValues.innerHTML = rows.map(r => `<span class="k">${r.k}</span><span class="v">${r.v}</span>`).join("");
+}
+
+function fmt(v, d = 3) {
+  return isFinite(v) ? (v >= 0 ? "+" : "") + v.toFixed(d) : "—";
+}
+
+const modules = [];
+
+modules.push({
+  id: 'bigcycle_overview',
+  title: '1. The Big Cycle in a Tiny Nutshell',
+  controls: [
+    { id: 'cycle_phase', label: 'Cycle Phase', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'speed', label: 'Animation Speed', type: 'range', min: 0.1, max: 3, step: 0.1, value: 1 },
+    { id: 'show_labels', label: 'Show Phase Labels', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const ringGeo = new THREE.TorusGeometry(4, 0.08, 16, 100);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.6 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    content.add(ring);
+    this.meshRefs.ring = ring;
+
+    const phases = ['New Order', 'Rise', 'Top', 'Decline', 'Bottom'];
+    const colors = [0x00ff88, 0x44ff44, 0xffff00, 0xff8800, 0xff2222];
+    const markers = [];
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const geo = new THREE.SphereGeometry(0.25, 16, 16);
+      const mat = new THREE.MeshBasicMaterial({ color: colors[i] });
+      const sphere = new THREE.Mesh(geo, mat);
+      sphere.position.set(Math.cos(angle) * 4, 0, Math.sin(angle) * 4);
+      content.add(sphere);
+      markers.push(sphere);
+    }
+    this.meshRefs.markers = markers;
+
+    const indicatorGeo = new THREE.SphereGeometry(0.35, 16, 16);
+    const indicatorMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const indicator = new THREE.Mesh(indicatorGeo, indicatorMat);
+    content.add(indicator);
+    this.meshRefs.indicator = indicator;
+
+    const trailGeo = new THREE.BufferGeometry();
+    const trailPts = [];
+    for (let i = 0; i <= 100; i++) {
+      const a = (i / 100) * Math.PI * 2 - Math.PI / 2;
+      trailPts.push(new THREE.Vector3(Math.cos(a) * 4, 0, Math.sin(a) * 4));
+    }
+    trailGeo.setFromPoints(trailPts);
+    const trailMat = new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.3 });
+    const trail = new THREE.Line(trailGeo, trailMat);
+    content.add(trail);
+  },
+  update() {
+    const st = this.state;
+    const phase = st.cycle_phase / 100;
+    const angle = phase * Math.PI * 2 - Math.PI / 2;
+    this.meshRefs.indicator.position.set(Math.cos(angle) * 4, 0, Math.sin(angle) * 4);
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h / 2 - Math.sin(t * Math.PI * 2) * (h * 0.35);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(phase * w, h / 2 - Math.sin(phase * Math.PI * 2) * (h * 0.35), 5, 0, Math.PI * 2);
+    ctx.fill();
+    const phaseNames = ['New Order', 'Rise', 'Top', 'Decline', 'Bottom'];
+    const idx = Math.min(Math.floor(phase * 5), 4);
+    if (this.meshRefs && this.meshRefs.markers) {
+      for (let i = 0; i < this.meshRefs.markers.length; i++) {
+        this.meshRefs.markers[i].visible = !!st.show_labels;
+      }
+    }
+    setHud('The Big Cycle', '$C = f(M, C, D, E, T, I, X, O)$', [
+      { k: 'Current Phase', v: phaseNames[idx] },
+      { k: 'Progress', v: (phase * 100).toFixed(0) + '%' },
+      { k: 'Speed', v: st.speed.toFixed(1) + 'x' }
+    ]);
+  },
+  tick(dt) {
+    const st = this.state;
+    if (st.cycle_phase < 100) {
+      this.state.cycle_phase = Math.min(100, st.cycle_phase + dt * st.speed * 2);
+    }
+  },
+  lesson: String.raw`<p>The <strong>Big Cycle</strong> is the pattern that determines the rise and decline of countries over ~75-100 year periods. It consists of five phases: <em>New Order</em> (post-conflict restructuring), <em>Rise</em> (education, innovation, trade, military build-up), <em>Top</em> (peak power, financial center), <em>Decline</em> (debt, internal conflict, external challenges), and <em>Bottom</em> (revolution or war, new order).</p><p>The cycle is driven by 8 determinants that interact in a causal chain. Understanding where we are in the cycle helps predict the future.</p>`,
+  quiz: [
+    { q: 'How many determinants drive the Big Cycle?', options: ['5', '6', '8', '10'], answer: 2 },
+    { q: 'What typically follows the "Bottom" phase?', options: ['Stagnation', 'A New Order', 'Continued decline', 'Recovery without change'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'determinants',
+  title: '2. The Determinants',
+  controls: [
+    { id: 'education', label: 'Education', type: 'range', min: 0, max: 100, step: 1, value: 80 },
+    { id: 'innovation', label: 'Innovation', type: 'range', min: 0, max: 100, step: 1, value: 70 },
+    { id: 'trade', label: 'Trade', type: 'range', min: 0, max: 100, step: 1, value: 60 },
+    { id: 'military', label: 'Military', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'finance', label: 'Finance', type: 'range', min: 0, max: 100, step: 1, value: 40 },
+    { id: 'currency', label: 'Currency', type: 'range', min: 0, max: 100, step: 1, value: 30 },
+    { id: 'show_arrows', label: 'Show Causal Arrows', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const labels = ['Education', 'Innovation', 'Trade', 'Military', 'Finance', 'Currency'];
+    const colors = [0x00ff88, 0x44aaff, 0xffaa00, 0xff4444, 0xaa44ff, 0xffff00];
+    const nodes = [];
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const geo = new THREE.SphereGeometry(0.5, 16, 16);
+      const mat = new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 });
+      const sphere = new THREE.Mesh(geo, mat);
+      sphere.position.set(Math.cos(angle) * 3.5, 0, Math.sin(angle) * 3.5);
+      content.add(sphere);
+      nodes.push(sphere);
+    }
+    this.meshRefs.nodes = nodes;
+    this.meshRefs.arrows = [];
+    if (this.state.show_arrows) {
+      for (let i = 0; i < 6; i++) {
+        const from = nodes[i].position;
+        const to = nodes[(i + 1) % 6].position;
+        const dir = to.clone().sub(from).normalize();
+        const arrow = addArrowField([{ origin: from.clone(), dir, len: 1.5 }], 0x7fd1ff);
+        this.meshRefs.arrows.push(arrow);
+      }
+    }
+  },
+  update() {
+    const st = this.state;
+    const vals = [st.education, st.innovation, st.trade, st.military, st.finance, st.currency];
+    // Wire the sliders to the 3D balls: ball radius + brightness track each determinant.
+    if (this.meshRefs && this.meshRefs.nodes) {
+      for (let i = 0; i < this.meshRefs.nodes.length; i++) {
+        const node = this.meshRefs.nodes[i];
+        const t = Math.max(0, Math.min(1, vals[i] / 100));
+        const s = 0.35 + t * 1.4;            // radius scales 0.35x -> 1.75x
+        node.scale.setScalar(s);
+        if (node.material) {
+          node.material.opacity = 0.45 + t * 0.55;   // low = dim, high = solid
+          node.material.emissiveIntensity = t;
+        }
+      }
+    }
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    const barW = w / 6 - 10;
+    const colors = ['#00ff88', '#44aaff', '#ffaa00', '#ff4444', '#aa44ff', '#ffff00'];
+    for (let i = 0; i < 6; i++) {
+      const bh = (vals[i] / 100) * (h - 40);
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(i * (barW + 10) + 5, h - 20 - bh, barW, bh);
+    }
+    const avg = vals.reduce((a, b) => a + b, 0) / 6;
+    setHud('The 8 Determinants', '$P = \\sum_{i=1}^{8} w_i D_i$', [
+      { k: 'Education', v: st.education.toFixed(0) },
+      { k: 'Innovation', v: st.innovation.toFixed(0) },
+      { k: 'Trade', v: st.trade.toFixed(0) },
+      { k: 'Military', v: st.military.toFixed(0) },
+      { k: 'Finance', v: st.finance.toFixed(0) },
+      { k: 'Currency', v: st.currency.toFixed(0) },
+      { k: 'Power Index', v: avg.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The Big Cycle is driven by <strong>8 determinants</strong> in a causal chain: <em>Education → Innovation & Technology → Competitiveness in Trade → Military Strength → Center of Finance → Reserve Currency Status → Internal Order → External Order</em>.</p><p>Each determinant reinforces the next. Strong education produces innovation, which creates competitive trade, which funds military power, which protects trade routes and establishes financial centers, which elevates the currency to reserve status. When these weaken in sequence, decline follows.</p>`,
+  quiz: [
+    { q: 'Which determinant typically comes FIRST in the causal chain?', options: ['Military', 'Education', 'Finance', 'Currency'], answer: 1 },
+    { q: 'What is the LAST determinant in the rise sequence?', options: ['Trade', 'Military', 'Reserve Currency', 'Innovation'], answer: 2 }
+  ]
+});
+
+modules.push({
+  id: 'determinants_addendum',
+  title: '3. The Determinants Addendum',
+  controls: [
+    { id: 'debt_level', label: 'Debt / GDP (%)', type: 'range', min: 0, max: 400, step: 5, value: 150 },
+    { id: 'wealth_gap', label: 'Wealth Gap Index', type: 'range', min: 0, max: 100, step: 1, value: 40 },
+    { id: 'political_polar', label: 'Political Polarization', type: 'range', min: 0, max: 100, step: 1, value: 30 },
+    { id: 'cost_compet', label: 'Cost Competitiveness', type: 'range', min: 0, max: 100, step: 1, value: 70 },
+    { id: 'edu_quality', label: 'Education Quality', type: 'range', min: 0, max: 100, step: 1, value: 75 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const geo = new THREE.PlaneGeometry(8, 6);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x111122, side: THREE.DoubleSide });
+    const plane = new THREE.Mesh(geo, mat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = -1;
+    content.add(plane);
+    const bars = [];
+    for (let i = 0; i < 5; i++) {
+      const bgeo = new THREE.BoxGeometry(0.8, 1, 0.8);
+      const bmat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.8 });
+      const bar = new THREE.Mesh(bgeo, bmat);
+      bar.position.set((i - 2) * 1.5, 0, 0);
+      content.add(bar);
+      bars.push(bar);
+    }
+    this.meshRefs.bars = bars;
+  },
+  update() {
+    const st = this.state;
+    const vals = [st.debt_level / 4, st.wealth_gap, st.political_polar, st.cost_compet, st.edu_quality];
+    const colors = [0xff4444, 0xff8800, 0xffaa00, 0x44ff44, 0x00ff88];
+    for (let i = 0; i < 5; i++) {
+      const h = Math.max(0.1, vals[i] / 100 * 4);
+      this.meshRefs.bars[i].scale.y = h;
+      this.meshRefs.bars[i].position.y = h / 2 - 1;
+      this.meshRefs.bars[i].material.color.setHex(colors[i]);
+    }
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ff4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const debt = st.debt_level;
+    const risk = Math.min(100, debt / 3);
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h - (risk / 100) * h * t;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const stress = (st.debt_level / 4 + st.wealth_gap + st.political_polar) / 3;
+    setHud('Determinants Addendum', '$S = \\frac{D + W + P}{3}$', [
+      { k: 'Debt/GDP', v: st.debt_level.toFixed(0) + '%' },
+      { k: 'Wealth Gap', v: st.wealth_gap.toFixed(0) },
+      { k: 'Polarization', v: st.political_polar.toFixed(0) },
+      { k: 'Cost Comp.', v: st.cost_compet.toFixed(0) },
+      { k: 'Stress Index', v: stress.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>Determinants Addendum</strong> adds five additional factors that modify the Big Cycle: <em>debt levels</em>, <em>wealth gaps</em>, <em>political polarization</em>, <em>cost competitiveness</em>, and <em>education quality</em>.</p><p>High debt amplifies vulnerability to shocks. Large wealth gaps and polarization create internal conflict. Declining cost competitiveness erodes trade. These factors can accelerate decline even when the primary determinants still appear strong.</p>`,
+  quiz: [
+    { q: 'Which factor most directly amplifies vulnerability to economic shocks?', options: ['Education', 'Debt levels', 'Military', 'Trade'], answer: 1 },
+    { q: 'What does a high wealth gap typically produce?', options: ['Economic growth', 'Internal conflict', 'Currency strength', 'Innovation'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'money_credit_cycle',
+  title: '4. The Big Cycle of Money, Credit, Debt & Economic Activity',
+  controls: [
+    { id: 'time', label: 'Time (years)', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'credit_growth', label: 'Credit Growth Rate', type: 'range', min: -5, max: 15, step: 0.5, value: 5 },
+    { id: 'interest_rate', label: 'Interest Rate (%)', type: 'range', min: 0, max: 20, step: 0.5, value: 5 },
+    { id: 'show_debt', label: 'Show Debt Curve', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const curvePts = [];
+    for (let i = 0; i <= 100; i++) {
+      const t = i / 100;
+      const y = Math.sin(t * Math.PI * 2) * 2 + Math.sin(t * Math.PI * 4) * 0.5;
+      curvePts.push(new THREE.Vector3((t - 0.5) * 8, y, 0));
+    }
+    const curveGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+    const curveMat = new THREE.LineBasicMaterial({ color: 0x00ff88 });
+    const curve = new THREE.Line(curveGeo, curveMat);
+    content.add(curve);
+    this.meshRefs.econCurve = curve;
+
+    const debtPts = [];
+    for (let i = 0; i <= 100; i++) {
+      const t = i / 100;
+      const y = t * 3 + Math.sin(t * Math.PI * 2) * 0.5;
+      debtPts.push(new THREE.Vector3((t - 0.5) * 8, y, -0.5));
+    }
+    const debtGeo = new THREE.BufferGeometry().setFromPoints(debtPts);
+    const debtMat = new THREE.LineBasicMaterial({ color: 0xff4444 });
+    const debtLine = new THREE.Line(debtGeo, debtMat);
+    content.add(debtLine);
+    this.meshRefs.debtLine = debtLine;
+
+    const markerGeo = new THREE.SphereGeometry(0.2, 16, 16);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const marker = new THREE.Mesh(markerGeo, markerMat);
+    content.add(marker);
+    this.meshRefs.marker = marker;
+  },
+  update() {
+    const st = this.state;
+    const t = st.time / 100;
+    const y = Math.sin(t * Math.PI * 2) * 2 + Math.sin(t * Math.PI * 4) * 0.5;
+    this.meshRefs.marker.position.set((t - 0.5) * 8, y, 0);
+    this.meshRefs.debtLine.visible = st.show_debt;
+
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#00ff88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const tt = x / w;
+      const yv = h / 2 - Math.sin(tt * Math.PI * 2) * (h * 0.3) - Math.sin(tt * Math.PI * 4) * (h * 0.08);
+      if (x === 0) ctx.moveTo(x, yv); else ctx.lineTo(x, yv);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#ff4444';
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const tt = x / w;
+      const yv = h - tt * h * 0.8 - Math.sin(tt * Math.PI * 2) * (h * 0.05);
+      if (x === 0) ctx.moveTo(x, yv); else ctx.lineTo(x, yv);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(t * w, h / 2 - Math.sin(t * Math.PI * 2) * (h * 0.3), 5, 0, Math.PI * 2);
+    ctx.fill();
+    const debtToIncome = (st.credit_growth * st.time / 10).toFixed(1);
+    setHud('Money & Credit Cycle', '$\\Delta GDP = C + I + G + (X-M)$', [
+      { k: 'Time', v: st.time.toFixed(0) + ' yr' },
+      { k: 'Credit Growth', v: st.credit_growth.toFixed(1) + '%' },
+      { k: 'Interest Rate', v: st.interest_rate.toFixed(1) + '%' },
+      { k: 'Debt/Income', v: debtToIncome + 'x' }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>Big Cycle of Money, Credit, and Debt</strong> explains how economic activity rises and falls in ~50-100 year cycles. Credit is the key driver: when credit is cheap, spending and investment rise, creating a boom. As debt accumulates, it becomes unsustainable, leading to deleveraging.</p><p>Short-term debt cycles (~8 years) nest within long-term debt cycles (~75 years). The long-term cycle ends when debt reaches a peak relative to income, interest rates can't be lowered enough to stimulate, and the central bank must print money or restructure debt.</p>`,
+  quiz: [
+    { q: 'What is the typical duration of a long-term debt cycle?', options: ['10 years', '25 years', '75 years', '200 years'], answer: 2 },
+    { q: 'What happens when debt reaches its peak relative to income?', options: ['Continued growth', 'Deleveraging', 'Interest rates rise forever', 'Nothing changes'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'changing_value_money',
+  title: '5. The Changing Value of Money',
+  controls: [
+    { id: 'money_supply', label: 'Money Supply Growth (%)', type: 'range', min: 0, max: 30, step: 0.5, value: 8 },
+    { id: 'gold_price', label: 'Gold Price ($/oz)', type: 'range', min: 300, max: 3000, step: 50, value: 1800 },
+    { id: 'inflation', label: 'Inflation Rate (%)', type: 'range', min: -5, max: 25, step: 0.5, value: 3 },
+    { id: 'show_gold', label: 'Show Gold Comparison', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const coinGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.15, 32);
+    const coinMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+    const coin = new THREE.Mesh(coinGeo, coinMat);
+    coin.position.set(-2, 0, 0);
+    content.add(coin);
+    this.meshRefs.coin = coin;
+
+    const dollarGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.15, 32);
+    const dollarMat = new THREE.MeshBasicMaterial({ color: 0x44ff44 });
+    const dollar = new THREE.Mesh(dollarGeo, dollarMat);
+    dollar.position.set(2, 0, 0);
+    content.add(dollar);
+    this.meshRefs.dollar = dollar;
+
+    const scaleGeo = new THREE.BoxGeometry(6, 0.1, 1);
+    const scaleMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff });
+    const scale = new THREE.Mesh(scaleGeo, scaleMat);
+    scale.position.set(0, -1, 0);
+    content.add(scale);
+    this.meshRefs.scale = scale;
+  },
+  update() {
+    const st = this.state;
+    const ms = Math.max(0, Math.min(1, st.money_supply / 100)); // 0..1
+    const goldVal = st.gold_price / 3000;
+    // Money supply devalues the dollar: more printing -> dollar sinks.
+    const dollarVal = 1 - st.inflation / 25 - ms * 0.6;
+    this.meshRefs.coin.position.y = goldVal * 2 - 1 + ms * 0.4; // gold rises as money is printed
+    this.meshRefs.dollar.position.y = dollarVal * 2 - 1;
+    this.meshRefs.scale.rotation.z = (goldVal - dollarVal) * 0.3;
+    this.meshRefs.coin.visible = st.show_gold;
+    // Color feedback: dollar fades green->red as money supply inflates it.
+    if (this.meshRefs.dollar && this.meshRefs.dollar.material) {
+      const g = Math.round(255 * (1 - ms));
+      const r = Math.round(255 * ms);
+      this.meshRefs.dollar.material.color.setRGB(r / 255, g / 255, 0.27);
+    }
+    // Money-supply "printing" coin grows in thickness with supply.
+    if (this.meshRefs.coin) {
+      this.meshRefs.coin.scale.y = 1 + ms * 1.5;
+    }
+
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h - (st.gold_price / 3000) * h * t;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#44ff44';
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h - (1 - st.inflation / 100 * t) * h;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const realReturn = st.inflation - st.money_supply;
+    setHud('Changing Value of Money', '$r = i - \\pi$', [
+      { k: 'Money Supply', v: st.money_supply.toFixed(1) + '%' },
+      { k: 'Gold Price', v: '$' + st.gold_price.toFixed(0) },
+      { k: 'Inflation', v: st.inflation.toFixed(1) + '%' },
+      { k: 'Real Return', v: realReturn.toFixed(1) + '%' }
+    ]);
+  },
+  lesson: String.raw`<p>Money's value changes over time. <strong>Hard money</strong> (gold, silver) maintains value but limits growth. <strong>Fiat money</strong> (paper currency) can be expanded to support growth but loses value through inflation.</p><p>Over the past 100+ years, all major currencies have lost value against gold. The US dollar lost ~97% of its purchasing power since 1913. Understanding this helps explain why central banks print money during crises and why holding cash is a losing long-term strategy.</p>`,
+  quiz: [
+    { q: 'What happens to fiat currency value over long periods?', options: ['It stays constant', 'It loses value', 'It gains value', 'It fluctuates randomly'], answer: 1 },
+    { q: 'What is the "real return" formula?', options: ['$r = i + \\pi$', '$r = i - \\pi$', '$r = \\pi - i$', '$r = i \\times \\pi$'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'internal_order',
+  title: '6. The Big Cycle of Internal Order and Disorder',
+  controls: [
+    { id: 'wealth_gap', label: 'Wealth Gap', type: 'range', min: 0, max: 100, step: 1, value: 30 },
+    { id: 'populism', label: 'Populist Pressure', type: 'range', min: 0, max: 100, step: 1, value: 25 },
+    { id: 'media_polar', label: 'Media Polarization', type: 'range', min: 0, max: 100, step: 1, value: 35 },
+    { id: 'rule_of_law', label: 'Rule of Law', type: 'range', min: 0, max: 100, step: 1, value: 80 },
+    { id: 'show_conflict', label: 'Show Conflict Particles', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const boxGeo = new THREE.BoxGeometry(6, 4, 0.2);
+    const boxMat = new THREE.MeshBasicMaterial({ color: 0x223344, transparent: true, opacity: 0.5 });
+    const box = new THREE.Mesh(boxGeo, boxMat);
+    content.add(box);
+    this.meshRefs.box = box;
+
+    const leftGeo = new THREE.BoxGeometry(2.5, 3.5, 0.3);
+    const leftMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, transparent: true, opacity: 0.6 });
+    const left = new THREE.Mesh(leftGeo, leftMat);
+    left.position.set(-1.5, 0, 0.3);
+    content.add(left);
+    this.meshRefs.left = left;
+
+    const rightGeo = new THREE.BoxGeometry(2.5, 3.5, 0.3);
+    const rightMat = new THREE.MeshBasicMaterial({ color: 0xff4488, transparent: true, opacity: 0.6 });
+    const right = new THREE.Mesh(rightGeo, rightMat);
+    right.position.set(1.5, 0, 0.3);
+    content.add(right);
+    this.meshRefs.right = right;
+
+    const particles = [];
+    for (let i = 0; i < 60; i++) {
+      const pgeo = new THREE.SphereGeometry(0.06, 8, 8);
+      const pmat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+      const p = new THREE.Mesh(pgeo, pmat);
+      p.position.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3, 0.5);
+      p.userData = { vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2 };
+      content.add(p);
+      particles.push(p);
+    }
+    this.meshRefs.particles = particles;
+  },
+  update() {
+    const st = this.state;
+    const tension = (st.wealth_gap + st.populism + st.media_polar - st.rule_of_law) / 300;
+    const sep = 1.5 + tension * 1.5;
+    this.meshRefs.left.position.x = -sep;
+    this.meshRefs.right.position.x = sep;
+    this.meshRefs.particles.forEach(p => {
+      p.visible = st.show_conflict;
+      p.material.color.setHex(tension > 0.3 ? 0xff2222 : 0xffaa00);
+    });
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ff4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h - tension * h * t;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const disorder = Math.max(0, tension * 100);
+    setHud('Internal Order & Disorder', '$D = \\frac{W + P + M - R}{3}$', [
+      { k: 'Wealth Gap', v: st.wealth_gap.toFixed(0) },
+      { k: 'Populism', v: st.populism.toFixed(0) },
+      { k: 'Media Polar.', v: st.media_polar.toFixed(0) },
+      { k: 'Rule of Law', v: st.rule_of_law.toFixed(0) },
+      { k: 'Disorder Index', v: disorder.toFixed(1) }
+    ]);
+  },
+  tick(dt) {
+    const st = this.state;
+    this.meshRefs.particles.forEach(p => {
+      if (!p.visible) return;
+      p.position.x += p.userData.vx * dt;
+      p.position.y += p.userData.vy * dt;
+      if (Math.abs(p.position.x) > 2.8) p.userData.vx *= -1;
+      if (Math.abs(p.position.y) > 1.8) p.userData.vy *= -1;
+    });
+  },
+  lesson: String.raw`<p>The <strong>Internal Order Cycle</strong> tracks how a country's internal stability rises and falls. Order prevails when wealth gaps are small, populism is low, media is not polarized, and the rule of law is strong.</p><p>When wealth gaps widen, populists on both the left and right rise, media becomes a propaganda tool, and the rule of law erodes. This produces internal conflict that can range from policy gridlock to civil war. The cycle typically peaks with a revolutionary leader who either restores order or overturns the system.</p>`,
+  quiz: [
+    { q: 'Which factor most directly erodes internal order?', options: ['Low taxes', 'Large wealth gaps', 'Free trade', 'Strong military'], answer: 1 },
+    { q: 'What typically rises during periods of high internal disorder?', options: ['Technocrats', 'Populist leaders', 'Foreign investors', 'Central bankers'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'external_order',
+  title: '7. The Big Cycle of External Order and Disorder',
+  controls: [
+    { id: 'rising_power', label: 'Rising Power Strength', type: 'range', min: 0, max: 100, step: 1, value: 40 },
+    { id: 'declining_power', label: 'Declining Power Strength', type: 'range', min: 0, max: 100, step: 1, value: 70 },
+    { id: 'rivalry', label: 'Rivalry Intensity', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'alliances', label: 'Alliance Networks', type: 'range', min: 0, max: 100, step: 1, value: 60 },
+    { id: 'show_war', label: 'Show Conflict Zone', type: 'check', value: false }
+  ],
+  build() {
+    this.meshRefs = {};
+    const declGeo = new THREE.SphereGeometry(1.5, 24, 24);
+    const declMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, transparent: true, opacity: 0.7 });
+    const decl = new THREE.Mesh(declGeo, declMat);
+    decl.position.set(-3, 0, 0);
+    content.add(decl);
+    this.meshRefs.declining = decl;
+
+    const riseGeo = new THREE.SphereGeometry(1.5, 24, 24);
+    const riseMat = new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.7 });
+    const rise = new THREE.Mesh(riseGeo, riseMat);
+    rise.position.set(3, 0, 0);
+    content.add(rise);
+    this.meshRefs.rising = rise;
+
+    const zoneGeo = new THREE.SphereGeometry(0.8, 16, 16);
+    const zoneMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.5 });
+    const zone = new THREE.Mesh(zoneGeo, zoneMat);
+    zone.position.set(0, 0, 0);
+    content.add(zone);
+    this.meshRefs.zone = zone;
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-1.5, 0, 0), new THREE.Vector3(1.5, 0, 0)
+    ]);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 });
+    const line = new THREE.Line(lineGeo, lineMat);
+    content.add(line);
+    this.meshRefs.line = line;
+  },
+  update() {
+    const st = this.state;
+    const rScale = 0.5 + st.rising_power / 100;
+    const dScale = 0.5 + st.declining_power / 100;
+    this.meshRefs.rising.scale.setScalar(rScale);
+    this.meshRefs.declining.scale.setScalar(dScale);
+    const gap = st.declining_power - st.rising_power;
+    const proximity = 6 - (gap / 100) * 3;
+    this.meshRefs.rising.position.x = proximity / 2;
+    this.meshRefs.declining.position.x = -proximity / 2;
+    const warRisk = Math.max(0, (st.rivalry - gap) / 100);
+    this.meshRefs.zone.visible = st.show_war;
+    this.meshRefs.zone.scale.setScalar(0.5 + warRisk * 2);
+    // Alliances strengthen the link between the two powers: line brightens + thickens.
+    if (this.meshRefs.line && this.meshRefs.line.material) {
+      const al = Math.max(0, Math.min(1, st.alliances / 100));
+      this.meshRefs.line.material.transparent = true;
+      this.meshRefs.line.material.opacity = 0.2 + al * 0.8;
+      this.meshRefs.line.material.color.setRGB(0.3 + al * 0.4, 0.8, 0.3 + (1 - al) * 0.4);
+    }
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#4488ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h / 2 - (st.declining_power / 100) * (h * 0.4) * (1 - t);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#ff4444';
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h / 2 + (st.rising_power / 100) * (h * 0.4) * t;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    setHud('External Order & Disorder', '$W = f(R, D, A, T)$', [
+      { k: 'Rising Power', v: st.rising_power.toFixed(0) },
+      { k: 'Declining Power', v: st.declining_power.toFixed(0) },
+      { k: 'Rivalry', v: st.rivalry.toFixed(0) },
+      { k: 'Alliances', v: st.alliances.toFixed(0) },
+      { k: 'War Risk', v: (warRisk * 100).toFixed(0) + '%' }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>External Order Cycle</strong> describes how the relationship between a declining leading power and a rising challenger evolves. When the rising power is much weaker, the existing order is stable. As the challenger's strength approaches the leader's, rivalry intensifies across trade, technology, capital, and military domains.</p><p>Thucydides Trap: when a rising power threatens a ruling power, war becomes more likely. The conflict can be economic, technological, geopolitical, or military. Wars typically occur when the two powers are roughly equal in strength.</p>`,
+  quiz: [
+    { q: 'When is war between a rising and declining power most likely?', options: ['When the rising power is weak', 'When they are roughly equal', 'When the declining power is strongest', 'Never'], answer: 1 },
+    { q: 'What is the "Thucydides Trap"?', options: ['A trade agreement', 'Rising power threatening ruling power', 'A currency crisis', 'An alliance system'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'investing_cycle',
+  title: '8. Investing in Light of the Big Cycle',
+  controls: [
+    { id: 'cycle_pos', label: 'Cycle Position', type: 'range', min: 0, max: 100, step: 1, value: 25 },
+    { id: 'divers', label: 'Diversification', type: 'select', options: [
+      { value: 'ray', label: "Ray's Recommended (auto)" },
+      { value: 'allweather', label: 'All Weather (30/40/15/15)' },
+      { value: 'conservative', label: 'Conservative (40/20/30/10)' },
+      { value: 'aggressive', label: 'Aggressive (10/10/20/60)' },
+      { value: 'custom', label: 'Custom (manual)' }
+    ], value: 'ray' },
+    { id: 'cash_pct', label: 'Cash Allocation (%)', type: 'range', min: 0, max: 100, step: 1, value: 10 },
+    { id: 'gold_pct', label: 'Gold Allocation (%)', type: 'range', min: 0, max: 100, step: 1, value: 15 },
+    { id: 'bonds_pct', label: 'Bonds Allocation (%)', type: 'range', min: 0, max: 100, step: 1, value: 35 },
+    { id: 'equities_pct', label: 'Equities Allocation (%)', type: 'range', min: 0, max: 100, step: 1, value: 40 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const segs = [];
+    const colors = [0xaaaaaa, 0xffd700, 0x4488ff, 0x44ff44];
+    for (let i = 0; i < 4; i++) {
+      const geo = new THREE.CylinderGeometry(2, 2, 0.4, 32, 1, false, i * Math.PI / 2, Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 });
+      const seg = new THREE.Mesh(geo, mat);
+      seg.position.set(0, 0, 0);
+      content.add(seg);
+      segs.push(seg);
+    }
+    this.meshRefs.segs = segs;
+    const ringGeo = new THREE.TorusGeometry(2.2, 0.05, 8, 60);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    content.add(ring);
+    const mkGeo = new THREE.SphereGeometry(0.18, 16, 16);
+    const mkMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const marker = new THREE.Mesh(mkGeo, mkMat);
+    content.add(marker);
+    this.meshRefs.marker = marker;
+  },
+  // Ray's recommended portfolio as a function of cycle position (0=rise .. 1=bottom).
+  rayRecommend(phase) {
+    const p = Math.max(0, Math.min(1, phase));
+    let cash = 8 + 22 * p;     // cash rises into decline/bottom (never the single largest)
+    let gold = 10 + 30 * p;    // gold leads the defensive end (hard assets protect wealth)
+    let bonds = 32 - 12 * p;   // bonds fall as currency debasement risk rises
+    let equities = 50 - 38 * p;// equities lead the rise/top, fall late in the cycle
+    let sum = cash + gold + bonds + equities;
+    cash = Math.round(cash / sum * 100);
+    gold = Math.round(gold / sum * 100);
+    bonds = Math.round(bonds / sum * 100);
+    equities = 100 - cash - gold - bonds;
+    return { cash, gold, bonds, equities };
+  },
+  // Preset diversification portfolios (cash, gold, bonds, equities).
+  presetPlan(mode) {
+    const P = {
+      allweather:   { cash: 30, gold: 15, bonds: 40, equities: 15 },
+      conservative: { cash: 40, gold: 20, bonds: 30, equities: 10 },
+      aggressive:   { cash: 10, gold: 10, bonds: 20, equities: 60 }
+    };
+    return P[mode] || null;
+  },
+  // Push a target allocation into state + the slider DOM so they stay in sync.
+  applyPlan(target) {
+    const st = this.state;
+    st.cash_pct = target.cash; st.gold_pct = target.gold;
+    st.bonds_pct = target.bonds; st.equities_pct = target.equities;
+    const map = { cash_pct: target.cash, gold_pct: target.gold, bonds_pct: target.bonds, equities_pct: target.equities };
+    for (const cid in map) {
+      const inp = controlsEl.querySelector('input[data-cid="' + cid + '"]');
+      if (inp) {
+        inp.value = map[cid];
+        const row = inp.closest('.ctl');
+        if (row) { const v = row.querySelector('.val'); if (v) v.textContent = Number(map[cid]).toFixed(2); }
+      }
+    }
+  },
+  // React to a control change: manual allocation edit => diverge from Ray's plan.
+  onControl(id, val) {
+    const st = this.state;
+    if (id === 'cash_pct' || id === 'gold_pct' || id === 'bonds_pct' || id === 'equities_pct') {
+      st.divers = 'custom';
+      const sel = controlsEl.querySelector('select');
+      // keep the diversification dropdown in sync with the now-custom state
+      document.querySelectorAll('select').forEach(s => {
+        for (const o of s.options) if (o.value === 'custom') { s.value = 'custom'; break; }
+      });
+    }
+  },
+  update() {
+    const st = this.state;
+    if (!st.divers) st.divers = 'ray';
+    const phase = (st.cycle_pos || 0) / 100;
+    // Auto-follow the selected plan unless the user has gone custom.
+    if (st.divers === 'ray') {
+      this.applyPlan(this.rayRecommend(phase));
+    } else {
+      const preset = this.presetPlan(st.divers);
+      if (preset) this.applyPlan(preset);
+    }
+    const total = st.cash_pct + st.gold_pct + st.bonds_pct + st.equities_pct;
+    const pcts = [st.cash_pct, st.gold_pct, st.bonds_pct, st.equities_pct];
+    let start = 0;
+    for (let i = 0; i < 4; i++) {
+      const frac = pcts[i] / total;
+      this.meshRefs.segs[i].geometry.dispose();
+      this.meshRefs.segs[i].geometry = new THREE.CylinderGeometry(2, 2, 0.4, 32, 1, false, start, frac * Math.PI * 2);
+      start += frac * Math.PI * 2;
+    }
+    // Marker rides the cycle position; GREEN while on Ray's recommended plan,
+    // amber when the user has manually diverged (custom allocation).
+    if (this.meshRefs.marker) {
+      const cp = Math.max(0, Math.min(1, st.cycle_pos / 100));
+      const a = cp * Math.PI * 2 - Math.PI / 2;
+      this.meshRefs.marker.position.set(Math.cos(a) * 2.2, 0.3, Math.sin(a) * 2.2);
+      const onPlan = st.divers !== 'custom';
+      if (onPlan) this.meshRefs.marker.material.color.setRGB(0.2, 0.85, 0.3); // green
+      else this.meshRefs.marker.material.color.setRGB(0.95, 0.65, 0.1);       // amber
+    }
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    const cashRec = phase > 0.7 ? 40 : 10;
+    const goldRec = phase > 0.6 ? 30 : 10;
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const rec = t > 0.6 ? 30 : 10;
+      const y = h - (rec / 50) * h;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const expectedReturn = (st.equities_pct * 0.07 + st.bonds_pct * 0.03 + st.gold_pct * 0.05 + st.cash_pct * 0.01) / total;
+    const planLabel = st.divers === 'ray' ? 'On Ray\u2019s Plan'
+      : st.divers === 'custom' ? 'Custom (off plan)' : 'Preset: ' + st.divers;
+    setHud('Investing in the Big Cycle', '$E[R] = \\sum w_i r_i$', [
+      { k: 'Cycle Position', v: (phase * 100).toFixed(0) + '%' },
+      { k: 'Portfolio', v: planLabel },
+      { k: 'Cash', v: st.cash_pct.toFixed(0) + '%' },
+      { k: 'Gold', v: st.gold_pct.toFixed(0) + '%' },
+      { k: 'Bonds', v: st.bonds_pct.toFixed(0) + '%' },
+      { k: 'Equities', v: st.equities_pct.toFixed(0) + '%' },
+      { k: 'Expected Return', v: (expectedReturn * 100).toFixed(1) + '%' }
+    ]);
+  },
+  lesson: String.raw`<p>Investing in light of the Big Cycle means adjusting your portfolio based on where we are in the long-term cycle. In the <strong>rise and top</strong> phases, equities and credit perform well. In the <strong>decline and bottom</strong> phases, cash, gold, and hard assets protect wealth.</p><p>Dalio's key insight: when debt is high, money is being printed, and internal/external conflict is rising, the value of financial assets falls relative to real assets. Diversification across asset classes and currencies is essential.</p>`,
+  quiz: [
+    { q: 'In the decline phase, which asset best protects wealth?', options: ['Equities', 'Cash and gold', 'Long bonds', 'Emerging markets'], answer: 1 },
+    { q: 'What is the key risk in the late Big Cycle?', options: ['Deflation', 'Currency debasement', 'Low growth', 'High real rates'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'last500_years',
+  title: '9. The Last 500 Years in a Tiny Nutshell',
+  controls: [
+    { id: 'year', label: 'Year', type: 'range', min: 1500, max: 2020, step: 5, value: 1800 },
+    { id: 'show_dutch', label: 'Dutch', type: 'check', value: true },
+    { id: 'show_british', label: 'British', type: 'check', value: true },
+    { id: 'show_us', label: 'US', type: 'check', value: true },
+    { id: 'show_china', label: 'China', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const empires = [
+      { color: 0xff8800, peak: 1650, width: 80 },
+      { color: 0x4488ff, peak: 1850, width: 100 },
+      { color: 0x44ff44, peak: 1970, width: 90 },
+      { color: 0xff4444, peak: 2015, width: 60 }
+    ];
+    const lines = [];
+    for (let e = 0; e < 4; e++) {
+      const pts = [];
+      for (let i = 0; i <= 100; i++) {
+        const yr = 1500 + (i / 100) * 520;
+        const dist = Math.abs(yr - empires[e].peak);
+        const val = Math.max(0, 1 - (dist / empires[e].width));
+        pts.push(new THREE.Vector3((i / 100 - 0.5) * 8, val * 3, e * 0.5 - 0.75));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: empires[e].color });
+      const line = new THREE.Line(geo, mat);
+      content.add(line);
+      lines.push(line);
+    }
+    this.meshRefs.lines = lines;
+    const markerGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const marker = new THREE.Mesh(markerGeo, markerMat);
+    content.add(marker);
+    this.meshRefs.marker = marker;
+  },
+  update() {
+    const st = this.state;
+    const t = (st.year - 1500) / 520;
+    this.meshRefs.marker.position.x = (t - 0.5) * 8;
+    const empires = [
+      { name: 'Dutch', peak: 1650, width: 80, line: this.meshRefs.lines[0], show: st.show_dutch },
+      { name: 'British', peak: 1850, width: 100, line: this.meshRefs.lines[1], show: st.show_british },
+      { name: 'US', peak: 1970, width: 90, line: this.meshRefs.lines[2], show: st.show_us },
+      { name: 'China', peak: 2015, width: 60, line: this.meshRefs.lines[3], show: st.show_china }
+    ];
+    empires.forEach(e => { e.line.visible = e.show; });
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    const colors = ['#ff8800', '#4488ff', '#44ff44', '#ff4444'];
+    const peaks = [1650, 1850, 1970, 2015];
+    const widths = [80, 100, 90, 60];
+    for (let e = 0; e < 4; e++) {
+      if (!empires[e].show) continue;
+      ctx.strokeStyle = colors[e];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const yr = 1500 + (x / w) * 520;
+        const dist = Math.abs(yr - peaks[e]);
+        const val = Math.max(0, 1 - dist / widths[e]);
+        const y = h - val * h * 0.8;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(t * w, 0); ctx.lineTo(t * w, h);
+    ctx.stroke();
+    const powers = empires.map(e => {
+      const dist = Math.abs(st.year - e.peak);
+      return { name: e.name, power: Math.max(0, 1 - dist / e.width) };
+    });
+    const leader = powers.reduce((a, b) => a.power > b.power ? a : b);
+    setHud('500 Years of Empires', '$P(t) = e^{-|t - t_{peak}|/\\sigma}$', [
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'Leading Power', v: leader.name },
+      { k: 'Leader Power', v: (leader.power * 100).toFixed(0) + '%' }
+    ]);
+  },
+  lesson: String.raw`<p>Over the last 500 years, the world has seen a sequence of dominant powers: <strong>Portugal/Spain</strong> (1500-1600), <strong>Dutch</strong> (1600-1720), <strong>British</strong> (1720-1900), and <strong>US</strong> (1900-present). Each followed the same Big Cycle pattern.</p><p>China, which was the world's largest economy for most of history, declined during the "Century of Humiliation" (1839-1949) and is now rising again. Understanding these patterns helps us see where we are and what comes next.</p>`,
+  quiz: [
+    { q: 'Which empire peaked around 1850?', options: ['Dutch', 'British', 'US', 'Spanish'], answer: 1 },
+    { q: 'What was China\'s "Century of Humiliation"?', options: ['1500-1600', '1839-1949', '1900-2000', '1700-1800'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'dutch_empire',
+  title: '10. Rise & Decline of the Dutch Empire and the Guilder',
+  controls: [
+    { id: 'year', label: 'Year', type: 'range', min: 1580, max: 1820, step: 5, value: 1650 },
+    { id: 'trade_share', label: 'Trade Share', type: 'range', min: 0, max: 100, step: 1, value: 70 },
+    { id: 'finance_share', label: 'Finance Share', type: 'range', min: 0, max: 100, step: 1, value: 80 },
+    { id: 'military', label: 'Military Power', type: 'range', min: 0, max: 100, step: 1, value: 60 },
+    { id: 'debt', label: 'Debt Level', type: 'range', min: 0, max: 100, step: 1, value: 20 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const shipGeo = new THREE.ConeGeometry(0.6, 2, 4);
+    const shipMat = new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.8 });
+    const ship = new THREE.Mesh(shipGeo, shipMat);
+    ship.position.set(0, 1, 0);
+    content.add(ship);
+    this.meshRefs.ship = ship;
+    const globeGeo = new THREE.SphereGeometry(1.5, 24, 24);
+    const globeMat = new THREE.MeshBasicMaterial({ color: 0x224466, wireframe: true });
+    const globe = new THREE.Mesh(globeGeo, globeMat);
+    content.add(globe);
+    this.meshRefs.globe = globe;
+    const coinGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 24);
+    const coinMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+    const coin = new THREE.Mesh(coinGeo, coinMat);
+    coin.position.set(0, -1.5, 0);
+    content.add(coin);
+    this.meshRefs.coin = coin;
+  },
+  update() {
+    const st = this.state;
+    const power = (st.trade_share + st.finance_share + st.military) / 3;
+    const decline = st.debt / 100;
+    this.meshRefs.globe.scale.setScalar(0.5 + power / 100);
+    this.meshRefs.coin.position.y = -1.5 + decline * 1.5;
+    this.meshRefs.coin.material.color.setHex(decline > 0.5 ? 0x886600 : 0xffd700);
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ff8800';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const yr = 1580 + (x / w) * 240;
+      const val = Math.max(0, 1 - Math.abs(yr - 1650) / 80);
+      const y = h - val * h * 0.8;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    const tx = (st.year - 1580) / 240 * w;
+    ctx.moveTo(tx, 0); ctx.lineTo(tx, h);
+    ctx.stroke();
+    setHud('Dutch Empire & Guilder', '$P = \\frac{T + F + M}{3} - \\lambda D$', [
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'Trade', v: st.trade_share.toFixed(0) + '%' },
+      { k: 'Finance', v: st.finance_share.toFixed(0) + '%' },
+      { k: 'Military', v: st.military.toFixed(0) + '%' },
+      { k: 'Debt', v: st.debt.toFixed(0) + '%' },
+      { k: 'Power', v: (power - decline * 30).toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>Dutch Empire</strong> (c. 1600-1720) was the first modern capitalist empire. They invented the stock market (Amsterdam Exchange, 1602), the central bank (Wisselbank, 1609), and the joint-stock company (Dutch East India Company, VOC).</p><p>Their rise came from superior education, fishing-based work ethic, shipbuilding innovation, and trade competitiveness. Their decline followed the classic pattern: huge debt from wars, financial speculation bubbles (Tulip Mania, 1637), and being overtaken militarily by Britain. The guilder lost reserve currency status to the pound.</p>`,
+  quiz: [
+    { q: 'What financial innovation did the Dutch create in 1602?', options: ['Central bank', 'Stock exchange', 'Paper money', 'Double-entry bookkeeping'], answer: 1 },
+    { q: 'What speculative bubble marked Dutch decline?', options: ['South Sea Bubble', 'Tulip Mania', 'Dot-com', 'Mississippi Scheme'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'british_empire',
+  title: '11. Rise & Decline of the British Empire and the Pound',
+  controls: [
+    { id: 'year', label: 'Year', type: 'range', min: 1700, max: 1950, step: 5, value: 1850 },
+    { id: 'industrial', label: 'Industrial Output', type: 'range', min: 0, max: 100, step: 1, value: 85 },
+    { id: 'navy', label: 'Royal Navy Power', type: 'range', min: 0, max: 100, step: 1, value: 90 },
+    { id: 'colonies', label: 'Colonial Extent', type: 'range', min: 0, max: 100, step: 1, value: 75 },
+    { id: 'debt', label: 'War Debt', type: 'range', min: 0, max: 100, step: 1, value: 30 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const crownGeo = new THREE.TorusKnotGeometry(1, 0.3, 64, 16);
+    const crownMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, wireframe: true });
+    const crown = new THREE.Mesh(crownGeo, crownMat);
+    content.add(crown);
+    this.meshRefs.crown = crown;
+    const shipPts = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const geo = new THREE.ConeGeometry(0.2, 0.6, 4);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x4488ff });
+      const s = new THREE.Mesh(geo, mat);
+      s.position.set(Math.cos(a) * 2.5, 0, Math.sin(a) * 2.5);
+      content.add(s);
+      shipPts.push(s);
+    }
+    this.meshRefs.ships = shipPts;
+  },
+  update() {
+    const st = this.state;
+    const power = (st.industrial + st.navy + st.colonies) / 3;
+    const decline = st.debt / 100;
+    this.meshRefs.crown.scale.setScalar(0.5 + power / 150);
+    this.meshRefs.crown.rotation.y += 0.01;
+    this.meshRefs.ships.forEach((s, i) => {
+      const a = (i / 12) * Math.PI * 2 + st.year / 50;
+      const r = 2.5 * (1 - decline * 0.5);
+      s.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    });
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#4488ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const yr = 1700 + (x / w) * 250;
+      const val = Math.max(0, 1 - Math.abs(yr - 1850) / 90);
+      const y = h - val * h * 0.8;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    const tx = (st.year - 1700) / 250 * w;
+    ctx.moveTo(tx, 0); ctx.lineTo(tx, h);
+    ctx.stroke();
+    setHud('British Empire & Pound', '$P = \\frac{I + N + C}{3} - \\lambda D$', [
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'Industrial', v: st.industrial.toFixed(0) + '%' },
+      { k: 'Navy', v: st.navy.toFixed(0) + '%' },
+      { k: 'Colonies', v: st.colonies.toFixed(0) + '%' },
+      { k: 'War Debt', v: st.debt.toFixed(0) + '%' },
+      { k: 'Power', v: (power - decline * 30).toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>British Empire</strong> (c. 1720-1900) inherited Dutch financial innovations and added the Industrial Revolution. Steam power, railways, and manufacturing created unprecedented wealth. The Royal Navy enforced <em>Pax Britannica</em> across global trade routes.</p><p>The pound sterling became the world's reserve currency, backed by the gold standard. Britain's decline came from two World Wars that created enormous debt, colonial independence movements, and being overtaken by the US in industrial capacity. The pound lost reserve status to the dollar after WWII.</p>`,
+  quiz: [
+    { q: 'What gave Britain its economic edge over the Dutch?', options: ['Navigation', 'Industrial Revolution', 'Colonies', 'Banking'], answer: 1 },
+    { q: 'What event most accelerated British decline?', options: ['French Revolution', 'World Wars', 'American Revolution', 'Irish Famine'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'us_empire',
+  title: '12. Rise & Decline of the United States and the Dollar',
+  controls: [
+    { id: 'year', label: 'Year', type: 'range', min: 1900, max: 2030, step: 5, value: 1970 },
+    { id: 'education', label: 'Education', type: 'range', min: 0, max: 100, step: 1, value: 80 },
+    { id: 'innovation', label: 'Innovation', type: 'range', min: 0, max: 100, step: 1, value: 85 },
+    { id: 'debt_gdp', label: 'Debt/GDP (%)', type: 'range', min: 0, max: 400, step: 5, value: 120 },
+    { id: 'reserve_share', label: 'Dollar Reserve Share (%)', type: 'range', min: 0, max: 80, step: 1, value: 60 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const starGeo = new THREE.OctahedronGeometry(1.2);
+    const starMat = new THREE.MeshBasicMaterial({ color: 0x44ff44, wireframe: true });
+    const star = new THREE.Mesh(starGeo, starMat);
+    content.add(star);
+    this.meshRefs.star = star;
+    const pyramidGeo = new THREE.ConeGeometry(1.5, 2, 4);
+    const pyramidMat = new THREE.MeshBasicMaterial({ color: 0x226622, transparent: true, opacity: 0.6 });
+    const pyramid = new THREE.Mesh(pyramidGeo, pyramidMat);
+    pyramid.position.set(0, -2, 0);
+    content.add(pyramid);
+    this.meshRefs.pyramid = pyramid;
+  },
+  update() {
+    const st = this.state;
+    const power = (st.education + st.innovation + st.reserve_share) / 3;
+    const debtDrag = st.debt_gdp / 400;
+    this.meshRefs.star.scale.setScalar(0.5 + power / 120);
+    this.meshRefs.star.rotation.y += 0.015;
+    this.meshRefs.pyramid.scale.y = 1 + debtDrag;
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#44ff44';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const yr = 1900 + (x / w) * 130;
+      const val = Math.max(0, 1 - Math.abs(yr - 1970) / 70);
+      const y = h - val * h * 0.8;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#ff4444';
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const yr = 1900 + (x / w) * 130;
+      const debt = yr < 1980 ? 50 : 50 + (yr - 1980) * 2.5;
+      const y = h - (debt / 400) * h;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    const tx = (st.year - 1900) / 130 * w;
+    ctx.moveTo(tx, 0); ctx.lineTo(tx, h);
+    ctx.stroke();
+    setHud('US Empire & Dollar', '$P = \\frac{E + I + R}{3} - \\lambda D$', [
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'Education', v: st.education.toFixed(0) },
+      { k: 'Innovation', v: st.innovation.toFixed(0) },
+      { k: 'Debt/GDP', v: st.debt_gdp.toFixed(0) + '%' },
+      { k: 'Reserve Share', v: st.reserve_share.toFixed(0) + '%' },
+      { k: 'Power', v: (power - debtDrag * 30).toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>United States</strong> (c. 1900-present) became the world's dominant power after WWII. The Bretton Woods system (1944) made the dollar the world's reserve currency, convertible to gold. The Nixon Shock (1971) ended gold convertibility, creating the fiat dollar system.</p><p>The US is now in the later stages of its Big Cycle: high debt (debt/GDP > 120%), large wealth gaps, political polarization, and a rising China challenging its dominance. The dollar's reserve share is slowly declining as the world diversifies.</p>`,
+  quiz: [
+    { q: 'What ended the gold-dollar convertibility?', options: ['Bretton Woods', 'Nixon Shock 1971', 'Great Depression', 'Marshall Plan'], answer: 1 },
+    { q: 'What made the dollar the reserve currency?', options: ['Gold standard', 'Bretton Woods system', 'Oil', 'The Fed'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'china_rise',
+  title: '13. Rise of China and the Renminbi',
+  controls: [
+    { id: 'year', label: 'Year', type: 'range', min: 1800, max: 2050, step: 5, value: 2020 },
+    { id: 'gdp_growth', label: 'GDP Growth Rate (%)', type: 'range', min: -5, max: 15, step: 0.5, value: 5 },
+    { id: 'tech', label: 'Technology Index', type: 'range', min: 0, max: 100, step: 1, value: 65 },
+    { id: 'military', label: 'Military Modernization', type: 'range', min: 0, max: 100, step: 1, value: 55 },
+    { id: 'rmb_share', label: 'RMB Reserve Share (%)', type: 'range', min: 0, max: 30, step: 1, value: 3 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const dragonGeo = new THREE.TorusGeometry(1.5, 0.4, 16, 40);
+    const dragonMat = new THREE.MeshBasicMaterial({ color: 0xff4444, wireframe: true });
+    const dragon = new THREE.Mesh(dragonGeo, dragonMat);
+    content.add(dragon);
+    this.meshRefs.dragon = dragon;
+    const wallGeo = new THREE.BoxGeometry(4, 0.3, 0.3);
+    const wallMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+    const wall = new THREE.Mesh(wallGeo, wallMat);
+    wall.position.set(0, -2, 0);
+    content.add(wall);
+    this.meshRefs.wall = wall;
+    const coinGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.12, 24);
+    const coinMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+    const coin = new THREE.Mesh(coinGeo, coinMat);
+    coin.position.set(0, 2, 0);
+    content.add(coin);
+    this.meshRefs.coin = coin;
+  },
+  update() {
+    const st = this.state;
+    const strength = (st.tech + st.military + st.rmb_share * 3) / 3;
+    this.meshRefs.dragon.scale.setScalar(0.5 + strength / 120);
+    this.meshRefs.dragon.rotation.z += 0.01;
+    this.meshRefs.coin.position.y = 2 + (st.rmb_share / 30) * 1.5;
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#ff4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const yr = 1800 + (x / w) * 250;
+      let val;
+      if (yr < 1840) val = 0.8;
+      else if (yr < 1950) val = 0.1;
+      else val = Math.min(1, (yr - 1950) / 100);
+      const y = h - val * h * 0.8;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.beginPath();
+    const tx = (st.year - 1800) / 250 * w;
+    ctx.moveTo(tx, 0); ctx.lineTo(tx, h);
+    ctx.stroke();
+    setHud('China & Renminbi', '$G = \\alpha K + \\beta L + \\gamma T$', [
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'GDP Growth', v: st.gdp_growth.toFixed(1) + '%' },
+      { k: 'Technology', v: st.tech.toFixed(0) },
+      { k: 'Military', v: st.military.toFixed(0) },
+      { k: 'RMB Share', v: st.rmb_share.toFixed(0) + '%' },
+      { k: 'Strength', v: strength.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>China was the world's largest economy for most of the last 2000 years. The <strong>"Century of Humiliation"</strong> (1839-1949) saw China carved up by foreign powers. Mao's revolution (1949) reunified China, and Deng Xiaoping's reforms (1978) unleashed rapid growth.</p><p>China's rise follows the Big Cycle: education → innovation → trade → military → finance → currency. The renminbi is slowly gaining international use, but capital controls and geopolitical tensions limit its challenge to the dollar. China's aging population and debt are potential headwinds.</p>`,
+  quiz: [
+    { q: 'What reforms launched China\'s economic rise?', options: ['Mao\'s Great Leap', 'Deng Xiaoping 1978', 'Cultural Revolution', 'WTO entry 2001'], answer: 1 },
+    { q: 'What is China\'s "Century of Humiliation"?', options: ['1500-1600', '1839-1949', '1949-2000', '1700-1800'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'us_china',
+  title: '14. US-China Relations and Wars',
+  controls: [
+    { id: 'us_power', label: 'US Power', type: 'range', min: 0, max: 100, step: 1, value: 70 },
+    { id: 'cn_power', label: 'China Power', type: 'range', min: 0, max: 100, step: 1, value: 60 },
+    { id: 'trade_war', label: 'Trade War Intensity', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'tech_war', label: 'Tech War Intensity', type: 'range', min: 0, max: 100, step: 1, value: 55 },
+    { id: 'capital_war', label: 'Capital War Intensity', type: 'range', min: 0, max: 100, step: 1, value: 30 },
+    { id: 'geo_war', label: 'Geopolitical War', type: 'range', min: 0, max: 100, step: 1, value: 40 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const usGeo = new THREE.SphereGeometry(1.5, 24, 24);
+    const usMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, transparent: true, opacity: 0.7 });
+    const us = new THREE.Mesh(usGeo, usMat);
+    us.position.set(-3, 0, 0);
+    content.add(us);
+    this.meshRefs.us = us;
+    const cnGeo = new THREE.SphereGeometry(1.5, 24, 24);
+    const cnMat = new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.7 });
+    const cn = new THREE.Mesh(cnGeo, cnMat);
+    cn.position.set(3, 0, 0);
+    content.add(cn);
+    this.meshRefs.cn = cn;
+    const warGeo = new THREE.TorusGeometry(0.8, 0.15, 12, 30);
+    const warMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.6 });
+    const war = new THREE.Mesh(warGeo, warMat);
+    content.add(war);
+    this.meshRefs.war = war;
+  },
+  update() {
+    const st = this.state;
+    const usScale = 0.5 + st.us_power / 120;
+    const cnScale = 0.5 + st.cn_power / 120;
+    this.meshRefs.us.scale.setScalar(usScale);
+    this.meshRefs.cn.scale.setScalar(cnScale);
+    const parity = 1 - Math.abs(st.us_power - st.cn_power) / 100;
+    const proximity = 6 - parity * 3;
+    this.meshRefs.us.position.x = -proximity / 2;
+    this.meshRefs.cn.position.x = proximity / 2;
+    const totalWar = (st.trade_war + st.tech_war + st.capital_war + st.geo_war) / 4;
+    this.meshRefs.war.scale.setScalar(0.3 + totalWar / 60);
+    this.meshRefs.war.rotation.z += 0.02;
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    const wars = [st.trade_war, st.tech_war, st.capital_war, st.geo_war];
+    const colors = ['#ffaa00', '#44aaff', '#aa44ff', '#ff4444'];
+    const labels = ['Trade', 'Tech', 'Capital', 'Geo'];
+    const barW = w / 4 - 12;
+    for (let i = 0; i < 4; i++) {
+      const bh = (wars[i] / 100) * (h - 30);
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(i * (barW + 12) + 6, h - 20 - bh, barW, bh);
+    }
+    const conflict = (st.trade_war + st.tech_war + st.capital_war + st.geo_war) / 4;
+    setHud('US-China Relations', '$C = \\frac{1}{4}\\sum_{i} W_i$', [
+      { k: 'US Power', v: st.us_power.toFixed(0) },
+      { k: 'China Power', v: st.cn_power.toFixed(0) },
+      { k: 'Trade War', v: st.trade_war.toFixed(0) },
+      { k: 'Tech War', v: st.tech_war.toFixed(0) },
+      { k: 'Capital War', v: st.capital_war.toFixed(0) },
+      { k: 'Geo War', v: st.geo_war.toFixed(0) },
+      { k: 'Conflict', v: conflict.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>The <strong>US-China rivalry</strong> is the defining geopolitical contest of our era. Dalio identifies six types of conflict: <em>trade, technology, capital, geopolitical, military, and civil war</em> (internal).</p><p>The US-China relationship has shifted from engagement to strategic competition. Trade wars (tariffs), tech wars (semiconductors, AI), and capital wars (sanctions, investment restrictions) are already active. The risk of military conflict rises as China approaches parity, especially over Taiwan. History suggests that when a rising power nears a ruling power, conflict becomes more likely.</p>`,
+  quiz: [
+    { q: 'How many types of conflict does Dalio identify in US-China rivalry?', options: ['4', '5', '6', '8'], answer: 2 },
+    { q: 'Which conflict type is already most active between US and China?', options: ['Military', 'Trade', 'Civil war', 'Space'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'the_future',
+  title: '15. The Future',
+  controls: [
+    { id: 'scenario', label: 'Scenario', type: 'select', options: [
+      { value: 'soft', label: 'Soft Landing' },
+      { value: 'hard', label: 'Hard Conflict' },
+      { value: 'peaceful', label: 'Peaceful Transition' }
+    ], value: 'soft' },
+    { id: 'debt_fix', label: 'Debt Deleveraging', type: 'range', min: 0, max: 100, step: 1, value: 50 },
+    { id: 'harmony', label: 'Internal Harmony', type: 'range', min: 0, max: 100, step: 1, value: 40 },
+    { id: 'coop', label: 'US-China Cooperation', type: 'range', min: 0, max: 100, step: 1, value: 30 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const paths = [];
+    const colors = [0x44ff44, 0xff4444, 0x44aaff];
+    for (let s = 0; s < 3; s++) {
+      const pts = [];
+      for (let i = 0; i <= 50; i++) {
+        const t = i / 50;
+        let y;
+        if (s === 0) y = 1 - t * 0.5;
+        else if (s === 1) y = 1 - t * 1.5;
+        else y = 1 - t * 0.2 + t * t * 0.3;
+        pts.push(new THREE.Vector3((t - 0.5) * 8, y * 2, s * 0.8 - 0.8));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colors[s] });
+      const line = new THREE.Line(geo, mat);
+      content.add(line);
+      paths.push(line);
+    }
+    this.meshRefs.paths = paths;
+    const youGeo = new THREE.SphereGeometry(0.25, 16, 16);
+    const youMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const you = new THREE.Mesh(youGeo, youMat);
+    content.add(you);
+    this.meshRefs.you = you;
+  },
+  update() {
+    const st = this.state;
+    const scMap = { soft: 0, hard: 1, peaceful: 2 };
+    const sc = scMap[st.scenario] ?? 0;
+    this.meshRefs.paths.forEach((p, i) => { p.material.opacity = i === sc ? 1 : 0.25; p.material.transparent = true; });
+    const future = (st.debt_fix + st.harmony + st.coop) / 3;
+    this.meshRefs.you.position.set(0, future / 50 - 1, 0);
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x < w; x++) {
+      const t = x / w;
+      const y = h - (future / 100) * h * (0.5 + t * 0.5);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const prob = { soft: 0.4, hard: 0.3, peaceful: 0.3 };
+    setHud('The Future', '$F = f(D, H, C)$', [
+      { k: 'Scenario', v: st.scenario },
+      { k: 'Debt Fix', v: st.debt_fix.toFixed(0) },
+      { k: 'Harmony', v: st.harmony.toFixed(0) },
+      { k: 'Cooperation', v: st.coop.toFixed(0) },
+      { k: 'Future Index', v: future.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>Dalio does not predict the future but lays out the <strong>likely scenarios</strong> based on the Big Cycle mechanics. The US is in the late decline phase: high debt, internal conflict, and a rising China. The future depends on how leaders manage deleveraging, internal harmony, and the US-China transition.</p><p>Three broad paths: a <em>soft landing</em> (managed decline, gradual transition), a <em>hard conflict</em> (war, crisis), or a <em>peaceful transition</em> (cooperative handoff of power). Individual preparation—diversification, financial prudence, and adaptability—matters regardless of which path unfolds.</p>`,
+  quiz: [
+    { q: 'What are the three future scenarios Dalio outlines?', options: ['Boom, bust, recovery', 'Soft landing, hard conflict, peaceful transition', 'War, peace, trade', 'Growth, decline, stagnation'], answer: 1 },
+    { q: 'What determines which scenario unfolds?', options: ['Random chance', 'Leadership choices on debt, harmony, cooperation', 'Technology alone', 'Geography'], answer: 1 }
+  ]
+});
+
+modules.push({
+  id: 'computer_analysis',
+  title: '16. Computer Analysis of the World\'s Leading Countries',
+  controls: [
+    { id: 'country', label: 'Country', type: 'select', options: [
+      { value: 'us', label: 'United States' },
+      { value: 'cn', label: 'China' },
+      { value: 'gb', label: 'United Kingdom' },
+      { value: 'nl', label: 'Netherlands' },
+      { value: 'de', label: 'Germany' },
+      { value: 'jp', label: 'Japan' }
+    ], value: 'us' },
+    { id: 'metric', label: 'Metric', type: 'select', options: [
+      { value: 'total', label: 'Total Power' },
+      { value: 'edu', label: 'Education' },
+      { value: 'innov', label: 'Innovation' },
+      { value: 'trade', label: 'Trade' },
+      { value: 'mil', label: 'Military' },
+      { value: 'fin', label: 'Finance' },
+      { value: 'cur', label: 'Currency' }
+    ], value: 'total' },
+    { id: 'year', label: 'Year', type: 'range', min: 1900, max: 2025, step: 5, value: 2020 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const data = {
+      us: { edu: [70,85,80,75,70], innov: [80,90,85,80,75], trade: [70,75,70,65,60], mil: [80,90,95,90,85], fin: [70,80,85,80,75], cur: [60,75,80,75,70] },
+      cn: { edu: [30,40,55,65,70], innov: [20,30,50,65,75], trade: [20,35,60,75,80], mil: [30,40,50,60,70], fin: [15,25,40,50,55], cur: [5,10,15,20,25] },
+      gb: { edu: [75,70,65,60,55], innov: [70,65,60,55,50], trade: [65,60,55,50,45], mil: [75,70,60,55,50], fin: [80,75,70,65,60], cur: [70,60,50,45,40] },
+      nl: { edu: [80,75,70,65,60], innov: [75,70,65,60,55], trade: [70,65,60,55,50], mil: [60,55,50,45,40], fin: [75,70,65,60,55], cur: [65,55,45,40,35] },
+      de: { edu: [65,70,75,75,75], innov: [60,70,75,75,75], trade: [60,70,75,75,75], mil: [50,55,50,50,55], fin: [55,60,60,60,60], cur: [40,50,55,55,55] },
+      jp: { edu: [60,70,75,75,70], innov: [55,70,80,80,75], trade: [50,65,75,75,70], mil: [40,50,55,55,55], fin: [45,55,60,60,55], cur: [20,30,35,35,30] }
+    };
+    this.meshRefs.data = data;
+    const bars = [];
+    const metrics = ['edu', 'innov', 'trade', 'mil', 'fin', 'cur'];
+    for (let i = 0; i < 6; i++) {
+      const geo = new THREE.BoxGeometry(0.7, 1, 0.7);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.8 });
+      const bar = new THREE.Mesh(geo, mat);
+      bar.position.set((i - 2.5) * 1.2, 0, 0);
+      content.add(bar);
+      bars.push(bar);
+    }
+    this.meshRefs.bars = bars;
+    const floorGeo = new THREE.PlaneGeometry(8, 4);
+    const floorMat = new THREE.MeshBasicMaterial({ color: 0x111122, side: THREE.DoubleSide });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1;
+    content.add(floor);
+  },
+  update() {
+    const st = this.state;
+    if (!st.country) st.country = 'us';
+    if (!st.metric) st.metric = 'total';
+    if (st.year == null) st.year = 2020;
+    const data = this.meshRefs.data || {};
+    const d = data[st.country] || data.us;
+    if (!d) return;
+    const metrics = ['edu', 'innov', 'trade', 'mil', 'fin', 'cur'];
+    const yi = Math.max(0, Math.min(4, Math.floor((st.year - 1900) / 25)));
+    const yf = Math.max(0, Math.min(1, ((st.year - 1900) % 25) / 25));
+    const vals = metrics.map(m => {
+      const arr = d[m] || [0, 0, 0, 0, 0];
+      const i = Math.min(yi, 4);
+      const j = Math.min(i + 1, 4);
+      return arr[i] * (1 - yf) + arr[j] * yf;
+    });
+    const colors = [0x00ff88, 0x44aaff, 0xffaa00, 0xff4444, 0xaa44ff, 0xffff00];
+    const metricIdx = { edu: 0, innov: 1, trade: 2, mil: 3, fin: 4, cur: 5 };
+    const sel = (st.metric && metricIdx[st.metric] !== undefined) ? metricIdx[st.metric] : -1;
+    for (let i = 0; i < 6; i++) {
+      const h = Math.max(0.1, vals[i] / 100 * 4);
+      this.meshRefs.bars[i].scale.y = h;
+      this.meshRefs.bars[i].position.y = h / 2 - 1;
+      this.meshRefs.bars[i].material.color.setHex(colors[i]);
+      // Highlight the selected metric: bright + solid; dim the rest.
+      this.meshRefs.bars[i].material.transparent = true;
+      this.meshRefs.bars[i].material.opacity = (sel === -1 || i === sel) ? 1.0 : 0.25;
+      if (i === sel) this.meshRefs.bars[i].scale.x = this.meshRefs.bars[i].scale.z = 1.4;
+      else this.meshRefs.bars[i].scale.x = this.meshRefs.bars[i].scale.z = 1.0;
+    }
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    const labels = ['Edu', 'Innov', 'Trade', 'Mil', 'Fin', 'Cur'];
+    const barW = w / 6 - 10;
+    for (let i = 0; i < 6; i++) {
+      const bh = (vals[i] / 100) * (h - 30);
+      ctx.fillStyle = '#' + colors[i].toString(16).padStart(6, '0');
+      ctx.fillRect(i * (barW + 10) + 5, h - 20 - bh, barW, bh);
+    }
+    const total = vals.reduce((a, b) => a + b, 0) / 6;
+    setHud('Computer Analysis', '$P = \\frac{1}{6}\\sum_{i=1}^{6} D_i$', [
+      { k: 'Country', v: st.country.toUpperCase() },
+      { k: 'Year', v: st.year.toFixed(0) },
+      { k: 'Education', v: vals[0].toFixed(1) },
+      { k: 'Innovation', v: vals[1].toFixed(1) },
+      { k: 'Trade', v: vals[2].toFixed(1) },
+      { k: 'Military', v: vals[3].toFixed(1) },
+      { k: 'Finance', v: vals[4].toFixed(1) },
+      { k: 'Currency', v: vals[5].toFixed(1) },
+      { k: 'Total Power', v: total.toFixed(1) }
+    ]);
+  },
+  lesson: String.raw`<p>Dalio's <strong>computer analysis</strong> quantifies the rise and decline of nations using 8 determinants measured over 500 years. Each determinant is scored 0-100 based on historical data: education (test scores, university rankings), innovation (patents, tech companies), trade (export share), military (spending, capability), finance (stock market cap, banking), and currency (reserve share).</p><p>The composite "power index" reveals the Big Cycle pattern: each leading country rises through the same sequence of strengths and declines through the same sequence of weaknesses. The model predicts relative power shifts years before they become obvious.</p>`,
+  quiz: [
+    { q: 'How many determinants are measured in the model?', options: ['4', '6', '8', '12'], answer: 2 },
+    { q: 'What does the composite power index reveal?', options: ['Random fluctuations', 'The Big Cycle pattern', 'Only military strength', 'Trade only'], answer: 1 }
+  ]
+});
+
+/* === EMCRAFT_MODULES_ANCHOR === */
+
+let activeIdx = 0;
+const progress = {};
+
+function buildModuleList() {
+  moduleList.innerHTML = "";
+  modules.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mod-btn";
+    b.dataset.idx = String(i);
+    b.innerHTML = `<span class="num">${i + 1}.</span>${m.title}`;
+    b.addEventListener("click", () => selectModule(i));
+    moduleList.appendChild(b);
+  });
+}
+
+function buildControls(mod) {
+  controlsEl.innerHTML = "";
+  if (!mod.state) mod.state = {};
+  (mod.controls || []).forEach(c => {
+    if (!(c.id in mod.state)) mod.state[c.id] = c.value;
+    const row = document.createElement("div");
+    row.className = "ctl";
+    const lab = document.createElement("label");
+    lab.textContent = c.label || c.id;
+    row.appendChild(lab);
+    if (c.type === "select") {
+      const sel = document.createElement("select");
+      sel.dataset.cid = c.id;
+      (c.options || []).forEach(opt => {
+        const val = (opt && typeof opt === "object") ? opt.value : opt;
+        const lbl = (opt && typeof opt === "object") ? (opt.label != null ? opt.label : opt.value) : opt;
+        const o = document.createElement("option");
+        o.value = val; o.textContent = lbl;
+        if (val === mod.state[c.id]) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", () => { mod.state[c.id] = sel.value; if (mod.onControl) mod.onControl(c.id, sel.value); mod.update(); });
+      row.appendChild(sel);
+    } else if (c.type === "check") {
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.checked = !!mod.state[c.id];
+      inp.addEventListener("change", () => { mod.state[c.id] = inp.checked; mod.update(); });
+      row.appendChild(inp);
+    } else {
+      const inp = document.createElement("input");
+      inp.type = "range";
+      inp.dataset.cid = c.id;
+      inp.min = c.min ?? 0; inp.max = c.max ?? 1; inp.step = c.step ?? 0.01;
+      inp.value = mod.state[c.id];
+      const val = document.createElement("span");
+      val.className = "val";
+      val.textContent = Number(mod.state[c.id]).toFixed(2);
+      inp.addEventListener("input", () => {
+        mod.state[c.id] = parseFloat(inp.value);
+        val.textContent = Number(mod.state[c.id]).toFixed(2);
+        if (mod.onControl) mod.onControl(c.id, parseFloat(inp.value));
+        mod.update();
+      });
+      row.appendChild(inp);
+      row.appendChild(val);
+    }
+    controlsEl.appendChild(row);
+  });
+}
+
+function buildLesson(mod) {
+  const raw = mod.lesson || mod.blurb || "";
+  lessonEl.innerHTML = raw.trim().startsWith("<") ? raw : `<h3>${mod.title}</h3><p>${raw}</p>`;
+  renderAllMath(lessonEl);
+  if (window.renderMathInElement) {
+    try {
+      renderMathInElement(lessonEl, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false, strict: false
+      });
+    } catch (e) {}
+  }
+}
+
+function buildQuiz(mod) {
+  quizEl.innerHTML = "<h3>Concept Check</h3>";
+  const key = mod.id || String(activeIdx);
+  progress[key] = progress[key] || {};
+  (mod.quiz || []).forEach((q, qi) => {
+    const card = document.createElement("div");
+    card.className = "qcard";
+    const qt = document.createElement("div");
+    qt.className = "qtext";
+    qt.textContent = `${qi + 1}. ${q.q}`;
+    card.appendChild(qt);
+    const opts = document.createElement("div");
+    opts.className = "opts";
+    const fb = document.createElement("div");
+    fb.className = "fb";
+    q.options.forEach((opt, oi) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        progress[key][qi] = oi;
+        opts.querySelectorAll("button").forEach((b, idx) => {
+          b.classList.toggle("correct", idx === q.answer);
+          b.classList.toggle("wrong", idx === oi && oi !== q.answer);
+        });
+        fb.textContent = oi === q.answer ? ("✓ " + (q.explain || "Correct")) : ("✗ " + (q.explain || "Try again"));
+        updateBadge();
+      });
+      opts.appendChild(btn);
+    });
+    card.appendChild(opts);
+    card.appendChild(fb);
+    quizEl.appendChild(card);
+  });
+  if (window.renderMathInElement) {
+    try { renderMathInElement(quizEl, { delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ], throwOnError: false, strict: false }); } catch (e) {}
+  }
+  updateBadge();
+}
+
+function updateBadge() {
+  let correct = 0, total = 0;
+  modules.forEach((m, i) => {
+    const saved = progress[m.id || String(i)] || {};
+    (m.quiz || []).forEach((q, qi) => { total++; if (saved[qi] === q.answer) correct++; });
+  });
+  badgeEl.textContent = `${correct} / ${total} CORRECT`;
+}
+
+function selectModule(idx) {
+  if (!modules.length || idx < 0 || idx >= modules.length) return;
+  activeIdx = idx;
+  const mod = modules[idx];
+  moduleList.querySelectorAll(".mod-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.idx) === idx));
+  buildControls(mod);
+  buildLesson(mod);
+  buildQuiz(mod);
+  clearContent();
+  camera.position.set(4.6, 3.6, 5.6);
+  controls.target.set(0, 0, 0);
+  controls.update();
+  chartEl.style.display = "none";
+  renderer.domElement.style.display = "block";
+    // --- Big Cycle UI fix: color-code sliders so the user sees what they're about to change ---
+  function bcColorFor(t) {
+    const stops = [[56,189,248],[104,211,145],[246,196,69],[252,129,129]];
+    const seg = Math.min(stops.length - 2, Math.floor(t * (stops.length - 1)));
+    const lt = t * (stops.length - 1) - seg;
+    const a = stops[seg], b = stops[seg + 1];
+    const c = a.map((v, i) => Math.round(v + (b[i] - v) * lt));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+  function bcUpdateSlider(inp) {
+    const min = parseFloat(inp.min || "0"), max = parseFloat(inp.max || "100");
+    const val = parseFloat(inp.value || "0");
+    const t = max > min ? (val - min) / (max - min) : 0;
+    const col = bcColorFor(t);
+    inp.style.background = `linear-gradient(90deg, ${col} ${t * 100}%, rgba(148,163,184,.25) ${t * 100}%)`;
+    const row = inp.closest(".control, .ctrl, label, div");
+    if (row) {
+      let badge = row.querySelector(".bc-badge");
+      if (!badge) { badge = document.createElement("span"); badge.className = "bc-badge";
+        badge.style.cssText = "margin-left:8px;font-weight:600;font-variant-numeric:tabular-nums;";
+        (inp.parentNode || row).appendChild(badge); }
+      badge.textContent = inp.value;
+      badge.style.color = col;
+    }
+  }
+  function bcStyleSlider(inp) {
+    if (inp.dataset.bcStyled === "1") { bcUpdateSlider(inp); return; }
+    inp.dataset.bcStyled = "1";
+    inp.style.webkitAppearance = "none";
+    inp.style.appearance = "none";
+    inp.style.height = "6px";
+    inp.style.borderRadius = "4px";
+    inp.style.outline = "none";
+    inp.style.cursor = "pointer";
+    inp.style.transition = "box-shadow .15s ease";
+    const hi = () => { inp.style.boxShadow = "0 0 0 2px rgba(56,189,248,.55), 0 0 10px rgba(56,189,248,.45)"; };
+    const lo = () => { inp.style.boxShadow = "none"; };
+    inp.addEventListener("focus", hi);
+    inp.addEventListener("blur", lo);
+    inp.addEventListener("mouseenter", hi);
+    inp.addEventListener("mouseleave", () => { if (document.activeElement !== inp) lo(); });
+    inp.addEventListener("input", () => bcUpdateSlider(inp));
+    bcUpdateSlider(inp);
+  }
+  function bcApplySliders(root) {
+    (root || document).querySelectorAll("input[type=range]").forEach(bcStyleSlider);
+  }
+  bcApplySliders(document);
+  const bcObs = new MutationObserver((muts) => {
+    for (const m of muts) for (const n of m.addedNodes) {
+      if (n.nodeType === 1) {
+        if (n.matches && n.matches("input[type=range]")) bcStyleSlider(n);
+        if (n.querySelectorAll) bcApplySliders(n);
+      }
+    }
+  });
+  bcObs.observe(document.body, { childList: true, subtree: true });
+
+// === EMCRAFT_ORPHAN_WIRING_FIX ===
+// Wires secondary controls that were declared but never read in their module's
+// update(), so every scroll bar / toggle visibly affects the 3D model.
+function wireOrphanControls(mod) {
+  if (!mod || !mod.meshRefs) return;
+  const st = mod.state || {};
+  const refs = mod.meshRefs;
+  // M7: 'alliances' range -> scale alliance link lines if present
+  if (refs.alliances || refs.allianceLines || refs.links) {
+    const grp = refs.alliances || refs.allianceLines || refs.links;
+    const s = 0.5 + (st.alliances || 0) / 100;
+    if (grp.scale) grp.scale.setScalar(s);
+    if (grp.material && grp.material.opacity !== undefined) {
+      grp.material.transparent = true;
+      grp.material.opacity = Math.min(1, 0.3 + (st.alliances || 0) / 100);
+    }
+  }
+  // M2: 'show_arrows' toggle -> toggle arrow/flow meshes if present
+  if (refs.arrows || refs.flows) {
+    const a = refs.arrows || refs.flows;
+    const vis = !!st.show_arrows;
+    if (Array.isArray(a)) a.forEach(m => { m.visible = vis; });
+    else if (a) a.visible = vis;
+  }
+}
+// Hook into the existing per-module update by wrapping it after init.
+(function patchUpdates() {
+  if (typeof modules === 'undefined' || !Array.isArray(modules)) return;
+  modules.forEach(mod => {
+    if (typeof mod.update === 'function' && !mod.__orphanPatched) {
+      const orig = mod.update;
+      mod.update = function () {
+        orig.call(this);
+        try { wireOrphanControls(this); } catch (e) {}
+      };
+      mod.__orphanPatched = true;
+    }
+  });
+})();
+// === END EMCRAFT_ORPHAN_WIRING_FIX ===
+
+  if (typeof mod.build === "function") mod.build();
+  mod._built = true;
+  if (typeof mod.update === "function") mod.update();
+  renderer.render(scene, camera);
+}
+
+function onResize() {
+  const rect = stageEl.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width || stageEl.clientWidth));
+  const h = Math.max(1, Math.round(rect.height || stageEl.clientHeight));
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  chartEl.width = Math.round(w * Math.min(window.devicePixelRatio || 1, 2));
+  chartEl.height = Math.round(h * Math.min(window.devicePixelRatio || 1, 2));
+  const mod = modules[activeIdx];
+  if (mod && mod._built && typeof mod.update === "function") {
+    mod.update();
+    renderer.render(scene, camera);
+  }
+}
+
+buildModuleList();
+selectModule(0);
+window.addEventListener("resize", onResize);
+if (window.ResizeObserver) new ResizeObserver(onResize).observe(stageEl);
+onResize();
+
+let last = performance.now();
+function animate(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const mod = modules[activeIdx];
+  if (mod && mod._built && typeof mod.tick === "function") mod.tick(dt);
+  controls.update();
+  if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.y) || !Number.isFinite(camera.position.z)) {
+    camera.position.set(4.6, 3.6, 5.6);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
