@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Value Entry Monitor — XOM · HD · VZ · MO · PFE</title>
+<link rel="icon" href="data:,">
 <style>
   :root{
     --green:#16a34a; --yellow:#eab308; --red:#dc2626; --over:#374151;
@@ -60,10 +61,16 @@
   <div class="status" id="status">Loading live prices…</div>
   <footer>
     Thresholds are my valuation anchors (forward P/E + dividend-yield bands), not investment advice.
-    Prices are fetched in-browser via a public CORS proxy. If they fail, type a price and press Set —
-    the color logic still works.
+    Prices come from a CORS-native API (Finnhub/Twelve Data) when a key is set, else public proxies.
+    If they fail, type a price and press Set — the color logic still works.
   </footer>
 <script>
+
+// ---- CONFIG: paste a free API key here for reliable CORS-native quotes ----
+// Finnhub free key: https://finnhub.io/register  (60 calls/min, CORS-enabled)
+const FINNHUB_KEY = "dc8accpr01qmf0ig5420dc8accpr01qmf0ig542g";
+// Twelve Data free key (alt): https://twelvedata.com/pricing
+const TWELVE_KEY  = "";
 
 const TICKERS = [
   // th: [bestEntry, betterEntry, buyNow]  (price <= best = green, etc.)
@@ -124,21 +131,41 @@ function applyPrice(t, price, src) {
     `${src} \u00b7 ${new Date().toLocaleTimeString()} \u00b7 bands: ${t.th[0]} / ${t.th[1]} / ${t.th[2]}`;
 }
 
-// ---- In-browser price fetch via public CORS proxies ----
+// ---- Fetch helpers ----
+async function fetchJSON(url) {
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(to);
+  }
+}
+
+// CORS-native sources (no proxy). Work directly from GitHub Pages.
+async function finnhub(sym) {
+  if (!FINNHUB_KEY) return null;
+  const j = await fetchJSON(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${FINNHUB_KEY}`);
+  const c = j && j.c;
+  return (c && isFinite(c)) ? c : null;
+}
+async function twelvedata(sym) {
+  if (!TWELVE_KEY) return null;
+  const j = await fetchJSON(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(sym)}&apikey=${TWELVE_KEY}`);
+  const c = j && j.close;
+  return (c != null && isFinite(parseFloat(c))) ? parseFloat(c) : null;
+}
+
+// Proxy fallbacks (less reliable on GitHub Pages).
 const PROXIES = [
-  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
   u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
 ];
-
-function yahooUrl(sym) {
-  return `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
-}
-function nasdaqUrl(sym) {
-  return `https://api.nasdaq.com/api/quote/${encodeURIComponent(sym)}/info?assetclass=stocks`;
-}
-
-async function tryFetch(url, parse) {
+async function viaProxy(url, parse) {
   for (const wrap of PROXIES) {
     try {
       const ctrl = new AbortController();
@@ -146,29 +173,25 @@ async function tryFetch(url, parse) {
       const r = await fetch(wrap(url), { signal: ctrl.signal });
       clearTimeout(to);
       if (!r.ok) continue;
-      const txt = await r.text();
-      const p = parse(txt);
+      const p = parse(await r.text());
       if (p != null && isFinite(p)) return p;
     } catch (e) { /* next proxy */ }
   }
   return null;
 }
-
-function parseYahoo(txt) {
-  const j = JSON.parse(txt);
-  return j?.chart?.result?.[0]?.meta?.regularMarketPrice ?? null;
+function yahooUrl(sym) {
+  return `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
 }
-function parseNasdaq(txt) {
-  const j = JSON.parse(txt);
-  const s = j?.data?.primaryData?.lastSalePrice;
-  return s ? parseFloat(String(s).replace(/[$,]/g, "")) : null;
+function parseYahoo(txt) {
+  try { const j = JSON.parse(txt); return j?.chart?.result?.[0]?.meta?.regularMarketPrice ?? null; }
+  catch (e) { return null; }
 }
 
 async function getPrice(sym) {
-  let p = await tryFetch(yahooUrl(sym), parseYahoo);
+  let p = await finnhub(sym);   if (p != null) return { price: p, src: "finnhub" };
+  p = await twelvedata(sym);    if (p != null) return { price: p, src: "twelvedata" };
+  p = await viaProxy(yahooUrl(sym), parseYahoo);
   if (p != null) return { price: p, src: "yahoo" };
-  p = await tryFetch(nasdaqUrl(sym), parseNasdaq);
-  if (p != null) return { price: p, src: "nasdaq" };
   return { price: null, src: "none" };
 }
 
