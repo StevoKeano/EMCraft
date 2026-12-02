@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Value Entry Monitor — XOM · HD · VZ · MO · PFE</title>
+<title>Value Entry Monitor — NVDA · XOM · HD · VZ · MO · PFE</title>
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -74,6 +74,7 @@ const TWELVE_KEY  = "";
 
 const TICKERS = [
   // th: [bestEntry, betterEntry, buyNow]  (price <= best = green, etc.)
+  { sym: "NVDA", co: "NVIDIA", th: [130, 165, 200] },
   { sym: "XOM", co: "Exxon Mobil", th: [95, 110, 125] },
   { sym: "HD",  co: "Home Depot",  th: [300, 340, 380] },
   { sym: "VZ",  co: "Verizon",     th: [38, 42, 46] },
