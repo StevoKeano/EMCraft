@@ -388,7 +388,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-    <meta name="app-version" content="2026.12.03.110457">
+    <meta name="app-version" content="2026.12.03.111525">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -5099,7 +5099,7 @@
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
+    const sel = document.querySelector('#module-list .mod-btn.active');
     const activeModBtn = document.querySelector('.mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel
