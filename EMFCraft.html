@@ -674,7 +674,7 @@
       defer
       src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
     ></script>
-    <meta name="app-version" content="2026.11.29.153945">
+    <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1963,6 +1963,8 @@ const _quat = new THREE.Quaternion();
 const _mat4 = new THREE.Matrix4();
 const _scale = new THREE.Vector3();
 const _color = new THREE.Color();
+const _dir = new THREE.Vector3();
+const _white = new THREE.Color(0xffffff);
 
 function updateFieldArrows() {
   arrowsGroup.visible = state.showArrows;
@@ -1999,14 +2001,14 @@ function updateFieldArrows() {
     const len = 0.18 + 0.58 * norm;
     const thick = 0.65 + 0.55 * norm;
 
-    const dir = f.clone().divideScalar(m);
-    _quat.setFromUnitVectors(_up, dir);
+    _dir.copy(f).divideScalar(m);
+    _quat.setFromUnitVectors(_up, _dir);
     _scale.set(thick, len, thick);
     _mat4.compose(p, _quat, _scale);
     arrowShaftMesh.setMatrixAt(i, _mat4);
     arrowHeadMesh.setMatrixAt(i, _mat4);
 
-    _color.copy(baseColor).lerp(new THREE.Color(0xffffff), norm * 0.35);
+    _color.copy(baseColor).lerp(_white, norm * 0.35);
     arrowShaftMesh.setColorAt(i, _color);
     arrowHeadMesh.setColorAt(i, _color);
   }
@@ -2210,11 +2212,14 @@ function getExtraAngleRad() {
   return deg(slider ? parseFloat(slider.value) : 60);
 }
 
+const _surfEuler = new THREE.Euler(0, 0, 0, "YXZ");
+const _surfQuat = new THREE.Quaternion();
+const _surfPos = new THREE.Vector3();
 function getSurfaceTransform() {
-  const euler = new THREE.Euler(deg(state.tilt), deg(state.spin), 0, "YXZ");
-  const quat = new THREE.Quaternion().setFromEuler(euler);
-  const pos = V(state.spos.x, state.spos.y, state.spos.z);
-  return { pos, quat };
+  _surfEuler.set(deg(state.tilt), deg(state.spin), 0, "YXZ");
+  _surfQuat.setFromEuler(_surfEuler);
+  _surfPos.set(state.spos.x, state.spos.y, state.spos.z);
+  return { pos: _surfPos, quat: _surfQuat };
 }
 
 function rebuildSurface() {
@@ -2315,7 +2320,7 @@ function rebuildSurface() {
       const L = R * 1.6;
       const segs = 28;
       const geo = new THREE.CylinderGeometry(R, R, L, segs, 1, true, 0, dPhi);
-      geo.rotateX(Math.PI / 2);
+      geo.rotateX(-Math.PI / 2);
       surfaceGroup.add(new THREE.Mesh(geo, surfMat));
       surfaceGroup.add(
         new THREE.LineSegments(new THREE.EdgesGeometry(geo), wireMat),
@@ -3408,21 +3413,21 @@ requestAnimationFrame(animate);
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
+    const sel = document.querySelector('#preset-select option:checked');
+    const activeModBtn = document.querySelector('#topbar .tab.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel
       ? sel.textContent.trim()
       : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
 
-    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
+    const kvRows = Array.from(document.querySelectorAll('#hud .hud-grid .k, #hud .hud-grid .v'));
     let hudRows = [];
     if (kvRows.length >= 2) {
       for (let i = 0; i + 1 < kvRows.length; i += 2) {
         hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
       }
     } else {
-      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+      hudRows = Array.from(document.querySelectorAll('#hud .hud-grid > div'))
         .map(el => el.textContent.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
     }
@@ -3499,9 +3504,7 @@ requestAnimationFrame(animate);
 
   pill.addEventListener('mousedown', (e) => e.preventDefault());
   pill.addEventListener('click', () => {
-    const wasHidden = isHidden;
-    isHidden = false;
-    if (unhideBtn) unhideBtn.style.display = 'none';
+    const wasHidden = box.style.display !== 'flex';
     pill.style.display = 'none';
     pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';

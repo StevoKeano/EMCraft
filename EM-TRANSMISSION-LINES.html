@@ -196,7 +196,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -349,6 +349,19 @@ function addGrid(group, size = 8, y = -2.2) {
   const g = new THREE.GridHelper(size, 16, 0x1e2a36, 0x1e2a36);
   g.position.y = y;
   group.add(g);
+}
+
+function setLinePoints(line, values) {
+  const pos = line.geometry.attributes.position;
+  if (pos && pos.itemSize === 3 && pos.count * 3 === values.length) {
+    pos.array.set(values);
+    pos.needsUpdate = true;
+  } else {
+    line.geometry.dispose();
+    line.geometry = new THREE.BufferGeometry();
+    line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(values, 3));
+  }
+  line.geometry.computeBoundingSphere();
 }
 
 function addArrowField(group, fn, opts = {}) {
@@ -922,12 +935,9 @@ modules.push({
       up.push(0, env, z);
       lp.push(0, -env, z);
     }
-    this._wave.geometry.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
-    this._envU.geometry.setAttribute('position', new THREE.Float32BufferAttribute(up, 3));
-    this._envL.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-    this._wave.geometry.computeBoundingSphere();
-    this._envU.geometry.computeBoundingSphere();
-    this._envL.geometry.computeBoundingSphere();
+    setLinePoints(this._wave, wp);
+    setLinePoints(this._envU, up);
+    setLinePoints(this._envL, lp);
     const zmax = ((-ang / 2) % Math.PI + Math.PI) % Math.PI;
     const zmin = (zmax + Math.PI / 2) % L;
     const show = mag > 0.001;
@@ -1028,14 +1038,15 @@ modules.push({
       ctx.fillText('y_L', yx + 10, yy - 8);
     }
 
+    const cx2 = (re, im) => re.toFixed(3) + (im >= 0 ? ' + j' : ' − j') + Math.abs(im).toFixed(3);
     setHud(
-      'Smith Chart: z_L = ' + rL.toFixed(2) + ' + j' + xL.toFixed(2) + ', d = ' + d.toFixed(2) + 'λ',
+      'Smith Chart: z_L = ' + rL.toFixed(2) + (xL >= 0 ? ' + j' : ' − j') + Math.abs(xL).toFixed(2) + ', d = ' + d.toFixed(2) + 'λ',
       '\\Gamma(d)=\\Gamma_L e^{-j4\\pi d/\\lambda}',
       [
         { k: '|Γ_L|', v: mag.toFixed(3) },
-        { k: 'z_in(d)', v: zin.r.toFixed(3) + ' + j' + zin.x.toFixed(3) },
-        { k: 'y_in(d)', v: yin.r.toFixed(3) + ' + j' + yin.x.toFixed(3) },
-        { k: 'VSWR', v: vswr.toFixed(3) }
+        { k: 'z_in(d)', v: cx2(zin.r, zin.x) },
+        { k: 'y_in(d)', v: cx2(yin.r, yin.x) },
+        { k: 'VSWR', v: isFinite(vswr) ? vswr.toFixed(3) : '∞' }
       ]
     );
   },
@@ -1249,23 +1260,21 @@ modules.push({
     const N = 96;
     if (sol.found) {
       const t0 = Math.atan2(0, sol.gx);
-      let t = t0;
       const target = sol.found.thetaTarget;
       // go clockwise by sol.found.arc
       for (let i = 0; i <= N; i++) {
         const a = t0 - (sol.found.arc * i) / N;
-        pts.push(new THREE.Vector3(Math.cos(a) * mag * 4.0, Math.sin(a) * mag * 4.0, 0.05));
+        pts.push(Math.cos(a) * mag * 4.0, Math.sin(a) * mag * 4.0, 0.05);
       }
       this._matchDot.position.set(Math.cos(target) * mag * 4.0, Math.sin(target) * mag * 4.0, 0.12);
       this._matchDot.visible = true;
     } else {
       // Already matched load? mag ~ 0
-      pts.push(new THREE.Vector3(sol.gx * 4.0, 0, 0.05));
+      pts.push(sol.gx * 4.0, 0, 0.05);
       this._matchDot.position.set(sol.gx * 4.0, 0, 0.12);
       this._matchDot.visible = true;
     }
-    this._gammaLine.geometry.dispose();
-    this._gammaLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    setLinePoints(this._gammaLine, pts);
 
     // Grid visibility
     for (const ln of this._gridLines) ln.visible = !!st.showGrid;
@@ -1847,17 +1856,15 @@ modules.push({
     const v = Math.max(1e-9, st.vf) * c;
     const tau = (2 * st.length) / v; // round-trip time in seconds
 
-    // Voltage at the load: sum of incident + successively reflected waves.
-    const samples = [];
-    const N = 40;
-    let vl = 0;
-    for (let k = 0; k < N; k++) {
-      // each arriving wave amplitude: vs * gamma^k (k = 0 incident, etc.)
-      if (k > 0) vl += vs * Math.pow(gamma, k);
-      const amp = k === 0 ? vs : vs * Math.pow(gamma, k);
-      samples.push({ t: k * tau, v: vl, amp, k });
-    }
+    // Source matched to Z0 (Gamma_S = 0, per lesson): launched wave is vs/2 and there
+    // is no re-reflection at the source, so V_L steps once at the one-way transit
+    // time t = l/v = tau/2 directly to the DC value V_L = V_s Z_L/(Z0+Z_L).
     const vdc = vs * zL / (z0 + zL);
+    const samples = [{ t: 0, v: 0, amp: vs / 2, k: 0 }];
+    const N = 16;
+    for (let k = 1; k <= N; k++) {
+      samples.push({ t: tau / 2 + (k - 1) * tau, v: vdc, amp: k === 1 ? vdc : 0, k });
+    }
     const vswr = gamma >= 0 ? (1 + gamma) / Math.max(1e-6, 1 - gamma) : (1 - gamma) / (1 + gamma);
 
     return { z0, zL, gamma, vs, v, tau, samples, vdc, vswr };
@@ -2511,6 +2518,7 @@ requestAnimationFrame(animate);
   const hintEl = document.getElementById('agHint');
   if (!pill || !box) return;
 
+  let isHidden = true;
   let selectedText = '';
   let lastRect = null;
   const chatHistory = [];
@@ -2609,7 +2617,6 @@ requestAnimationFrame(animate);
   pill.addEventListener('click', () => {
     const wasHidden = isHidden;
     isHidden = false;
-    if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
     pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';
@@ -2624,6 +2631,7 @@ requestAnimationFrame(animate);
   function closeBox() {
     box.style.display = 'none';
     pill.style.display = 'none';
+    isHidden = true;
   }
   closeBtn.addEventListener('click', closeBox);
   clearBtn.addEventListener('click', () => {

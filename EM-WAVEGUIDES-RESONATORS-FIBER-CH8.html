@@ -173,7 +173,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3331,8 +3331,10 @@ modules.push({
       activeMod = mod; const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id));
       disposeNode(content);
       renderer.renderLists.dispose();
-      mod.state = {};
-      (mod.controls || []).forEach((c) => { mod.state[c.id] = c.value; });
+      mod.state = mod.state || {};
+      (mod.controls || []).forEach((c) => {
+        if (!(c.id in mod.state)) mod.state[c.id] = c.type === 'range' ? Number(c.value) : (c.type === 'check' ? Boolean(c.value) : c.value);
+      });
 
       controlsHost.innerHTML = '';
       (mod.controls || []).forEach((c) => {

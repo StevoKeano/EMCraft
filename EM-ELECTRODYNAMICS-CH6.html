@@ -392,7 +392,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-    <meta name="app-version" content="2026.11.29.153945">
+    <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -516,15 +516,10 @@
 
       const content = new THREE.Group();
       scene.add(content);
-      const sharedArrowGeoms = new Set();
 
       function disposeObj(o) {
         o.traverse((n) => {
-          const isShared =
-            sharedArrowGeoms.has(n.geometry) ||
-            n.isArrowHelper ||
-            (n.parent && n.parent.isArrowHelper);
-          if (!isShared && n.geometry) n.geometry.dispose();
+          if (n.geometry) n.geometry.dispose();
           if (n.material) {
             if (Array.isArray(n.material))
               n.material.forEach((m) => m.dispose());
@@ -535,7 +530,19 @@
 
       function clearContent() {
         while (content.children.length) disposeObj(content.children.pop());
-        sharedArrowGeoms.clear();
+      }
+
+      function setPointGeometry(geo, pts) {
+        const pos = geo && geo.getAttribute('position');
+        if (pos && pos.count === pts.length && pos.isBufferAttribute && pos.itemSize === 3) {
+          for (let i = 0; i < pts.length; i++) {
+            pos.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+          }
+          pos.needsUpdate = true;
+          if (geo.boundingSphere) geo.boundingSphere = null;
+        } else {
+          geo.setFromPoints(pts);
+        }
       }
 
       function addAxes(group, len = 3.2) {
@@ -617,10 +624,6 @@
                 0.12,
                 0.07,
               );
-              if (arrow.line && arrow.line.geometry)
-                sharedArrowGeoms.add(arrow.line.geometry);
-              if (arrow.cone && arrow.cone.geometry)
-                sharedArrowGeoms.add(arrow.cone.geometry);
               pool.push(arrow);
               g.add(arrow);
             }
@@ -1386,7 +1389,7 @@ modules.push({
 
     // Dashed line from plate center to screen spot
     const dashPts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(3.1, yScreen, 0)];
-    refs.dashGeo.setFromPoints(dashPts);
+    setPointGeometry(refs.dashGeo, dashPts);
     refs.dash.computeLineDistances();
 
     // Chart
@@ -1880,7 +1883,7 @@ modules.push({
     const zScreen = exitZ + (xScreen - exitX) * Math.tan(alpha) * sgn;
     pts.push(new THREE.Vector3(xScreen, 0, zScreen));
 
-    this.trajGeo.setFromPoints(pts);
+    setPointGeometry(this.trajGeo, pts);
     this.trajGeo.attributes.position.needsUpdate = true;
 
     // spot on screen
@@ -1891,7 +1894,7 @@ modules.push({
     const mx = xIn + Rw * Math.sin(alpha * midT);
     const mz = sgn * Rw * (1 - Math.cos(alpha * midT));
     const center = new THREE.Vector3(xIn, 0, cz);
-    this.radGeo.setFromPoints([center, new THREE.Vector3(mx, 0, mz)]);
+    setPointGeometry(this.radGeo, [center, new THREE.Vector3(mx, 0, mz)]);
     this.radLine.computeLineDistances();
     this.radGeo.attributes.position.needsUpdate = true;
 

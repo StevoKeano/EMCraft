@@ -392,7 +392,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-    <meta name="app-version" content="2026.11.29.153945">
+    <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -516,15 +516,10 @@
 
       const content = new THREE.Group();
       scene.add(content);
-      const sharedArrowGeoms = new Set();
 
       function disposeObj(o) {
         o.traverse((n) => {
-          const isShared =
-            sharedArrowGeoms.has(n.geometry) ||
-            n.isArrowHelper ||
-            (n.parent && n.parent.isArrowHelper);
-          if (!isShared && n.geometry) n.geometry.dispose();
+          if (n.geometry) n.geometry.dispose();
           if (n.material) {
             if (Array.isArray(n.material))
               n.material.forEach((m) => m.dispose());
@@ -535,7 +530,13 @@
 
       function clearContent() {
         while (content.children.length) disposeObj(content.children.pop());
-        sharedArrowGeoms.clear();
+      }
+
+      function clearGroupGeometries(group) {
+        group.traverse((n) => {
+          if (n.geometry) n.geometry.dispose();
+        });
+        group.clear();
       }
 
       function addAxes(group, len = 3.2) {
@@ -617,10 +618,6 @@
                 0.12,
                 0.07,
               );
-              if (arrow.line && arrow.line.geometry)
-                sharedArrowGeoms.add(arrow.line.geometry);
-              if (arrow.cone && arrow.cone.geometry)
-                sharedArrowGeoms.add(arrow.cone.geometry);
               pool.push(arrow);
               g.add(arrow);
             }
@@ -1784,7 +1781,7 @@
           this.totVals = [];
           for (let i = 0; i <= 360; i++) this.thetaDeg.push(i * 0.5);
 
-          this.state = {
+          this.state = this.state || {
             array_type: "Uniform Linear Array (ULA)",
             n_elem: 5,
             d_lambda: 0.5,
@@ -2774,6 +2771,7 @@
           // ---------- field vector arrows (E_theta, H_phi) ----------
           this.arrowGroup = new THREE.Group();
           content.add(this.arrowGroup);
+          this.eField = addArrowField([], 0x7fd1ff);
 
           // ---------- ground plane / reference grid ----------
           const grid = new THREE.GridHelper(8, 16, 0x2a4a6a, 0x1a2a3a);
@@ -2784,7 +2782,7 @@
           this.chartCtx = chartEl.getContext("2d");
 
           // ---------- state ----------
-          this.state = {
+          this.state = this.state || {
             l_lambda: 0.05,
             I0: 2.0,
             current_dist: "Triangular (Center-Fed Short)",
@@ -2920,7 +2918,8 @@
           // use addArrowField for E arrows only (blue), then add H arrows manually
           const eVecs = vecs.filter((v) => v.color === 0x7fd1ff);
           const hVecs = vecs.filter((v) => v.color === 0xffb347);
-          addArrowField(eVecs, 0x7fd1ff);
+          if (!this.eField) this.eField = addArrowField([], 0x7fd1ff);
+          this.eField.setVectors(eVecs);
 
           // H arrows: build simple cylinders/cones
           for (const v of hVecs) {
@@ -3263,6 +3262,7 @@
           });
           this.curGroup = new THREE.Group();
           content.add(this.curGroup);
+          this.markerMat = new THREE.MeshBasicMaterial({ color: 0xbfe9ff });
 
           // ---------- radiation pattern surface (revolved |F|^2) ----------
           this.patMat = new THREE.MeshStandardMaterial({
@@ -3445,7 +3445,7 @@
           this.feed.position.set(0, 0, 0);
 
           // ---------- current envelope ----------
-          this.curGroup.clear();
+          clearGroupGeometries(this.curGroup);
           if (st.show_current) {
             const pts = [];
             const N = 120;
@@ -3471,7 +3471,7 @@
             this.curGroup.add(tube2);
 
             // small markers at the current maxima
-            const markerMat = new THREE.MeshBasicMaterial({ color: 0xbfe9ff });
+            const markerMat = this.markerMat;
             for (let i = 0; i <= N; i++) {
               const z = -half + (2 * half * i) / N;
               const I = Math.sin(this.k * (half - Math.abs(z)));
@@ -3909,8 +3909,10 @@
 
           const af = (theta) => {
             const u = betaD * Math.cos(theta) + psi0;
+            const denom = Math.sin(u / 2);
+            if (Math.abs(denom) < 1e-9) return 1;
             // sum of geometric series
-            const s = Math.sin((N * u) / 2) / Math.sin(u / 2);
+            const s = Math.sin((N * u) / 2) / denom;
             return Math.abs(s / N);
           };
 
@@ -5036,7 +5038,7 @@
           const D = L;
           if (type === "Loop & Babinet Slot") {
             const A = Math.PI * Math.pow(0.55 * L, 2);
-            const Rr = 31171 * Math.pow(A / (L * L), 2);
+            const Rr = 31171 * A * A;
             G = 10 * Math.log10(Math.max(1.5, 1.8 * Math.pow(L, 2)));
             hpbw = 70 / Math.max(0.5, L);
             pol = "Linear (loop) / orthogonal slot";
@@ -5199,7 +5201,7 @@
             for (let i = 0; i <= 100; i++) {
               const f = i / 100;
               const s21 = type.includes("FSS")
-                ? 0.15 + 0.85 * Math.exp(-Math.pow((f - 0.5) / 0.12, 2))
+                ? 0.9 - 0.8 * Math.exp(-Math.pow((f - 0.5) / 0.12, 2))
                 : 0.55 + 0.35 * Math.sin(f * Math.PI * 2);
               const x = 20 + f * (W - 40),
                 y = H - 22 - s21 * (H * 0.28);
@@ -7272,6 +7274,19 @@
           this._init = true;
         },
 
+        _apField(taper, a) {
+          if (taper === "Uniform (sinc pattern)") {
+            return Math.abs(a) < 1e-6 ? 1 : Math.abs(Math.sin(a) / a);
+          }
+          if (taper === "Cosine Taper (low sidelobes)") {
+            const denom = 1 - Math.pow(a / Math.PI, 2);
+            if (Math.abs(denom) < 1e-5) return Math.PI / 4;
+            return Math.abs(Math.cos(a / 2) / denom);
+          }
+          const h = a / 2;
+          return Math.abs(h) < 1e-6 ? 1 : Math.abs(Math.sin(h) / h) ** 2;
+        },
+
         update() {
           const st = this.state;
           const Dl = st.D_lambda;
@@ -7303,18 +7318,7 @@
           for (let i = 0; i < N; i++) {
             const theta = (i - (N - 1) / 2) * (Math.PI / 18); // -40..40 deg
             const u = Math.sin(theta);
-            let F;
-            if (taper === "Uniform (sinc pattern)") {
-              F = Math.abs(
-                Math.sin(Math.PI * D * u) / (Math.PI * D * u + 1e-12),
-              );
-            } else if (taper === "Cosine Taper (low sidelobes)") {
-              const a = Math.PI * D * u;
-              F = Math.abs(Math.cos(a / 2) / (1 - (a / Math.PI) ** 2 + 1e-12));
-            } else {
-              const a = Math.PI * D * u;
-              F = Math.abs((Math.sin(a / 2) / (a / 2 + 1e-12)) ** 2);
-            }
+            F = this._apField(taper, Math.PI * D * u);
             lobeData.push({ theta, F });
           }
 
@@ -7427,17 +7431,7 @@
           ctx.beginPath();
           for (let i = 0; i <= 300; i++) {
             const u = uMin + ((uMax - uMin) * i) / 300;
-            let F;
-            if (taper === "Uniform (sinc pattern)") {
-              const a = Math.PI * Dl * u;
-              F = Math.abs(Math.sin(a) / (a + 1e-12));
-            } else if (taper === "Cosine Taper (low sidelobes)") {
-              const a = Math.PI * Dl * u;
-              F = Math.abs(Math.cos(a / 2) / (1 - (a / Math.PI) ** 2 + 1e-12));
-            } else {
-              const a = Math.PI * Dl * u;
-              F = Math.abs((Math.sin(a / 2) / (a / 2 + 1e-12)) ** 2);
-            }
+            const F = this._apField(taper, Math.PI * Dl * u);
             const db = 20 * Math.log10(Math.max(F, 1e-6));
             const y = mapDb(Math.max(db, dbMin));
             if (i === 0) ctx.moveTo(mapU(u), y);
@@ -7669,6 +7663,17 @@
               : 0.05;
 
           const N = parseInt(st.cluster_N.match(/N = (\d+)/)[1]);
+          const ij = st.cluster_N.match(/i=(\d+),\s*j=(\d+)/);
+          const reuseI = ij ? parseInt(ij[1]) : 2;
+          const reuseJ = ij ? parseInt(ij[2]) : 1;
+          const mod = (x, m) => ((x % m) + m) % m;
+          const reuseChannel = (q, r, i, j, n) => {
+            if (i === 1 && j === 1) return mod(q - r, 3);
+            if (i === 2 && j === 0) return mod(q, 2) + 2 * mod(r, 2);
+            if (i === 2 && j === 1) return mod(q - 2 * r, 7);
+            if (i === 2 && j === 2) return mod(q, 2) + 2 * mod(q - r, 6);
+            return mod(q - r, n);
+          };
           const R = st.cell_R_km;
 
           const Q = Math.sqrt(3 * N);
@@ -7701,8 +7706,7 @@
             for (let r = -maxRing; r <= maxRing; r++) {
               if (Math.abs(q + r) <= maxRing) {
                 const p = hexPos(q, r);
-                // channel assignment: (q - r) mod N
-                const ch = (((q - r) % N) + N) % N;
+                const ch = reuseChannel(q, r, reuseI, reuseJ, N);
                 cellsData.push({ q, r, p, ch });
               }
             }
@@ -8675,8 +8679,8 @@
             Pr =
               (Pt * G * G * lam * lam * sigma) /
               (Math.pow(4 * Math.PI, 3) * Math.pow(R, 4));
-            Latm = 0.004 * st.R_km; // dB, mild weather attenuation
-            SNRdB = 10 * Math.log10(Pr / N);
+            Latm = 0.008 * st.R_km; // dB, two-way mild weather attenuation
+            SNRdB = 10 * Math.log10(Pr / N) - Latm;
             margin = SNRdB - 10;
             fspl = fsplR;
             modeLabel = "Radar";
@@ -8781,7 +8785,7 @@
               const pr =
                 (Pt * G * G * lam * lam * sigma) /
                 (Math.pow(4 * Math.PI, 3) * Math.pow(r, 4));
-              const latm = 0.004 * rk;
+              const latm = 0.008 * rk;
               snr = 10 * Math.log10(pr / N) - latm;
             } else {
               const latm =
@@ -8939,6 +8943,7 @@
               { k: "Antenna Gain G", v: GdB.toFixed(1) + " dBi" },
               { k: "HPBW", v: hpbw.toFixed(2) + "°" },
               { k: "FSPL", v: fspl.toFixed(1) + " dB" },
+              { k: "Atmospheric loss", v: Latm.toFixed(2) + " dB" },
               { k: "Received P_r", v: PrdBm.toFixed(1) + " dBm" },
               { k: "System SNR", v: SNRdB.toFixed(1) + " dB" },
               { k: "Link Margin", v: margin.toFixed(1) + " dB" },
@@ -9479,7 +9484,6 @@
   pill.addEventListener('click', () => {
     const wasHidden = isHidden;
     isHidden = false;
-    if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
     pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';

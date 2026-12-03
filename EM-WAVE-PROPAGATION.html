@@ -388,7 +388,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-    <meta name="app-version" content="2026.11.29.153945">
+    <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -505,15 +505,10 @@
 
       const content = new THREE.Group();
       scene.add(content);
-      const sharedArrowGeoms = new Set();
 
       function disposeObj(o) {
         o.traverse((n) => {
-          const isShared =
-            sharedArrowGeoms.has(n.geometry) ||
-            n.isArrowHelper ||
-            (n.parent && n.parent.isArrowHelper);
-          if (!isShared && n.geometry) n.geometry.dispose();
+          if (n.geometry) n.geometry.dispose();
           if (n.material) {
             if (Array.isArray(n.material))
               n.material.forEach((m) => m.dispose());
@@ -524,7 +519,31 @@
 
       function clearContent() {
         while (content.children.length) disposeObj(content.children.pop());
-        sharedArrowGeoms.clear();
+      }
+
+      function setPointGeometry(geo, pts) {
+        const pos = geo && geo.getAttribute('position');
+        if (pos && pos.count === pts.length && pos.isBufferAttribute && pos.itemSize === 3) {
+          for (let i = 0; i < pts.length; i++) {
+            pos.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+          }
+          pos.needsUpdate = true;
+          if (geo.boundingSphere) geo.boundingSphere = null;
+        } else {
+          geo.setFromPoints(pts);
+        }
+      }
+
+      function setLinePositions(line, values) {
+        const geo = line.geometry;
+        const pos = geo.getAttribute("position");
+        if (pos && pos.itemSize === 3 && pos.array && pos.array.length === values.length) {
+          pos.array.set(values);
+          pos.needsUpdate = true;
+        } else {
+          geo.setAttribute("position", new THREE.Float32BufferAttribute(values, 3));
+        }
+        if (geo.boundingSphere) geo.boundingSphere = null;
       }
 
       function addAxes(group, len = 3.2) {
@@ -606,10 +625,6 @@
                 0.12,
                 0.07,
               );
-              if (arrow.line && arrow.line.geometry)
-                sharedArrowGeoms.add(arrow.line.geometry);
-              if (arrow.cone && arrow.cone.geometry)
-                sharedArrowGeoms.add(arrow.cone.geometry);
               pool.push(arrow);
               g.add(arrow);
             }
@@ -1045,9 +1060,9 @@
           this.arrowsH.setVectors(Hvecs);
 
           this.envE1.geometry.dispose();
-          this.envE1.geometry = new THREE.BufferGeometry().setFromPoints(ePts1);
+          setPointGeometry(this.envE1.geometry, ePts1);
           this.envH1.geometry.dispose();
-          this.envH1.geometry = new THREE.BufferGeometry().setFromPoints(hPts1);
+          setPointGeometry(this.envH1.geometry, hPts1);
 
           this._setSpriteText(
             this.lblObj1,
@@ -1214,19 +1229,19 @@
             this.trnH2.setVectors(trnHArr);
 
             this.incEnvE.geometry.dispose();
-            this.incEnvE.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.incEnvE.geometry, 
               incEPts,
             );
             this.incEnvH.geometry.dispose();
-            this.incEnvH.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.incEnvH.geometry, 
               incHPts,
             );
             this.refEnvE.geometry.dispose();
-            this.refEnvE.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.refEnvE.geometry, 
               refEPts,
             );
             this.refEnvH.geometry.dispose();
-            this.refEnvH.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.refEnvH.geometry, 
               refHPts,
             );
 
@@ -1234,11 +1249,11 @@
             this.trnEnvH.visible = !tir;
             if (!tir) {
               this.trnEnvE.geometry.dispose();
-              this.trnEnvE.geometry = new THREE.BufferGeometry().setFromPoints(
+              setPointGeometry(this.trnEnvE.geometry, 
                 trnEPts,
               );
               this.trnEnvH.geometry.dispose();
-              this.trnEnvH.geometry = new THREE.BufferGeometry().setFromPoints(
+              setPointGeometry(this.trnEnvH.geometry, 
                 trnHPts,
               );
             }
@@ -1253,17 +1268,17 @@
               return pts;
             };
             this.arcInc2.geometry.dispose();
-            this.arcInc2.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.arcInc2.geometry, 
               buildArc(0, -ti, 0.95),
             );
             this.arcRef2.geometry.dispose();
-            this.arcRef2.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.arcRef2.geometry, 
               buildArc(0, ti, 1.1),
             );
             this.arcTrn2.visible = !tir;
             if (!tir) {
               this.arcTrn2.geometry.dispose();
-              this.arcTrn2.geometry = new THREE.BufferGeometry().setFromPoints(
+              setPointGeometry(this.arcTrn2.geometry, 
                 buildArc(Math.PI, Math.PI - tt, 0.95),
               );
             }
@@ -1489,26 +1504,11 @@
             posEB.push(x, -(1 + rho), 0);
           }
 
-          this.forward.geometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(posF, 3),
-          );
-          this.reflected.geometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(posR, 3),
-          );
-          this.total.geometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(posT, 3),
-          );
-          this.envTop.geometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(posET, 3),
-          );
-          this.envBot.geometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(posEB, 3),
-          );
+          setLinePositions(this.forward, posF);
+          setLinePositions(this.reflected, posR);
+          setLinePositions(this.total, posT);
+          setLinePositions(this.envTop, posET);
+          setLinePositions(this.envBot, posEB);
 
           const phase = phi / 2;
           const xMax = -phase / k;
@@ -2037,17 +2037,17 @@
           this.trnH.setVectors(trnHArr);
 
           this.incHelix.geometry.dispose();
-          this.incHelix.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.incHelix.geometry, 
             incPts,
           );
           this.refHelix.geometry.dispose();
-          this.refHelix.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.refHelix.geometry, 
             refPts,
           );
           this.trnHelix.visible = !isPEC;
           if (!isPEC) {
             this.trnHelix.geometry.dispose();
-            this.trnHelix.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.trnHelix.geometry, 
               trnPts,
             );
           }
@@ -2074,11 +2074,11 @@
             );
           }
           this.incRing.geometry.dispose();
-          this.incRing.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.incRing.geometry, 
             incRingPts,
           );
           this.refRing.geometry.dispose();
-          this.refRing.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.refRing.geometry, 
             refRingPts,
           );
 
@@ -2098,17 +2098,17 @@
             return pts;
           };
           this.arcInc.geometry.dispose();
-          this.arcInc.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.arcInc.geometry, 
             buildArc(0, -ti, 1.15),
           );
           this.arcRef.geometry.dispose();
-          this.arcRef.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.arcRef.geometry, 
             buildArc(0, ti, 1.3),
           );
           this.arcTrn.visible = !isPEC;
           if (!isPEC) {
             this.arcTrn.geometry.dispose();
-            this.arcTrn.geometry = new THREE.BufferGeometry().setFromPoints(
+            setPointGeometry(this.arcTrn.geometry, 
               buildArc(Math.PI, Math.PI - tt, 1.15),
             );
           }
@@ -2719,11 +2719,11 @@
             pts.push(new THREE.Vector3(E * 1.25, D * 1.25, 0));
           }
           this.loopLine.geometry.dispose();
-          this.loopLine.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.loopLine.geometry, 
             pts,
           );
           this.axis.geometry.dispose();
-          this.axis.geometry = new THREE.BufferGeometry().setFromPoints([
+          setPointGeometry(this.axis.geometry, [
             new THREE.Vector3(-1.35, 0, 0),
             new THREE.Vector3(1.35, 0, 0),
             new THREE.Vector3(0, -1.35, 0),
@@ -3062,11 +3062,11 @@
             );
           }
           this.freeLine.geometry.dispose();
-          this.freeLine.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.freeLine.geometry, 
             freePts,
           );
           this.mediumLine.geometry.dispose();
-          this.mediumLine.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.mediumLine.geometry, 
             medPts,
           );
 
@@ -3115,11 +3115,11 @@
             );
           }
           this.freeLine.geometry.dispose();
-          this.freeLine.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.freeLine.geometry, 
             freePts,
           );
           this.mediumLine.geometry.dispose();
-          this.mediumLine.geometry = new THREE.BufferGeometry().setFromPoints(
+          setPointGeometry(this.mediumLine.geometry, 
             medPts,
           );
         },
@@ -3564,9 +3564,9 @@
             hp.push(new THREE.Vector3(x, y, z));
           }
           this.helix.geometry.dispose();
-          this.helix.geometry = new THREE.BufferGeometry().setFromPoints(hp);
+          setPointGeometry(this.helix.geometry, hp);
           this.trace.geometry.dispose();
-          this.trace.geometry = new THREE.BufferGeometry().setFromPoints(hp);
+          setPointGeometry(this.trace.geometry, hp);
 
           const ph0 = this.t;
           const x0 = E1 * Math.cos(ph0);
@@ -3773,7 +3773,7 @@
             );
           }
           this.ellipse.geometry.dispose();
-          this.ellipse.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+          setPointGeometry(this.ellipse.geometry, pts);
 
           const eq =
             "S(t)=\\frac{E_1^2\\cos^2(\\omega t)+E_2^2\\cos^2(\\omega t+\\delta)}{Z}";
@@ -4660,7 +4660,7 @@
             pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0.55));
           }
           this.arcLine.geometry.dispose();
-          this.arcLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+          setPointGeometry(this.arcLine.geometry, pts);
           this.arcDot.position.set(r * Math.cos(a1), r * Math.sin(a1), 0.55);
 
           setHud(
@@ -5091,6 +5091,9 @@
   const hintEl = document.getElementById('agHint');
   if (!pill || !box) return;
 
+  let isHidden = true;
+  const unhideBtn = document.getElementById('askGeminiUnhide');
+
   let selectedText = '';
   let lastRect = null;
   const chatHistory = [];
@@ -5204,6 +5207,7 @@
   function closeBox() {
     box.style.display = 'none';
     pill.style.display = 'none';
+    isHidden = true;
   }
   closeBtn.addEventListener('click', closeBox);
   clearBtn.addEventListener('click', () => {

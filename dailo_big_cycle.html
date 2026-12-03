@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -541,7 +541,7 @@ modules.push({
   update() {
     const series = this.simulate();
     const y0 = series[0], y10 = series[10], y20 = series[20];
-    const spread = y0.rPct - this.state.gNom;
+    const spread = this.state.rBase - this.state.gNom;
 
     series.forEach((pt, idx) => {
       const mesh = this.bars[idx];
@@ -1006,12 +1006,34 @@ if (helpAllBtn) {
   });
 }
 
+function disposeMaterial(material) {
+  if (!material) return;
+  const maps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap'];
+  for (const key of maps) {
+    if (material[key] && typeof material[key].dispose === 'function') material[key].dispose();
+  }
+  material.dispose();
+}
+
+function disposeContentObject(object) {
+  object.traverse(child => {
+    if (child.geometry && typeof child.geometry.dispose === 'function') child.geometry.dispose();
+    if (Array.isArray(child.material)) child.material.forEach(disposeMaterial);
+    else disposeMaterial(child.material);
+  });
+}
+
+function clearContent() {
+  for (const child of content.children) disposeContentObject(child);
+  content.clear();
+}
+
 function loadModule(mod) {
   active = mod;
   renderHelp();
   controls.target.set(0, 0, 0);
   if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
-  content.clear();
+  clearContent();
   mod.state = mod.state || {};
   for (const c of mod.controls) {
     if (!(c.id in mod.state)) {
@@ -1241,16 +1263,21 @@ requestAnimationFrame(animate);
       ? sel.textContent.trim()
       : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
 
-    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
-    let hudRows = [];
-    if (kvRows.length >= 2) {
-      for (let i = 0; i + 1 < kvRows.length; i += 2) {
-        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
+    const hudRows = [];
+    const hudRowsEl = document.querySelector('#hudRows');
+    if (hudRowsEl) {
+      const cells = Array.from(hudRowsEl.children);
+      for (let i = 0; i + 1 < cells.length; i += 2) {
+        hudRows.push(`${cells[i].textContent.trim()}: ${cells[i + 1].textContent.trim()}`);
       }
-    } else {
-      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+    }
+    if (!hudRows.length) {
+      const cells = Array.from(document.querySelectorAll('#hudRows > div'))
         .map(el => el.textContent.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
+      for (let i = 0; i + 1 < cells.length; i += 2) {
+        hudRows.push(`${cells[i]}: ${cells[i + 1]}`);
+      }
     }
     return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
   }

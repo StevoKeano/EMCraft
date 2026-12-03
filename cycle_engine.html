@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
+<title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+--bg: #f6f7f9;
+--card: #ffffff;
+--text: #161a22;
+--muted: #5a6475;
+--border: #dfe4ec;
+--accent: #1d4ed8;
+--pos: #15803d;
+--neg: #b91c1c;
+--warn: #b45309;
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+background: var(--bg);
+color: var(--text);
+line-height: 1.45;
+}
+header {
+background: var(--card);
+border-bottom: 1px solid var(--border);
+padding: 16px 24px;
+display: flex;
+flex-wrap: wrap;
+gap: 16px;
+align-items: center;
+justify-content: space-between;
+}
+.title-row {
+display: flex;
+align-items: center;
+gap: 8px;
+flex-wrap: wrap;
+}
+h1 { margin: 0; font-size: 1.2rem; }
+.info-circle-link {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 18px;
+height: 18px;
+border-radius: 50%;
+border: 1px solid var(--accent);
+color: var(--accent);
+font-size: 11px;
+font-weight: 700;
+font-style: italic;
+font-family: Georgia, serif;
+text-decoration: none;
+line-height: 1;
+flex-shrink: 0;
+transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.info-circle-link:hover {
+background: var(--accent);
+color: #ffffff;
+transform: scale(1.08);
+}
+.home-icon-link {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+width: 30px;
+height: 30px;
+border-radius: 6px;
+border: 1px solid var(--border);
+background: var(--card);
+color: var(--text);
+text-decoration: none;
+flex-shrink: 0;
+transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.home-icon-link:hover {
+border-color: var(--accent);
+color: var(--accent);
+background: #eff6ff;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+select, button, input[type="range"], input[type="text"] { font: inherit; }
+select, button, input[type="text"] {
+padding: 6px 10px;
+border-radius: 6px;
+border: 1px solid var(--border);
+background: var(--card);
+color: var(--text);
+}
+select, button { cursor: pointer; }
+button.primary {
+background: var(--accent);
+color: #fff;
+border-color: var(--accent);
+}
+main {
+max-width: 1280px;
+margin: 20px auto;
+padding: 0 20px 40px;
+display: grid;
+gap: 20px;
+}
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+.card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 14px 16px;
+}
+.card h2, .card h3 { margin: 0 0 8px; font-size: 1rem; }
+.score { font-size: 1.6rem; font-weight: 700; }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+.muted { color: var(--muted); font-size: 0.85rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; }
+.bar-wrap { width: 110px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; }
+.bar-fill { height: 100%; }
+
+.modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(22, 26, 34, 0.55);
+display: none;
+align-items: center;
+justify-content: center;
+padding: 20px;
+z-index: 1000;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 12px;
+max-width: 760px;
+width: 100%;
+max-height: 85vh;
+overflow-y: auto;
+padding: 20px 24px;
+box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+}
+.modal-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 12px;
+border-bottom: 1px solid var(--border);
+padding-bottom: 12px;
+margin-bottom: 14px;
+}
+.modal-header h2 { margin: 0; font-size: 1.15rem; }
+.source-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.source-item {
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 10px 12px;
+background: var(--bg);
+}
+.source-item a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.source-item a:hover { text-decoration: underline; }
+.summary-prose {
+font-size: 0.95rem;
+line-height: 1.55;
+}
+.summary-prose p { margin: 0 0 8px 0; }
+.summary-prose p:last-child { margin-bottom: 0; }
+.summary-prose ul { margin: 4px 0 8px 0; padding-left: 20px; }
+.summary-prose li { margin-bottom: 4px; }
+.summary-prose code {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.88em;
+background: #eef2f7;
+padding: 1px 5px;
+border-radius: 4px;
+}
+.worker-bar {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+align-items: center;
+margin-bottom: 12px;
+}
+
+/* Text Selection Ask Gemini Pill & Continuous Chat Popover */
+#askGeminiSelectionBtn {
+position: fixed;
+display: none;
+align-items: center;
+gap: 6px;
+padding: 6px 13px;
+border-radius: 999px;
+background: linear-gradient(135deg, #1d4ed8, #2563eb);
+color: #ffffff;
+border: 1px solid #93c5fd;
+font-size: 0.8rem;
+font-weight: 700;
+cursor: pointer;
+box-shadow: 0 8px 20px rgba(29, 78, 216, 0.28);
+z-index: 950;
+transform: translate(-50%, -100%);
+transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#askGeminiSelectionBtn:hover {
+transform: translate(-50%, calc(-100% - 2px));
+box-shadow: 0 12px 24px rgba(29, 78, 216, 0.36);
+}
+#askGeminiUnhidePill {
+position: fixed;
+bottom: 20px;
+right: 20px;
+display: none;
+align-items: center;
+gap: 7px;
+padding: 8px 15px;
+border-radius: 999px;
+background: linear-gradient(135deg, #1d4ed8, #2563eb);
+color: #ffffff;
+border: 1px solid #93c5fd;
+font-size: 0.82rem;
+font-weight: 700;
+cursor: pointer;
+box-shadow: 0 10px 24px rgba(29, 78, 216, 0.3);
+z-index: 955;
+transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#askGeminiUnhidePill:hover {
+transform: translateY(-2px);
+box-shadow: 0 14px 28px rgba(29, 78, 216, 0.38);
+}
+#geminiChatPopover {
+position: fixed;
+bottom: 20px;
+right: 20px;
+width: 410px;
+max-width: calc(100vw - 32px);
+max-height: 76vh;
+display: none;
+flex-direction: column;
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 12px;
+box-shadow: 0 18px 42px rgba(22, 26, 34, 0.22);
+z-index: 960;
+overflow: hidden;
+}
+#geminiChatPopover.open { display: flex; }
+.gemini-pop-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+padding: 10px 14px;
+background: #eff6ff;
+border-bottom: 1px solid var(--border);
+}
+.gemini-pop-title {
+display: flex;
+align-items: center;
+gap: 6px;
+font-size: 0.9rem;
+font-weight: 700;
+color: var(--accent);
+}
+.gemini-pop-actions {
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.gemini-pop-actions button {
+padding: 3px 9px;
+font-size: 0.76rem;
+border-radius: 5px;
+background: var(--card);
+color: var(--muted);
+border: 1px solid var(--border);
+}
+.gemini-pop-actions button:hover {
+color: var(--text);
+border-color: var(--accent);
+}
+.gemini-pop-quote {
+padding: 8px 14px;
+background: var(--bg);
+border-bottom: 1px solid var(--border);
+font-size: 0.78rem;
+color: var(--muted);
+max-height: 68px;
+overflow-y: auto;
+}
+.gemini-pop-quote strong {
+color: var(--accent);
+}
+.gemini-pop-messages {
+flex: 1;
+overflow-y: auto;
+padding: 12px 14px;
+display: flex;
+flex-direction: column;
+gap: 10px;
+min-height: 150px;
+}
+.gemini-msg {
+padding: 9px 12px;
+border-radius: 8px;
+font-size: 0.88rem;
+line-height: 1.5;
+word-wrap: break-word;
+}
+.gemini-msg.user {
+align-self: flex-end;
+max-width: 86%;
+background: #eff6ff;
+border: 1px solid #bfdbfe;
+color: var(--text);
+}
+.gemini-msg.model {
+align-self: flex-start;
+max-width: 96%;
+background: var(--bg);
+border: 1px solid var(--border);
+color: var(--text);
+}
+.gemini-msg.error {
+align-self: flex-start;
+max-width: 96%;
+background: #fef2f2;
+border: 1px solid #fecaca;
+color: var(--neg);
+}
+.gemini-msg p { margin: 0 0 6px 0; }
+.gemini-msg p:last-child { margin-bottom: 0; }
+.gemini-msg ul { margin: 4px 0 6px 0; padding-left: 18px; }
+.gemini-msg li { margin-bottom: 3px; }
+.gemini-msg code {
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 0.85em;
+background: #e2e8f0;
+padding: 1px 4px;
+border-radius: 4px;
+}
+.gemini-pop-input-row {
+display: flex;
+gap: 8px;
+padding: 10px 12px;
+border-top: 1px solid var(--border);
+background: var(--card);
+}
+.gemini-pop-input-row input {
+flex: 1;
+min-width: 0;
+font-size: 0.86rem;
+}
+</style>
+</head>
+<body>
+<header>
+<div>
+<div class="title-row">
+<a class="home-icon-link" href="https://stevokeano.github.io/EMCraft/" target="_blank" rel="noopener noreferrer" title="EMCraft Home" aria-label="EMCraft Home">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 10.5L12 3l9 7.5" />
+<path d="M5 9.5V20h14V9.5" />
+<path d="M10 20v-6h4v6" />
+</svg>
+</a>
+<h1>Big Cycle Model (18 &rarr; 8 &rarr; 5 &rarr; 3)</h1>
+<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/cycle_engine.html" target="_blank" rel="noopener noreferrer" title="View cycle_engine.html commit history on GitHub" aria-label="View cycle_engine.html commit history on GitHub">i</a>
+</div>
+<div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L) &bull; Highlight any text to Ask Gemini</div>
+</div>
+<div class="controls">
+<label>Country:
+<select id="countrySelect"></select>
+</label>
+<label>
+<input type="checkbox" id="penaltyToggle" checked />
+Apply Tail Penalty
+</label>
+<button id="summaryBtn" type="button">Exec Summary</button>
+<button id="sourcesBtn" type="button">Data Sources</button>
+<button id="resetBtn" type="button">Reset Weights</button>
+<button class="primary" id="exportBtn" type="button">Download JSON</button>
+</div>
+</header>
+
+<div class="modal-backdrop" id="execSummaryModal" role="dialog" aria-modal="true" aria-labelledby="execSummaryTitle">
+<div class="modal">
+<div class="modal-header">
+<h2 id="execSummaryTitle">Executive Summary (18 &rarr; 8 &rarr; 5 &rarr; 3)</h2>
+<div style="display:flex;gap:8px;align-items:center;">
+<button id="refreshSummaryBtn" type="button">Re-run</button>
+<button id="clearSummaryThreadBtn" type="button">Clear Thread</button>
+<button id="closeSummaryBtn" type="button" aria-label="Close summary modal">Close</button>
+</div>
+</div>
+<div class="worker-bar">
+<label class="muted">Engine:
+<select id="summaryModeSelect">
+<option value="worker_contents" selected>Worker POST { contents }</option>
+<option value="worker_prompt">Worker POST { prompt }</option>
+<option value="local">Local Summary (No Worker POST)</option>
+</select>
+</label>
+<span class="muted" id="execSummaryMeta"></span>
+</div>
+<div class="summary-prose" id="execSummaryContent"></div>
+<div id="execSummaryThread" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+<div style="display:flex;gap:8px;margin-top:12px;">
+<input id="execFollowupInput" type="text" placeholder="Ask a follow-up about this cycle state…" style="flex:1;" />
+<button class="primary" id="execFollowupBtn" type="button">Ask</button>
+</div>
+</div>
+</div>
+
+<div class="modal-backdrop" id="sourcesModal" role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
+<div class="modal">
+<div class="modal-header">
+<h2 id="sourcesTitle">Reference Data Sources for Determinants</h2>
+<button id="closeSourcesBtn" type="button" aria-label="Close modal">Close</button>
+</div>
+<p class="muted" style="margin-top:0;">
+Baseline readings in this prototype are illustrative; live pipelines map leaf gauges to these open/institutional portals:
+</p>
+<ul class="source-list">
+<li class="source-item">
+<div><a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener noreferrer">FRED (Federal Reserve Economic Data)</a></div>
+<div class="muted">Debt, credit, interest rates, yield curve, and macro time series.</div>
+</li>
+<li class="source-item">
+<div><a href="https://data.imf.org/" target="_blank" rel="noopener noreferrer">IMF Data Portal (IFS, WEO &amp; COFER)</a></div>
+<div class="muted">World Economic Outlook, reserve currency composition, and international financial statistics.</div>
+</li>
+<li class="source-item">
+<div><a href="https://data.bis.org/" target="_blank" rel="noopener noreferrer">BIS Statistics (Bank for International Settlements)</a></div>
+<div class="muted">Total credit to non-financial sectors, debt service ratios, and cross-border banking indicators.</div>
+</li>
+<li class="source-item">
+<div><a href="https://data.worldbank.org/" target="_blank" rel="noopener noreferrer">World Bank Open Data</a></div>
+<div class="muted">GDP, trade, R&amp;D, infrastructure, governance, and development indicators.</div>
+</li>
+<li class="source-item">
+<div><a href="https://wid.world/" target="_blank" rel="noopener noreferrer">World Inequality Database (WID)</a></div>
+<div class="muted">Income and wealth concentration series for wealth/income gap subcomponents.</div>
+</li>
+<li class="source-item">
+<div><a href="https://acleddata.com/" target="_blank" rel="noopener noreferrer">ACLED (Armed Conflict Location &amp; Event Data)</a> &amp; <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a></div>
+<div class="muted">Political violence, protests, and bilateral/domestic event &amp; tone feeds.</div>
+</li>
+<li class="source-item">
+<div><a href="https://v-dem.net/" target="_blank" rel="noopener noreferrer">V-Dem (Varieties of Democracy)</a> &amp; <a href="https://worldjusticeproject.org/" target="_blank" rel="noopener noreferrer">World Justice Project</a></div>
+<div class="muted">Rule of law, judicial independence, institutional trust, and governance metrics.</div>
+</li>
+<li class="source-item">
+<div><a href="https://www.sipri.org/databases/milex" target="_blank" rel="noopener noreferrer">SIPRI Military Expenditure Database</a> &amp; <a href="https://www.wipo.int/" target="_blank" rel="noopener noreferrer">WIPO</a></div>
+<div class="muted">Defense spending benchmarks and patent/innovation filings.</div>
+</li>
+</ul>
+</div>
+</div>
+
+<main>
+<section>
+<h2>The 3 Big Cycles</h2>
+<div class="grid-3" id="threeCycles"></div>
+</section>
+
+<section>
+<h2>The Big Five Forces</h2>
+<div class="grid-5" id="bigFive"></div>
+</section>
+
+<section class="grid-2">
+<div class="card">
+<h2>The 8 Core Powers</h2>
+<table>
+<thead><tr><th>Power</th><th>Level</th><th>12M &Delta;</th><th>Visual</th></tr></thead>
+<tbody id="eightPowers"></tbody>
+</table>
+</div>
+<div class="card">
+<h2>18 Leaf Determinants &amp; Weights</h2>
+<table>
+<thead><tr><th>Determinant</th><th>Level</th><th>12M &Delta;</th><th>Weight</th></tr></thead>
+<tbody id="eighteenLeaves"></tbody>
+</table>
+</div>
+</section>
+</main>
+
+<!-- Floating Ask Gemini Selection Pill & Continuous Chat Popover -->
+<button id="askGeminiSelectionBtn" type="button" aria-label="Ask Gemini about highlighted text">&#10022; Ask Gemini</button>
+<button id="askGeminiUnhidePill" type="button" aria-label="Unhide Gemini chat">&#10022; Unhide Gemini</button>
+
+<div id="geminiChatPopover" role="dialog" aria-label="Ask Gemini contextual chat">
+<div class="gemini-pop-header">
+<div class="gemini-pop-title">&#10022; Ask Gemini</div>
+<div class="gemini-pop-actions">
+<button id="geminiHideBtn" type="button" title="Hide chat panel while keeping conversation">Hide</button>
+<button id="geminiClearChatBtn" type="button" title="Clear conversation">Clear</button>
+<button id="geminiCloseChatBtn" type="button" title="Close chat">Close</button>
+</div>
+</div>
+<div class="gemini-pop-quote" id="geminiQuoteBanner" style="display:none;"></div>
+<div class="gemini-pop-messages" id="geminiMessages"></div>
+<div class="gemini-pop-input-row">
+<input id="geminiFollowupInput" type="text" placeholder="Ask about highlighted metric or macro state…" />
+<button class="primary" id="geminiSendBtn" type="button">Send</button>
+</div>
+</div>
+
+<script>
+const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+
+const LEAVES = [
+"1. Debt & Financial Cycle", "2. Reserve Currency Status", "3. Internal Order & Disorder",
+"4. Wealth, Income & Values Gaps", "5. External Order & Disorder", "6. Innovation & Technology",
+"7. Acts of Nature", "8. Education", "9. Competitiveness & Cost",
+"10. Economic Output", "11. Share of World Trade", "12. Military Strength",
+"13. Geology & Geography", "14. Resource Allocation", "15. Infrastructure & Investment",
+"16. Character & Civility", "17. Governance & Rule of Law", "18. Leadership"
+];
+
+let BASELINES = {
+"United States": {
+level: [-1.1, 1.4, -0.8, -1.2, -0.7, 1.3, -0.3, 0.4, 0.3, 1.4, 0.2, 1.6, 0.8, 0.2, 0.1, -0.2, 0.5, -0.3],
+delta: [-0.2, -0.1, -0.1, -0.1, -0.2, 0.2, -0.1, 0.0, 0.1, 0.1, -0.1, 0.1, 0.0, 0.0, 0.1, -0.1, -0.1, -0.1]
+},
+"China": {
+level: [-0.9, -0.7, -0.2, -0.7, -0.8, 1.2, -0.4, 0.7, 0.8, 1.1, 1.5, 1.1, 0.2, -0.5, 1.1, 0.3, -0.6, 0.4],
+delta: [-0.2, 0.1, 0.0, -0.1, -0.2, 0.3, -0.1, 0.2, 0.1, 0.0, 0.1, 0.2, 0.0, -0.2, 0.1, 0.0, -0.1, 0.0]
+},
+"European Union": {
+level: [-0.5, 0.3, -0.3, -0.2, -0.4, 0.5, -0.2, 0.8, 0.1, 0.5, 0.9, -0.2, -0.2, 0.1, 0.5, 0.2, 0.9, -0.2],
+delta: [-0.1, 0.0, -0.1, 0.0, -0.1, 0.0, -0.1, 0.0, -0.1, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+}
+};
+
+const EIGHT_MAP = {
+"1. Education": [7],
+"2. Competitiveness": [8, 13, 14],
+"3. Innovation & Technology": [5],
+"4. Economic Output": [9],
+"5. Share of World Trade": [10],
+"6. Military Strength": [11],
+"7. Financial Center": [0, 16],
+"8. Reserve Currency": [1]
+};
+
+const FIVE_MAP = {
+"1. Debt / Money / Markets": [0, 1],
+"2. Internal Order": [2, 3, 15, 16, 17],
+"3. External Order": [4, 11],
+"4. Innovation & Tech": [5, 7],
+"5. Acts of Nature": [6, 12]
+};
+
+const THREE_MAP = {
+"1. Good / Bad Finances": ["1. Debt / Money / Markets"],
+"2. Internal Order / Disorder": ["2. Internal Order"],
+"3. External Order / Disorder": ["3. External Order"]
+};
+
+let weights = Array(18).fill(1.0);
+let latestPayload = null;
+let lastUpdateSource = "Initial baseline";
+let prevCyclesSnapshot = null;
+const summaryHistory = [];
+
+function escapeHtml(str) {
+return String(str).replace(/[&<>"']/g, c => ({
+"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+}[c]));
+}
+
+function formatRichTextHtml(md) {
+const protectedMath = [];
+let raw = String(md || "").replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g, m => {
+const idx = protectedMath.push(m) - 1;
+return `@@MATH_${idx}@@`;
+});
+let safe = escapeHtml(raw);
+safe = safe.replace(/^###\s+(.+)$/gm, "<strong>$1</strong>");
+safe = safe.replace(/^##\s+(.+)$/gm, "<strong>$1</strong>");
+safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+const blocks = safe.split(/\n{2,}/).map(block => {
+const lines = block.split("\n");
+if (lines.every(l => /^\s*[-*]\s+/.test(l))) {
+const items = lines.map(l => `<li>${l.replace(/^\s*[-*]\s+/, "")}</li>`).join("");
+return `<ul>${items}</ul>`;
+}
+return `<p>${lines.join("<br>")}</p>`;
+}).join("");
+return blocks.replace(/@@MATH_(\d+)@@/g, (_, idx) => escapeHtml(protectedMath[Number(idx)] || ""));
+}
+
+function renderFormattedText(el, text) {
+if (!el) return;
+el.innerHTML = formatRichTextHtml(text);
+if (typeof window.renderMathInElement === "function") {
+try {
+window.renderMathInElement(el, {
+delimiters: [
+{ left: "$$", right: "$$", display: true },
+{ left: "$", right: "$", display: false }
+],
+throwOnError: false
+});
+} catch (_) {}
+}
+}
+
+function weightedAvg(arr, indices) {
+let num = 0, den = 0;
+for (const i of indices) {
+const w = weights[i];
+num += arr[i] * w;
+den += w;
+}
+return den ? num / den : 0;
+}
+
+function sanitizeWeight(value, fallback = 1.0) {
+const n = Number(value);
+return Number.isFinite(n) ? Math.max(0, Math.min(2.5, n)) : fallback;
+}
+
+function sanitizeScore(value, fallback = 0) {
+const n = Number(value);
+return Number.isFinite(n) ? Math.max(-3, Math.min(3, n)) : fallback;
+}
+
+function sanitizeWeights(rawWeights) {
+return rawWeights.map(v => sanitizeWeight(v));
+}
+
+function sanitizeBaselines(rawBaselines) {
+if (!rawBaselines || typeof rawBaselines !== "object") return null;
+const clean = {};
+for (const [country, data] of Object.entries(rawBaselines)) {
+if (!Array.isArray(data?.level) || data.level.length !== 18) continue;
+const level = data.level.map(v => sanitizeScore(v));
+const delta = Array.isArray(data.delta) && data.delta.length === 18
+? data.delta.map(v => sanitizeScore(v))
+: Array(18).fill(0);
+clean[country] = { level, delta };
+}
+return Object.keys(clean).length ? clean : null;
+}
+
+function fmt(n) {
+return (n >= 0 ? "+" : "") + n.toFixed(2);
+}
+
+function cls(n) {
+return n >= 0.15 ? "pos" : n <= -0.15 ? "neg" : "";
+}
+
+function buildFallbackSummary(payload) {
+const p = payload || latestPayload;
+if (!p) return "No cycle state computed yet.";
+const cycles = p.threeBigCycles || {};
+const stressed = Object.entries(cycles).filter(([, v]) => v < -0.5).map(([k, v]) => `${k} (${fmt(v)})`);
+const forces = Object.entries(p.bigFiveForces || {}).sort((a, b) => b[1] - a[1]);
+const strongest = forces[0];
+const weakest = forces[forces.length - 1];
+const deltaNote = p.deltaFromPrevious
+? `\nDelta vs prior state: ${Object.entries(p.deltaFromPrevious).map(([k, d]) => `${k} ${fmt(d)}`).join(", ")}`
+: "";
+
+return [
+`**Subject:** ${p.country} | **Source:** ${p.updateSource}${deltaNote}`,
+`**Stressed Big Cycles (< -0.50):** ${stressed.length ? stressed.join(", ") : "None"} (Tail penalty ${p.tailPenaltyEnabled ? "enabled" : "off"}).`,
+`**Top Big Five Force:** ${strongest ? `${strongest[0]} (${fmt(strongest[1])})` : "N/A"} | **Weakest Big Five Force:** ${weakest ? `${weakest[0]} (${fmt(weakest[1])})` : "N/A"}.`
+].join("\n\n");
+}
+
+function buildPromptText(payload) {
+return [
+"Provide a concise executive summary interpreting this Big Cycle (18 → 8 → 5 → 3) JSON update.",
+"Use plain Unicode characters (like →, Δ, ≤, ≥) instead of LaTeX dollar-sign math markup.",
+"Explain what the 3 Big Cycles, 5 Forces, 8 Core Powers, and weight-adjusted 18 Leaf Determinants indicate about macro conditions, stress/tail-risk interactions, 12M momentum, and any changes since the previous state.",
+JSON.stringify(payload || {}, null, 2)
+].join("\n\n");
+}
+
+async function postToWorker(mode, promptText, contentsOverride = null) {
+const body = mode === "worker_contents"
+? { contents: contentsOverride || [{ role: "user", parts: [{ text: promptText }] }] }
+: { prompt: promptText };
+
+const res = await fetch(WORKER_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(body)
+});
+const rawText = await res.text();
+if (!res.ok) {
+throw new Error(`HTTP ${res.status}${rawText ? `: ${rawText.slice(0, 180)}` : ""}`);
+}
+try {
+return JSON.parse(rawText);
+} catch {
+return { text: rawText };
+}
+}
+
+function extractWorkerReply(data) {
+return (
+(data && (data.text || data.response || data.summary || data.output || data.candidate)) ||
+(data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+? data.candidates[0].content.parts.map(p => p.text || "").join("")
+: "")
+);
+}
+
+function renderSummaryThread() {
+const threadEl = document.getElementById("execSummaryThread");
+if (!threadEl) return;
+threadEl.innerHTML = "";
+for (const turn of summaryHistory) {
+const item = document.createElement("div");
+item.className = "source-item";
+const label = document.createElement("div");
+label.className = "muted";
+label.style.fontWeight = "700";
+label.style.marginBottom = "4px";
+label.textContent = turn.role === "model" ? "Gemini" : "You";
+const prose = document.createElement("div");
+prose.className = "summary-prose";
+renderFormattedText(prose, turn.text);
+item.appendChild(label);
+item.appendChild(prose);
+threadEl.appendChild(item);
+}
+}
+
+async function runExecutiveSummary(payload, followupText = "") {
+const modal = document.getElementById("execSummaryModal");
+const metaEl = document.getElementById("execSummaryMeta");
+const contentEl = document.getElementById("execSummaryContent");
+const modeSelect = document.getElementById("summaryModeSelect");
+const mode = (modeSelect && modeSelect.value) || "worker_contents";
+const activePayload = payload || latestPayload;
+
+if (modal) modal.classList.add("open");
+if (!activePayload) {
+if (contentEl) contentEl.textContent = "No cycle payload available yet.";
+return;
+}
+
+const promptText = followupText
+? `${buildPromptText(activePayload)}\n\nFollow-up question: ${followupText}`
+: buildPromptText(activePayload);
+
+if (mode === "local") {
+const localSummary = buildFallbackSummary(activePayload);
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Local executive summary`;
+renderFormattedText(contentEl, localSummary);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text: localSummary });
+renderSummaryThread();
+return;
+}
+
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Querying worker...`;
+if (contentEl) contentEl.textContent = "Generating executive summary from current JSON state...";
+
+const requestContents = [
+...summaryHistory.map(t => ({
+role: t.role === "model" ? "model" : "user",
+parts: [{ text: t.text }]
+})),
+{ role: "user", parts: [{ text: promptText }] }
+];
+
+try {
+const data = await postToWorker(mode, promptText, requestContents);
+const text = extractWorkerReply(data);
+if (!text) throw new Error("Empty response from worker");
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${activePayload.updateSource} • Gemini proxy`;
+renderFormattedText(contentEl, text);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text });
+renderSummaryThread();
+} catch (err) {
+const fallback = buildFallbackSummary(activePayload);
+if (metaEl) metaEl.textContent = `${activePayload.country} • ${err.message} • Local summary`;
+renderFormattedText(contentEl, fallback);
+summaryHistory.push({ role: "user", text: followupText || `${activePayload.country} (${activePayload.updateSource})` });
+summaryHistory.push({ role: "model", text: fallback });
+renderSummaryThread();
+}
+}
+
+function render(sourceLabel) {
+if (sourceLabel) lastUpdateSource = sourceLabel;
+
+const countryEl = document.getElementById("countrySelect");
+const penaltyEl = document.getElementById("penaltyToggle");
+const country = (countryEl && countryEl.value) || Object.keys(BASELINES)[0];
+const tailPenalty = penaltyEl ? !!penaltyEl.checked : true;
+const baseline = BASELINES[country] || Object.values(BASELINES)[0];
+const { level, delta } = baseline;
+
+const fiveLvl = {};
+const fiveDlt = {};
+for (const [k, idxs] of Object.entries(FIVE_MAP)) {
+fiveLvl[k] = weightedAvg(level, idxs);
+fiveDlt[k] = weightedAvg(delta, idxs);
+}
+
+const threeLvl = {};
+const threeDlt = {};
+let stressedCount = 0;
+for (const [k, fKeys] of Object.entries(THREE_MAP)) {
+let val = fKeys.reduce((acc, fk) => acc + fiveLvl[fk], 0) / fKeys.length;
+let dVal = fKeys.reduce((acc, fk) => acc + fiveDlt[fk], 0) / fKeys.length;
+if (val < -0.5) stressedCount++;
+threeLvl[k] = val;
+threeDlt[k] = dVal;
+}
+if (tailPenalty && stressedCount >= 2) {
+for (const k of Object.keys(threeLvl)) {
+if (threeLvl[k] < 0) threeLvl[k] *= 1.15;
+}
+}
+
+const threeEl = document.getElementById("threeCycles");
+if (threeEl) {
+threeEl.innerHTML = Object.entries(threeLvl).map(([k, v]) => `
+<div class="card">
+<div class="muted">${k}</div>
+<div class="score ${cls(v)}">${fmt(v)}</div>
+<div class="muted">12M &Delta;: <span class="${cls(threeDlt[k])}">${fmt(threeDlt[k])}</span></div>
+</div>
+`).join("");
+}
+
+const fiveEl = document.getElementById("bigFive");
+if (fiveEl) {
+fiveEl.innerHTML = Object.entries(fiveLvl).map(([k, v]) => `
+<div class="card">
+<div class="muted">${k}</div>
+<div class="score ${cls(v)}">${fmt(v)}</div>
+<div class="muted">12M &Delta;: <span class="${cls(fiveDlt[k])}">${fmt(fiveDlt[k])}</span></div>
+</div>
+`).join("");
+}
+
+const eightSummary = {};
+const eightEl = document.getElementById("eightPowers");
+if (eightEl) {
+eightEl.innerHTML = Object.entries(EIGHT_MAP).map(([k, idxs]) => {
+const v = weightedAvg(level, idxs);
+const d = weightedAvg(delta, idxs);
+eightSummary[k] = { level: Number(v.toFixed(2)), delta12m: Number(d.toFixed(2)) };
+const pct = Math.max(0, Math.min(100, ((v + 3) / 6) * 100));
+return `<tr>
+<td>${k}</td>
+<td class="${cls(v)}"><strong>${fmt(v)}</strong></td>
+<td class="${cls(d)}">${fmt(d)}</td>
+<td><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${v >= 0 ? "#15803d" : "#b91c1c"}"></div></div></td>
+</tr>`;
+}).join("");
+}
+
+const leafSummary = LEAVES.map((name, i) => ({
+determinant: name,
+level: level[i],
+delta12m: delta[i],
+weight: weights[i]
+}));
+
+const leavesEl = document.getElementById("eighteenLeaves");
+if (leavesEl) {
+leavesEl.innerHTML = LEAVES.map((name, i) => `
+<tr>
+<td>${name}</td>
+<td class="${cls(level[i])}">${fmt(level[i])}</td>
+<td class="${cls(delta[i])}">${fmt(delta[i])}</td>
+<td>
+<input type="range" min="0" max="2.5" step="0.1" value="${weights[i]}" data-idx="${i}" class="w-slider" />
+<span class="muted">${weights[i].toFixed(1)}</span>
+</td>
+</tr>
+`).join("");
+
+leavesEl.querySelectorAll(".w-slider").forEach(el => {
+el.addEventListener("input", e => {
+const idx = Number(e.target.dataset.idx);
+const val = Number(e.target.value);
+weights[idx] = val;
+const label = el.nextElementSibling;
+if (label) label.textContent = val.toFixed(1);
+});
+el.addEventListener("change", e => {
+const idx = Number(e.target.dataset.idx);
+weights[idx] = Number(e.target.value);
+render("Weight slider adjusted");
+});
+});
+}
+
+let deltaFromPrevious = null;
+if (prevCyclesSnapshot && prevCyclesSnapshot.country === country) {
+deltaFromPrevious = {};
+for (const k of Object.keys(threeLvl)) {
+deltaFromPrevious[k] = Number((threeLvl[k] - prevCyclesSnapshot.threeLvl[k]).toFixed(3));
+}
+}
+prevCyclesSnapshot = { country, threeLvl: { ...threeLvl } };
+
+latestPayload = {
+country,
+updateSource: lastUpdateSource,
+tailPenaltyEnabled: tailPenalty,
+stressedCyclesCount: stressedCount,
+deltaFromPrevious,
+threeBigCycles: threeLvl,
+bigFiveForces: fiveLvl,
+eightCorePowers: eightSummary,
+eighteenLeaves: leafSummary
+};
+}
+
+function populateCountryOptions() {
+const countryEl = document.getElementById("countrySelect");
+if (!countryEl) return;
+countryEl.innerHTML = "";
+Object.keys(BASELINES).forEach(c => {
+const opt = document.createElement("option");
+opt.value = c;
+opt.textContent = c;
+countryEl.appendChild(opt);
+});
+}
+
+window.applyCycleJsonUpdate = function(nextJson, sourceName = "JSON update", autoSummarize = false) {
+if (nextJson && nextJson.baselines) {
+const nextBaselines = sanitizeBaselines(nextJson.baselines);
+if (nextBaselines) {
+BASELINES = nextBaselines;
+populateCountryOptions();
+}
+}
+if (nextJson && Array.isArray(nextJson.weights) && nextJson.weights.length === 18) {
+weights = sanitizeWeights(nextJson.weights);
+}
+const countryEl = document.getElementById("countrySelect");
+if (nextJson && nextJson.country && BASELINES[nextJson.country] && countryEl) {
+countryEl.value = nextJson.country;
+}
+render(sourceName);
+if (autoSummarize) runExecutiveSummary(latestPayload);
+return latestPayload;
+};
+
+populateCountryOptions();
+document.getElementById("countrySelect")?.addEventListener("change", () => render("Country switched"));
+
+document.getElementById("penaltyToggle")?.addEventListener("change", () => render("Tail penalty toggled"));
+document.getElementById("resetBtn")?.addEventListener("click", () => {
+weights = Array(18).fill(1.0);
+render("Weights reset to 1.0");
+});
+document.getElementById("exportBtn")?.addEventListener("click", () => {
+const blob = new Blob([JSON.stringify({ weights, baselines: BASELINES, computed: latestPayload }, null, 2)], { type: "application/json" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = "cycle-model-config.json";
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 0);
+});
+
+document.getElementById("summaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
+document.getElementById("refreshSummaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));
+document.getElementById("summaryModeSelect")?.addEventListener("change", () => runExecutiveSummary(latestPayload));
+document.getElementById("clearSummaryThreadBtn")?.addEventListener("click", () => {
+summaryHistory.length = 0;
+renderSummaryThread();
+});
+document.getElementById("execFollowupBtn")?.addEventListener("click", () => {
+const inp = document.getElementById("execFollowupInput");
+const q = inp ? inp.value.trim() : "";
+if (!q) return;
+inp.value = "";
+runExecutiveSummary(latestPayload, q);
+});
+document.getElementById("execFollowupInput")?.addEventListener("keydown", e => {
+if (e.key === "Enter") {
+e.preventDefault();
+document.getElementById("execFollowupBtn")?.click();
+}
+});
+
+const summaryModal = document.getElementById("execSummaryModal");
+document.getElementById("closeSummaryBtn")?.addEventListener("click", () => summaryModal?.classList.remove("open"));
+summaryModal?.addEventListener("click", e => {
+if (e.target === summaryModal) summaryModal.classList.remove("open");
+});
+
+render("Initial baseline");
+
+const modal = document.getElementById("sourcesModal");
+document.getElementById("sourcesBtn")?.addEventListener("click", () => modal?.classList.add("open"));
+document.getElementById("closeSourcesBtn")?.addEventListener("click", () => modal?.classList.remove("open"));
+modal?.addEventListener("click", e => {
+if (e.target === modal) modal.classList.remove("open");
+});
+
+/* Text-Highlight Ask Gemini Pill & Continuous Chat Popover */
+const askSelBtn = document.getElementById("askGeminiSelectionBtn");
+const unhidePill = document.getElementById("askGeminiUnhidePill");
+const chatPopover = document.getElementById("geminiChatPopover");
+const quoteBanner = document.getElementById("geminiQuoteBanner");
+const messagesEl = document.getElementById("geminiMessages");
+const followupInput = document.getElementById("geminiFollowupInput");
+const sendBtn = document.getElementById("geminiSendBtn");
+const hideBtn = document.getElementById("geminiHideBtn");
+const clearChatBtn = document.getElementById("geminiClearChatBtn");
+const closeChatBtn = document.getElementById("geminiCloseChatBtn");
+
+let pendingSelectionText = "";
+let activeSelectedQuote = "";
+let geminiChatHistory = [];
+let isGeminiSending = false;
+
+function hideSelectionPill() {
+if (askSelBtn) askSelBtn.style.display = "none";
+}
+
+function appendChatMessage(role, text) {
+if (!messagesEl) return null;
+const div = document.createElement("div");
+div.className = `gemini-msg ${role}`;
+renderFormattedText(div, text);
+messagesEl.appendChild(div);
+messagesEl.scrollTop = messagesEl.scrollHeight;
+return div;
+}
+
+function openGeminiPopover(quoteText) {
+if (!chatPopover) return;
+if (unhidePill) unhidePill.style.display = "none";
+chatPopover.classList.add("open");
+
+if (quoteText) {
+activeSelectedQuote = quoteText;
+if (quoteBanner) {
+quoteBanner.style.display = "block";
+quoteBanner.innerHTML = `<strong>Selected excerpt:</strong> "${escapeHtml(quoteText.length > 220 ? quoteText.slice(0, 220) + "…" : quoteText)}"`;
+}
+if (geminiChatHistory.length === 0) {
+sendGeminiMessage(`Explain and analyze this highlighted excerpt in the context of the current ${latestPayload ? latestPayload.country : "Big Cycle"} model state:\n\n"${quoteText}"`);
+} else if (followupInput) {
+followupInput.value = `Regarding "${quoteText.length > 90 ? quoteText.slice(0, 90) + "…" : quoteText}": `;
+followupInput.focus();
+}
+} else if (followupInput) {
+followupInput.focus();
+}
+}
+
+function hideGeminiPopover() {
+if (chatPopover) chatPopover.classList.remove("open");
+if (unhidePill && (geminiChatHistory.length > 0 || activeSelectedQuote)) {
+unhidePill.style.display = "inline-flex";
+}
+}
+
+function closeGeminiPopover() {
+if (chatPopover) chatPopover.classList.remove("open");
+if (unhidePill) unhidePill.style.display = "none";
+}
+
+function clearGeminiConversation() {
+geminiChatHistory = [];
+activeSelectedQuote = "";
+if (messagesEl) messagesEl.innerHTML = "";
+if (quoteBanner) {
+quoteBanner.style.display = "none";
+quoteBanner.innerHTML = "";
+}
+}
+
+async function sendGeminiMessage(userText) {
+const trimmed = (userText || "").trim();
+if (!trimmed || isGeminiSending) return;
+isGeminiSending = true;
+if (sendBtn) sendBtn.disabled = true;
+
+appendChatMessage("user", trimmed);
+const loadingBubble = appendChatMessage("model", "Analyzing current cycle state…");
+
+const macroSnapshot = latestPayload
+? JSON.stringify({
+country: latestPayload.country,
+updateSource: latestPayload.updateSource,
+tailPenaltyEnabled: latestPayload.tailPenaltyEnabled,
+stressedCyclesCount: latestPayload.stressedCyclesCount,
+threeBigCycles: latestPayload.threeBigCycles,
+bigFiveForces: latestPayload.bigFiveForces,
+eightCorePowers: latestPayload.eightCorePowers,
+eighteenLeaves: latestPayload.eighteenLeaves
+})
+: "{}";
+
+const systemInstruction = [
+"You are a concise macro-historical analyst embedded in the Big Cycle Model (18 → 8 → 5 → 3) executive report.",
+"Ground your explanations in the live JSON state provided below. Use plain Unicode characters (→, Δ, ≤, ≥) or clean Markdown/KaTeX when helpful.",
+`Live Model State JSON: ${macroSnapshot}`
+].join("\n");
+
+const contents = [
+...geminiChatHistory.map((turn, idx) => ({
+role: turn.role,
+parts: [{ text: idx === 0 && turn.role === "user" ? `${systemInstruction}\n\n${turn.text}` : turn.text }]
+})),
+{
+role: "user",
+parts: [{ text: geminiChatHistory.length === 0 ? `${systemInstruction}\n\n${trimmed}` : trimmed }]
+}
+];
+
+try {
+const data = await postToWorker("worker_contents", trimmed, contents);
+const reply = extractWorkerReply(data);
+if (!reply) throw new Error("Empty response from worker");
+if (loadingBubble) renderFormattedText(loadingBubble, reply);
+geminiChatHistory.push({ role: "user", text: trimmed });
+geminiChatHistory.push({ role: "model", text: reply });
+} catch (err) {
+if (loadingBubble) {
+loadingBubble.className = "gemini-msg error";
+loadingBubble.textContent = `Worker request failed (${err.message}).`;
+}
+} finally {
+isGeminiSending = false;
+if (sendBtn) sendBtn.disabled = false;
+if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+}
+
+document.addEventListener("mouseup", e => {
+if (chatPopover && chatPopover.contains(e.target)) return;
+if (askSelBtn && askSelBtn.contains(e.target)) return;
+if (unhidePill && unhidePill.contains(e.target)) return;
+
+setTimeout(() => {
+const selObj = window.getSelection();
+const text = selObj ? selObj.toString().trim() : "";
+if (!text || text.length < 2) {
+hideSelectionPill();
+return;
+}
+const range = selObj.rangeCount > 0 ? selObj.getRangeAt(0) : null;
+if (!range) {
+hideSelectionPill();
+return;
+}
+const rect = range.getBoundingClientRect();
+if (!rect || (rect.width === 0 && rect.height === 0)) {
+hideSelectionPill();
+return;
+}
+pendingSelectionText = text;
+const left = Math.max(70, Math.min(window.innerWidth - 70, rect.left + rect.width / 2));
+const top = Math.max(44, rect.top - 8);
+if (askSelBtn) {
+askSelBtn.style.left = `${left}px`;
+askSelBtn.style.top = `${top}px`;
+askSelBtn.style.display = "inline-flex";
+}
+}, 10);
+});
+
+document.addEventListener("mousedown", e => {
+if (askSelBtn && !askSelBtn.contains(e.target)) {
+hideSelectionPill();
+}
+});
+
+askSelBtn?.addEventListener("click", e => {
+e.preventDefault();
+e.stopPropagation();
+const chosen = pendingSelectionText;
+hideSelectionPill();
+window.getSelection()?.removeAllRanges();
+openGeminiPopover(chosen);
+});
+
+unhidePill?.addEventListener("click", () => openGeminiPopover(""));
+hideBtn?.addEventListener("click", () => hideGeminiPopover());
+clearChatBtn?.addEventListener("click", () => clearGeminiConversation());
+closeChatBtn?.addEventListener("click", () => {
+clearGeminiConversation();
+closeGeminiPopover();
+});
+
+sendBtn?.addEventListener("click", () => {
+if (!followupInput) return;
+const q = followupInput.value.trim();
+if (!q) return;
+followupInput.value = "";
+sendGeminiMessage(q);
+});
+
+followupInput?.addEventListener("keydown", e => {
+if (e.key === "Enter") {
+e.preventDefault();
+sendBtn?.click();
+}
+});
+
+document.addEventListener("keydown", e => {
+if (e.key === "Escape") {
+modal?.classList.remove("open");
+summaryModal?.classList.remove("open");
+hideSelectionPill();
+if (chatPopover?.classList.contains("open")) {
+hideGeminiPopover();
+}
+}
+});
+</script>
+</body>
+</html>

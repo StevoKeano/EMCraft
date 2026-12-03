@@ -876,7 +876,7 @@ return `<ul>${items}</ul>`;
 }
 return `<p>${lines.join("<br>")}</p>`;
 }).join("");
-return blocks.replace(/@@MATH_(\d+)@@/g, (_, idx) => protectedMath[Number(idx)] || "");
+return blocks.replace(/@@MATH_(\d+)@@/g, (_, idx) => escapeHtml(protectedMath[Number(idx)] || ""));
 }
 
 function renderFormattedText(el, text) {
@@ -982,6 +982,34 @@ num += arr[i] * w;
 den += w;
 }
 return den ? num / den : 0;
+}
+
+function sanitizeWeight(value, fallback = 1.0) {
+const n = Number(value);
+return Number.isFinite(n) ? Math.max(0, Math.min(2.5, n)) : fallback;
+}
+
+function sanitizeScore(value, fallback = 0) {
+const n = Number(value);
+return Number.isFinite(n) ? Math.max(-3, Math.min(3, n)) : fallback;
+}
+
+function sanitizeWeights(rawWeights) {
+return rawWeights.map(v => sanitizeWeight(v));
+}
+
+function sanitizeBaselines(rawBaselines) {
+if (!rawBaselines || typeof rawBaselines !== "object") return null;
+const clean = {};
+for (const [country, data] of Object.entries(rawBaselines)) {
+if (!Array.isArray(data?.level) || data.level.length !== 18) continue;
+const level = data.level.map(v => sanitizeScore(v));
+const delta = Array.isArray(data.delta) && data.delta.length === 18
+? data.delta.map(v => sanitizeScore(v))
+: Array(18).fill(0);
+clean[country] = { level, delta };
+}
+return Object.keys(clean).length ? clean : null;
 }
 
 function fmt(n) {
@@ -1321,6 +1349,16 @@ leavesEl.innerHTML = LEAVES.map((name, i) => `
 leavesEl.querySelectorAll(".w-slider").forEach(el => {
 el.addEventListener("input", e => {
 const idx = Number(e.target.dataset.idx);
+const val = Number(e.target.value);
+weights[idx] = val;
+activePresetKey = "custom";
+const label = el.nextElementSibling;
+if (label) label.textContent = val.toFixed(1);
+const presetSel = document.getElementById("weightPresetSelect");
+if (presetSel) presetSel.value = "custom";
+});
+el.addEventListener("change", e => {
+const idx = Number(e.target.dataset.idx);
 weights[idx] = Number(e.target.value);
 activePresetKey = "custom";
 const presetSel = document.getElementById("weightPresetSelect");
@@ -1354,10 +1392,28 @@ eighteenLeaves: leafSummary
 };
 }
 
+function populateCountryOptions() {
+const countryEl = document.getElementById("countrySelect");
+if (!countryEl) return;
+countryEl.innerHTML = "";
+Object.keys(BASELINES).forEach(c => {
+const opt = document.createElement("option");
+opt.value = c;
+opt.textContent = c;
+countryEl.appendChild(opt);
+});
+}
+
 window.applyCycleJsonUpdate = function(nextJson, sourceName = "JSON update", autoSummarize = false) {
-if (nextJson && nextJson.baselines) BASELINES = nextJson.baselines;
+if (nextJson && nextJson.baselines) {
+const nextBaselines = sanitizeBaselines(nextJson.baselines);
+if (nextBaselines) {
+BASELINES = nextBaselines;
+populateCountryOptions();
+}
+}
 if (nextJson && Array.isArray(nextJson.weights) && nextJson.weights.length === 18) {
-weights = nextJson.weights.map(Number);
+weights = sanitizeWeights(nextJson.weights);
 activePresetKey = "custom";
 const presetSel = document.getElementById("weightPresetSelect");
 if (presetSel) presetSel.value = "custom";
@@ -1371,16 +1427,8 @@ if (autoSummarize) runExecutiveSummary(latestPayload);
 return latestPayload;
 };
 
-const sel = document.getElementById("countrySelect");
-if (sel) {
-Object.keys(BASELINES).forEach(c => {
-const opt = document.createElement("option");
-opt.value = c;
-opt.textContent = c;
-sel.appendChild(opt);
-});
-sel.addEventListener("change", () => render("Country switched"));
-}
+populateCountryOptions();
+document.getElementById("countrySelect")?.addEventListener("change", () => render("Country switched"));
 
 const presetSel = document.getElementById("weightPresetSelect");
 if (presetSel) {
@@ -1409,10 +1457,14 @@ render(WEIGHT_PRESETS[chosen].label);
 document.getElementById("penaltyToggle")?.addEventListener("change", () => render("Tail penalty toggled"));
 document.getElementById("exportBtn")?.addEventListener("click", () => {
 const blob = new Blob([JSON.stringify({ weightingLens: activePresetKey, weights, baselines: BASELINES, computed: latestPayload }, null, 2)], { type: "application/json" });
+const url = URL.createObjectURL(blob);
 const a = document.createElement("a");
-a.href = URL.createObjectURL(blob);
+a.href = url;
 a.download = "cycle-model-config.json";
+document.body.appendChild(a);
 a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 0);
 });
 
 document.getElementById("summaryBtn")?.addEventListener("click", () => runExecutiveSummary(latestPayload));

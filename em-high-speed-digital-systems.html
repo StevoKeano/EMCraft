@@ -64,7 +64,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -173,8 +173,18 @@ scene.add(grid);
 const content = new THREE.Group();
 scene.add(content);
 
+function clearGroup(group) {
+  while (group.children.length) disposeNode(group.children.pop());
+}
+
+function defaults(obj, defs) {
+  for (const [k, v] of Object.entries(defs)) {
+    if (obj[k] === undefined) obj[k] = v;
+  }
+}
+
 /* ---------- arrow field helper (with setVectors) ---------- */
-function addArrowField(vectors, color = 0x7fd1ff) {
+function addArrowField(vectors, color = 0x7fd1ff, target = content) {
   const group = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({ color });
   const shaftGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 8);
@@ -196,12 +206,10 @@ function addArrowField(vectors, color = 0x7fd1ff) {
   vectors.forEach(buildOne);
 
   group.setVectors = function (nextVecs) {
-    while (group.children.length) {
-      const c = group.children.pop();
-      if (c.geometry) c.geometry.dispose();
-    }
+    while (group.children.length) group.children.pop();
     nextVecs.forEach(buildOne);
   };
+  target.add(group);
   return group;
 }
 
@@ -313,7 +321,7 @@ modules.push({
     this.chartH = chartEl.height;
 
     // ---------- state ----------
-    Object.assign(st, {
+    defaults(st, {
       Rs: 50, RL: 100, L: 0.25, Cp: 100, Lp: 400, mode: 'distributed',
       tMax: 8e-9
     });
@@ -530,7 +538,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { I: 0.2, A: 2e-3, f: 30, r: 6, mode: 'far' });
+    defaults(st, { I: 0.2, A: 2e-3, f: 30, r: 6, mode: 'far' });
 
     // ---- aircraft fuselage outline (wireframe-ish tube) ----
     const fuselage = new THREE.Group();
@@ -894,7 +902,7 @@ modules.push({
     this.chartH = chartEl.height;
 
     // ---- state init ----
-    Object.assign(st, {
+    defaults(st, {
       L: 0.30,
       tr: 1.0,
       vp: 0.7,
@@ -1141,7 +1149,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { er: 3.5, tr: 2.0, L: 0.30 });
+    defaults(st, { er: 3.5, tr: 2.0, L: 0.30 });
 
     // ---- 3D: trace (a long thin slab) with a moving wavefront ----
     const traceGroup = new THREE.Group();
@@ -1418,7 +1426,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { tr: 1.0, vp: 0.66, L: 0.15, crit: 'tr/6' });
+    defaults(st, { tr: 1.0, vp: 0.66, L: 0.15, crit: 'tr/6' });
 
     // ---- 3D: a PCB-like trace with a wavefront travelling along it ----
     const group = new THREE.Group();
@@ -1985,7 +1993,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { z0: 50, zl: 100, len: 1.0 });
+    defaults(st, { z0: 50, zl: 100, len: 1.0 });
 
     // ---- 3D transmission line ----
     const lineGroup = new THREE.Group();
@@ -2250,7 +2258,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { C: 30, Z0: 50, tr: 1.0, t: 0, V0: 1.0 });
+    defaults(st, { C: 30, Z0: 50, tr: 1.0, t: 0, V0: 1.0 });
 
     // ---- 3D scene: transmission line + capacitor at the load ----
     const lineLen = 8;
@@ -2543,7 +2551,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { Z0: 50, term: 'parallel', Rterm: 50 });
+    defaults(st, { Z0: 50, term: 'parallel', Rterm: 50 });
 
     // ---- 3D scene: transmission line + termination resistor ----
     const g = new THREE.Group();
@@ -2827,7 +2835,7 @@ modules.push({
 
   build() {
     const st = this.state;
-    Object.assign(st, { w: 0.5, h: 0.3, er: 4.2 });
+    defaults(st, { w: 0.5, h: 0.3, er: 4.2 });
 
     // ---- 3D cross-section group ----
     const g = new THREE.Group();
@@ -2895,7 +2903,7 @@ modules.push({
     this.trace.position.set(0, H + 0.03, 0);
 
     // ---- field arrows: E-field from trace down to ground ----
-    this.arrowGroup.clear();
+    clearGroup(this.arrowGroup);
     const arrows = [];
     const n = 7;
     for (let i = 0; i < n; i++) {
@@ -3089,6 +3097,7 @@ modules.push({
 
     this.arrowGroup = new THREE.Group();
     this.group.add(this.arrowGroup);
+    this.arrowField = addArrowField([], 0x7fd1ff, this.arrowGroup);
 
     this.rebuild();
   },
@@ -3099,8 +3108,14 @@ modules.push({
     const h = st.dielH;
     const w = st.traceW;
 
-    this.planes.forEach(m => this.group.remove(m));
-    this.diels.forEach(m => this.group.remove(m));
+    this.planes.forEach(m => {
+      disposeNode(m);
+      this.group.remove(m);
+    });
+    this.diels.forEach(m => {
+      disposeNode(m);
+      this.group.remove(m);
+    });
     this.planes = [];
     this.diels = [];
 
@@ -3129,12 +3144,11 @@ modules.push({
     this.via.scale.y = Math.max(0.5, total / 3.2);
     this.via.position.y = 0;
 
-    this.arrowGroup.clear();
     const retY = y0 + gap * 0.5 - 0.035;
-    addArrowField([
+    this.arrowField.setVectors([
       { origin: new THREE.Vector3(-1.8, retY, 0.35), dir: new THREE.Vector3(1, 0, 0), len: 3.2 },
       { origin: new THREE.Vector3(1.8, retY, 0.35), dir: new THREE.Vector3(-1, 0, 0), len: 3.2 }
-    ], 0x7fd1ff);
+    ]);
   },
 
   update() {
@@ -3274,11 +3288,15 @@ modules.push({
         len: 0.5
       });
     }
-    addArrowField(this._arrows, 0x7fd1ff);
+    this._arrowGroup = new THREE.Group();
+    content.add(this._arrowGroup);
+    this._arrowField = addArrowField(this._arrows, 0x7fd1ff, this._arrowGroup);
 
     // ---- chart ----
     this._chart = chartEl;
     this._ctx = chartEl.getContext('2d');
+    this._traceA = traceA;
+    this._traceB = traceB;
 
     // ---- HUD ----
     setHud('Crosstalk', String.raw`$V_{\mathrm{NE}}\propto k\,\frac{dV}{dt}$`, [
@@ -3312,16 +3330,15 @@ modules.push({
 
     // ---- 3D spacing update ----
     const half = 0.15 + s * 0.18;
-    const traceA = content.children[0];
-    const traceB = content.children[1];
-    traceA.position.x = -half;
-    traceB.position.x = half;
+    this._traceA.position.x = -half;
+    this._traceB.position.x = half;
 
     // arrows between traces
     for (const a of this._arrows) {
       a.origin.x = -half;
       a.len = 2 * half;
     }
+    this._arrowField.setVectors(this._arrows);
 
     // ---- chart: NEXT & FEXT vs spacing ----
     const ctx = this._ctx;
@@ -3461,7 +3478,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { area: 2e-3, current: 0.2, dist: 5, shield: 'thin' });
+    defaults(st, { area: 2e-3, current: 0.2, dist: 5, shield: 'thin' });
 
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(3.2, 0.12, 2.2),
@@ -3577,10 +3594,7 @@ modules.push({
     this.victim.material.emissiveIntensity = 0.3 + 2.5 * Math.min(1, E2 / 1e-3);
     this.shield.visible = st.shield !== 'none';
     this.shield.material.opacity = st.shield === 'thick' ? 0.42 : 0.24;
-    this.link.geometry.setFromPoints([
-      new THREE.Vector3(-1.65, 0.18, 0),
-      new THREE.Vector3(2.4, 0.9, 0)
-    ]);
+
   },
   tick(dt) {
     const t = performance.now() * 0.001;
@@ -3605,7 +3619,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { tr: 1.0, L: 0.15, Z0: 50, term: 'parallel', spacing: 1.0, phase: 0 });
+    defaults(st, { tr: 1.0, L: 0.15, Z0: 50, term: 'parallel', spacing: 1.0, phase: 0 });
 
     // Board
     const board = new THREE.Mesh(
@@ -3669,7 +3683,13 @@ modules.push({
         len: 0.12
       });
     }
-    addArrowField(this.arrows, 0x7fd1ff);
+    this._arrowGroup = new THREE.Group();
+    content.add(this._arrowGroup);
+    this._arrowField = addArrowField(this.arrows, 0x7fd1ff, this._arrowGroup);
+    this._trace = trace;
+    this._victim = victim;
+    this._term = term;
+    this._loop = loop;
 
     // Chart setup
     const ctx = chartEl.getContext('2d');
@@ -3704,23 +3724,24 @@ modules.push({
     const Efield = 1e-3 * loopArea * (1 / tr) * (1 + Math.abs(Gamma));
 
     // Update trace length visually
-    const trace = content.children.find(c => c.geometry && c.geometry.type === 'BoxGeometry' && c.material.color.getHex() === 0xc9a227);
-    if (trace) {
-      trace.scale.x = L / 0.15;
-      trace.position.x = -0.62 + L / 2;
+    if (this._trace) {
+      this._trace.scale.x = L / 0.15;
+      this._trace.position.x = -0.62 + L / 2;
     }
-    const victim = content.children.find(c => c.geometry && c.geometry.type === 'BoxGeometry' && c.material.color.getHex() === 0x8a8a8a);
-    if (victim) {
-      victim.scale.x = L / 0.15;
-      victim.position.x = -0.62 + L / 2;
-      victim.position.z = spacing * 0.3;
+    if (this._victim) {
+      this._victim.scale.x = L / 0.15;
+      this._victim.position.x = -0.62 + L / 2;
+      this._victim.position.z = spacing * 0.3;
     }
+    for (const a of this.arrows) {
+      a.len = 0.12 * (1 + Math.abs(Gamma) + NEXT * 0.5);
+    }
+    if (this._arrowField) this._arrowField.setVectors(this.arrows);
 
     // Termination visual
-    const term = content.children.find(c => c.geometry && c.geometry.type === 'CylinderGeometry');
-    if (term) {
-      term.visible = st.term !== 'none';
-      term.position.x = -0.62 + L + 0.05;
+    if (this._term) {
+      this._term.visible = st.term !== 'none';
+      this._term.position.x = -0.62 + L + 0.05;
     }
 
     // HUD
@@ -3791,11 +3812,9 @@ modules.push({
 
   tick(dt) {
     this.state.phase += dt;
-    // Animate radiating loop pulse
-    const loop = content.children.find(c => c.geometry && c.geometry.type === 'BufferGeometry' && c.material && c.material.color && c.material.color.getHex() === 0xff9f43);
-    if (loop) {
-      loop.material.opacity = 0.5 + 0.5 * Math.sin(this.state.phase * 3);
-      loop.material.transparent = true;
+    if (this._loop) {
+      this._loop.material.transparent = true;
+      this._loop.material.opacity = 0.5 + 0.5 * Math.sin(this.state.phase * 3);
     }
   },
 
@@ -3838,7 +3857,8 @@ function buildControls(mod) {
       input = document.createElement('input');
       input.type = 'range';
       input.min = c.min; input.max = c.max; input.step = c.step ?? 0.01;
-      input.value = c.value;
+      input.value = mod.state[c.id] ?? c.value;
+      mod.state[c.id] = Number(input.value);
       input.addEventListener('input', () => {
         mod.state[c.id] = parseFloat(input.value);
         mod.update();
@@ -3850,7 +3870,8 @@ function buildControls(mod) {
         opt.value = (typeof o === 'object' && o !== null) ? o.value : o; opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
         input.appendChild(opt);
       });
-      input.value = c.value;
+      input.value = mod.state[c.id] ?? c.value;
+      mod.state[c.id] = input.value;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.value;
         mod.update();
@@ -3858,7 +3879,8 @@ function buildControls(mod) {
     } else if (c.type === 'check') {
       input = document.createElement('input');
       input.type = 'checkbox';
-      input.checked = !!c.value;
+      input.checked = Boolean(mod.state[c.id] ?? c.value);
+      mod.state[c.id] = input.checked;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.checked;
         mod.update();
@@ -4091,7 +4113,7 @@ window.addEventListener('resize', () => {
 
   function getActiveContext() {
     const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
+    const activeModBtn = document.querySelector('#moduleList li.active, .mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel
       ? sel.textContent.trim()

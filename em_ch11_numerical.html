@@ -71,7 +71,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -175,7 +175,31 @@ scene.add(content);
 const chartEl = document.getElementById('chart');
 const chartCtx = chartEl.getContext('2d');
 
-function addArrowField(vectors, color = 0x7fd1ff) {
+function disposeObj(o) {
+  o.traverse((n) => {
+    if (n.geometry) n.geometry.dispose();
+    if (n.material) {
+      if (Array.isArray(n.material)) n.material.forEach((m) => m.dispose());
+      else n.material.dispose();
+    }
+  });
+}
+
+function clearContent() {
+  while (content.children.length) disposeObj(content.children.pop());
+}
+
+function clearGroup(group) {
+  while (group.children.length) disposeObj(group.children.pop());
+}
+
+function defaults(obj, defs) {
+  for (const [k, v] of Object.entries(defs)) {
+    if (obj[k] === undefined) obj[k] = v;
+  }
+}
+
+function addArrowField(vectors, color = 0x7fd1ff, target = content) {
   const group = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({ color });
   const nextVecs = [];
@@ -199,6 +223,7 @@ function addArrowField(vectors, color = 0x7fd1ff) {
   }
   rebuild(vectors);
   group.setVectors = (vecs) => { nextVecs.length = 0; nextVecs.push(...vecs); rebuild(vecs); };
+  target.add(group);
   return group;
 }
 
@@ -264,7 +289,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { N: 16, A: 1, err: 0 });
+    defaults(st, { N: 16, A: 1, err: 0 });
     this.group = new THREE.Group();
     content.add(this.group);
     this.geo = new THREE.BufferGeometry();
@@ -390,7 +415,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { aspect: 1.5, nmax: 8, V0: 5 });
+    defaults(st, { aspect: 1.5, nmax: 8, V0: 5 });
 
     const group = new THREE.Group();
     this.group = group;
@@ -482,7 +507,7 @@ modules.push({
     this.surf.geometry.computeVertexNormals();
 
     // Contours
-    this.contours.clear();
+    clearGroup(this.contours);
     const levels = [0.2, 0.4, 0.6, 0.8];
     for (const lv of levels) {
       const pts = [];
@@ -661,6 +686,7 @@ modules.push({
     }
     this.arrowGroup = new THREE.Group();
     g.add(this.arrowGroup);
+    this.arrowField = addArrowField([], 0xffb347, this.arrowGroup);
 
     this.group = g;
     this.surf = surf;
@@ -702,7 +728,6 @@ modules.push({
     this.surf.geometry.computeVertexNormals();
 
     // E = -grad V arrows
-    this.arrowGroup.clear();
     const eps = 0.02;
     const vecs = [];
     for (const { u, v } of this.arrows) {
@@ -719,7 +744,7 @@ modules.push({
         len: Math.min(0.35, 0.05 + 0.12 * mag / Math.max(V0 / d, 1e-6))
       });
     }
-    addArrowField(vecs, 0xffb347);
+    this.arrowField.setVectors(vecs);
 
     // chart: V(x, d/2) and E_y(x, d/2)
     const ctx = chartEl.getContext('2d');
@@ -836,7 +861,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { N: 24, tol: 1e-4, itersPerFrame: 8, iter: 0, residual: 1, V: null, hist: [], points: null, running: true });
+    defaults(st, { N: 24, tol: 1e-4, itersPerFrame: 8, iter: 0, residual: 1, V: null, hist: [], points: null, running: true });
 
     // 3D node cloud
     st.geo = new THREE.BufferGeometry();
@@ -1033,7 +1058,7 @@ modules.push({
     { id: 'nmax', type: 'range', label: 'n_max (odd terms)', min: 1, max: 20, step: 1, value: 9 }
   ],
   build() {
-    Object.assign(this.state, { a: 2, V0: 5, nmax: 9 });
+    defaults(this.state, { a: 2, V0: 5, nmax: 9 });
     this.group = new THREE.Group();
     content.add(this.group);
 
@@ -1175,7 +1200,7 @@ modules.push({
     { id: 'nmax', label: 'n_max', type: 'range', min: 1, max: 20, step: 1, value: 12 }
   ],
   build() {
-    Object.assign(this.state, { V1: 3, V2: 1, V3: 2, V4: 4, a: 2, nmax: 12 });
+    defaults(this.state, { V1: 3, V2: 1, V3: 2, V4: 4, a: 2, nmax: 12 });
     this.group = new THREE.Group();
     content.add(this.group);
     this.box = new THREE.Mesh(
@@ -1200,6 +1225,9 @@ modules.push({
     this.colors = new Float32Array(this.geo.attributes.position.count * 3);
     this.geo.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
     this.arrows = [];
+    this.arrowGroup = new THREE.Group();
+    this.group.add(this.arrowGroup);
+    this.arrowField = addArrowField([], 0x9fe8ff, this.arrowGroup);
     this.group.position.set(0, 0, 0);
   },
   update() {
@@ -1253,15 +1281,13 @@ modules.push({
     }
     col.needsUpdate = true;
     // arrows showing gradient direction
-    this.arrows.forEach(a => content.remove(a));
-    this.arrows = [];
     const vecs = [];
     for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
       const x = (i + 0.5) * a / 6, y = (j + 0.5) * a / 6;
       const v = V[0] * G(0, x, y) + V[1] * G(1, x, a - y) + V[2] * Gx(2, x, y) + V[3] * Gx(3, a - x, y);
       vecs.push({ origin: new THREE.Vector3((x / a - 0.5) * s * a, (y / a - 0.5) * s * a, 0.02), dir: new THREE.Vector3(0, 0, v / maxV), len: 0.15 });
     }
-    addArrowField(vecs, 0x9fe8ff);
+    this.arrowField.setVectors(vecs);
     setHud('Four-sided trough', 'V=\\sum_{k=1}^{4} V_k \\, G_k(x,y)', [
       { k: 'V1', v: st.V1.toFixed(2) }, { k: 'V2', v: st.V2.toFixed(2) },
       { k: 'V3', v: st.V3.toFixed(2) }, { k: 'V4', v: st.V4.toFixed(2) }
@@ -1313,7 +1339,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { N: 16, Q: 1, d: 1.5, L: 2, rho: [], V: [], segs: [] });
+    defaults(st, { N: 16, Q: 1, d: 1.5, L: 2, rho: [], V: [], segs: [] });
     const g = new THREE.Group();
     st.lineGroup = g; content.add(g);
     st.mat = new THREE.MeshStandardMaterial({ color: 0x7fd1ff, emissive: 0x113355, roughness: 0.4 });
@@ -1325,6 +1351,9 @@ modules.push({
       new THREE.LineBasicMaterial({ color: 0x445566 })
     );
     content.add(st.axis);
+    st.arrowGroup = new THREE.Group();
+    content.add(st.arrowGroup);
+    st.arrowField = addArrowField([], 0x7fd1ff, st.arrowGroup);
     st.ctx = chartEl.getContext('2d');
   },
   update() {
@@ -1383,7 +1412,7 @@ modules.push({
       st.V.push(k * pot);
     }
     // rebuild 3D segments
-    st.lineGroup.clear();
+    clearGroup(st.lineGroup);
     st.segs = [];
     for (let i = 0; i < N; i++) {
       const xi = -L / 2 + (i + 0.5) * h;
@@ -1401,7 +1430,7 @@ modules.push({
       const dir = new THREE.Vector3(-xi, d, 0).normalize();
       vecs.push({ origin: new THREE.Vector3(xi, 0, 0), dir, len: 0.35 });
     }
-    addArrowField(vecs, 0x7fd1ff);
+    st.arrowField.setVectors(vecs);
     setHud('Moment method',
       'V(r)=\\frac{1}{4\\pi\\varepsilon_0}\\int \\frac{\\rho_l(x^{\\prime})}{|r-r^{\\prime}|}dx^{\\prime}',
       [{ k: 'N', v: String(N) }, { k: 'Q', v: Q.toFixed(2) }, { k: 'd', v: d.toFixed(2) }]);
@@ -1489,13 +1518,14 @@ modules.push({
     // residual field arrows
     this.arrows = new THREE.Group();
     this.group.add(this.arrows);
+    this.arrowField = addArrowField([], 0xff7f7f, this.arrows);
 
     this.light = new THREE.DirectionalLight(0xffffff, 1.1);
     this.light.position.set(4, 6, 5);
     this.group.add(this.light);
     this.group.add(new THREE.AmbientLight(0x8899bb, 0.7));
 
-    Object.assign(st, { M: 6, nmax: 4, R: 1.6 });
+    defaults(st, { M: 6, nmax: 4, R: 1.6 });
   },
 
   update() {
@@ -1506,7 +1536,7 @@ modules.push({
     this.wire.scale.setScalar(R);
 
     // rebuild source markers on a ring of radius R*1.35
-    this.srcGroup.clear();
+    clearGroup(this.srcGroup);
     const ringR = R * 1.35;
     for (let m = 0; m < M; m++) {
       const a = (2 * Math.PI * m) / M;
@@ -1516,7 +1546,7 @@ modules.push({
     }
 
     // matching points on the contour
-    this.matchGroup.clear();
+    clearGroup(this.matchGroup);
     const Np = Math.max(8, 2 * (nmax + 1) * 2);
     for (let i = 0; i < Np; i++) {
       const a = (2 * Math.PI * i) / Np;
@@ -1530,9 +1560,8 @@ modules.push({
     const resid = Math.max(0.02, 1.6 / (dof + 1)) * (1 + 0.25 * Math.abs(R - 1.6));
 
     // residual arrows pointing outward from contour
-    this.arrows.clear();
-    const nA = 16;
     const vecs = [];
+    const nA = 16;
     for (let i = 0; i < nA; i++) {
       const a = (2 * Math.PI * i) / nA;
       const dir = new THREE.Vector3(Math.cos(a), 0.35 * Math.sin(3 * a), Math.sin(a)).normalize();
@@ -1542,7 +1571,7 @@ modules.push({
         len: 0.25 + resid * 1.4
       });
     }
-    addArrowField(vecs, 0xff7f7f);
+    this.arrowField.setVectors(vecs);
 
     this.resid = resid;
     this.dof = dof;
@@ -1731,7 +1760,7 @@ modules.push({
     { id: 'epsr', label: 'Relative permittivity eps_r', type: 'range', min: 1, max: 5, step: 0.25, value: 2 }
   ],
   build() {
-    Object.assign(this.state, { level: 2, V0: 5, epsr: 2, mesh: null, nodes: [], tris: [], V: [], cut: [] });
+    defaults(this.state, { level: 2, V0: 5, epsr: 2, mesh: null, nodes: [], tris: [], V: [], cut: [] });
     this.group = new THREE.Group();
     content.add(this.group);
     this.geom = new THREE.BufferGeometry();
@@ -1901,6 +1930,7 @@ modules.push({
     content.add(g);
     this.group = g; this.incLine = incLine; this.refLine = refLine; this.transLine = transLine;
     this.arrowGroup = new THREE.Group(); content.add(this.arrowGroup);
+    this.arrowField = addArrowField([], 0x7fd1ff, this.arrowGroup);
   },
   update() {
     const st = this.state;
@@ -1930,7 +1960,6 @@ modules.push({
     mk(this.transLine, 0, 4, 0.5 * T, 1, 0);
     this.refLine.material.color.setHex(tir ? 0xff4d6d : 0xffb703);
     this.transLine.visible = !tir;
-    this.arrowGroup.clear();
     const arrows = [];
     const dirIn = new THREE.Vector3(Math.cos(th), Math.sin(th), 0);
     const dirRef = new THREE.Vector3(-Math.cos(th), Math.sin(th), 0);
@@ -1938,7 +1967,7 @@ modules.push({
     arrows.push({ origin: new THREE.Vector3(-3.5, 0, 0), dir: dirIn, len: 1.2 });
     arrows.push({ origin: new THREE.Vector3(-1.2, 0, 0), dir: dirRef, len: 1.2 * absR });
     if (!tir) arrows.push({ origin: new THREE.Vector3(1.2, 0, 0), dir: dirTr, len: 1.2 * T });
-    addArrowField(arrows, 0x7fd1ff);
+    this.arrowField.setVectors(arrows);
     setHud('CW reflection', 'R=\\frac{\\sqrt{\\varepsilon_1}\\cos\\theta_i-\\sqrt{\\varepsilon_2}\\cos\\theta_t}{\\sqrt{\\varepsilon_1}\\cos\\theta_i+\\sqrt{\\varepsilon_2}\\cos\\theta_t}', [
       { k: 'eps_r1', v: e1.toFixed(2) },
       { k: 'eps_r2', v: e2.toFixed(2) },
@@ -1995,7 +2024,7 @@ modules.push({
     { id: 'Q', type: 'range', label: 'Charge Q', min: 0.1, max: 2, step: 0.1, value: 1 }
   ],
   build() {
-    Object.assign(this.state, { method: 'FD', N: 32, Q: 1 });
+    defaults(this.state, { method: 'FD', N: 32, Q: 1 });
     this.group = new THREE.Group();
     content.add(this.group);
 
@@ -2124,7 +2153,9 @@ function buildControls(mod) {
     if (c.type === 'range') {
       input = document.createElement('input');
       input.type = 'range';
-      input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value;
+      input.min = c.min; input.max = c.max; input.step = c.step;
+      input.value = mod.state[c.id] ?? c.value;
+      mod.state[c.id] = Number(input.value);
       input.addEventListener('input', () => {
         mod.state[c.id] = parseFloat(input.value);
         mod.update();
@@ -2137,7 +2168,8 @@ function buildControls(mod) {
         opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
         input.appendChild(opt);
       }
-      input.value = c.value;
+      input.value = mod.state[c.id] ?? c.value;
+      mod.state[c.id] = input.value;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.value;
         mod.update();
@@ -2145,7 +2177,8 @@ function buildControls(mod) {
     } else if (c.type === 'check') {
       input = document.createElement('input');
       input.type = 'checkbox';
-      input.checked = !!c.value;
+      input.checked = Boolean(mod.state[c.id] ?? c.value);
+      mod.state[c.id] = input.checked;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.checked;
         mod.update();
@@ -2183,7 +2216,7 @@ function loadModule(mod) {
   active = mod;
   controls.target.set(0, 0, 0);
   if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
-  content.clear();
+  clearContent();
   mod.state = mod.state || {};
   for (const c of mod.controls) {
     if (!(c.id in mod.state)) {
@@ -2357,7 +2390,7 @@ requestAnimationFrame(animate);
 
   function getActiveContext() {
     const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
+    const activeModBtn = document.querySelector('#moduleList li.active, .mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel
       ? sel.textContent.trim()

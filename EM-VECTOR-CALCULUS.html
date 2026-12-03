@@ -95,7 +95,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -192,6 +192,30 @@ controls.target.set(0, 0, 2);
 const labelsEl = document.getElementById('labels');
 const labels = [];
 
+/* ---------- persisted module state ---------- */
+const STATE_KEY = 'em-vector-calculus-v1';
+let persisted = {};
+try { persisted = JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch (e) { persisted = {}; }
+
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(persisted)); } catch (e) { /* storage unavailable */ }
+}
+
+function getState(id, defaults) {
+  let s = persisted[id];
+  if (typeof s !== 'object' || s === null) s = persisted[id] = {};
+  for (const k in defaults) {
+    const d = defaults[k];
+    if (d !== null && typeof d === 'object') {
+      if (typeof s[k] !== 'object' || s[k] === null) s[k] = {};
+      for (const j in d) if (s[k][j] === undefined) s[k][j] = d[j];
+    } else if (typeof s[k] !== typeof d) {
+      s[k] = d;
+    }
+  }
+  return s;
+}
+
 /* ---------- math helpers ---------- */
 function sph(r, th, ph) {
   const t = th * D, p = ph * D;
@@ -215,10 +239,40 @@ function triad(th, ph) {
 }
 
 /* ---------- scene helpers ---------- */
+function disposeNode(obj) {
+  // single-node disposal; call via obj.traverse(disposeNode)
+  if (obj.geometry) obj.geometry.dispose();
+  if (obj.material) {
+    if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+    else obj.material.dispose();
+  }
+}
+
 function clearScene() {
-  for (let i = scene.children.length - 1; i >= 0; i--) scene.remove(scene.children[i]);
+  for (let i = scene.children.length - 1; i >= 0; i--) {
+    const o = scene.children[i];
+    scene.remove(o);
+    o.traverse(disposeNode);
+  }
   labels.forEach(l => l.el.remove());
   labels.length = 0;
+}
+
+function setLinePoints(line, pts) {
+  const pos = line.geometry.getAttribute('position');
+  if (pos && pos.count === pts.length) {
+    for (let i = 0; i < pts.length; i++) pos.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+    pos.needsUpdate = true;
+  } else {
+    line.geometry.dispose();
+    line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  }
+  line.computeLineDistances();
+}
+
+function axisAngleDeg(comp, mag) {
+  if (mag < 1e-12) return NaN;
+  return Math.acos(Math.max(-1, Math.min(1, comp / mag))) / D;
 }
 
 function addBase() {
@@ -280,8 +334,9 @@ function addLabel(text, pos, color) {
   el.textContent = text;
   el.style.color = color || '#e6edf3';
   labelsEl.appendChild(el);
-  labels.push({ el, pos: pos.clone() });
-  return el;
+  const entry = { el, pos: pos.clone() };
+  labels.push(entry);
+  return entry;
 }
 
 function makeSurface(fn, nu, nv) {
@@ -383,14 +438,14 @@ function fmt(n, d) { return n.toFixed(d === undefined ? 3 : d); }
    MODULE 1 — REFERENCE CHEAT SHEET
    ============================================================ */
 function buildModule1() {
-  const st = { r: 5, th: 60, ph: 45 };
+  const st = getState('m1', { r: 5, th: 60, ph: 45 });
 
   hud.innerHTML = `
     <h2>1 · Coordinate Conventions</h2>
     <p class="sub">Live spherical point with its local orthonormal triad.<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/EM-VECTOR-CALCULUS.html" target="_blank" rel="noopener noreferrer" title="View EM-VECTOR-CALCULUS.html commit history on GitHub" aria-label="View EM-VECTOR-CALCULUS.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></p>
-    ${sliderHTML('m1r', 'r (radius)', 1, 8, 5, 0.1, '')}
-    ${sliderHTML('m1th', 'θ (polar, °)', 0, 180, 60, 1, '°')}
-    ${sliderHTML('m1ph', 'φ (azimuth, °)', 0, 360, 45, 1, '°')}
+    ${sliderHTML('m1r', 'r (radius)', 1, 8, st.r, 0.1, '')}
+    ${sliderHTML('m1th', 'θ (polar, °)', 0, 180, st.th, 1, '°')}
+    ${sliderHTML('m1ph', 'φ (azimuth, °)', 0, 360, st.ph, 1, '°')}
     <div class="readout" id="m1out"></div>
 
     <h3>Point Transformations</h3>
@@ -427,6 +482,7 @@ function buildModule1() {
     document.getElementById('m1rv').textContent = st.r.toFixed(1);
     document.getElementById('m1thv').textContent = st.th + '°';
     document.getElementById('m1phv').textContent = st.ph + '°';
+    saveState();
     scene1(st);
     out1(st);
   };
@@ -478,17 +534,17 @@ function scene1(st) {
    MODULE 2 — POINT vs VECTOR LAB (Ex. 1-7-19)
    ============================================================ */
 function buildModule2() {
-  const st = { Ar: 4, Ath: 1, Aph: 6, r: 5, th: 45, ph: 45 };
+  const st = getState('m2', { Ar: 4, Ath: 1, Aph: 6, r: 5, th: 45, ph: 45 });
 
   hud.innerHTML = `
     <h2>2 · Point vs Vector Lab</h2>
     <div class="callout"><b>Teaching moment:</b> A point transform (x = r·sin(θ)·cos(φ)) only locates a point from the origin. A vector transform must sum projections from all three basis vectors — θ̂ and φ̂ also carry x̂, ŷ, ẑ components. Note the <b>−A_φ·sin(φ)</b> term in A_x.</div>
-    ${sliderHTML('m2Ar', 'A_r', -10, 10, 4, 0.1, '')}
-    ${sliderHTML('m2Ath', 'A_θ', -10, 10, 1, 0.1, '')}
-    ${sliderHTML('m2Aph', 'A_φ', -10, 10, 6, 0.1, '')}
-    ${sliderHTML('m2r', 'r', 1, 8, 5, 0.1, '')}
-    ${sliderHTML('m2th', 'θ (°)', 0, 180, 45, 1, '°')}
-    ${sliderHTML('m2ph', 'φ (°)', 0, 360, 45, 1, '°')}
+    ${sliderHTML('m2Ar', 'A_r', -10, 10, st.Ar, 0.1, '')}
+    ${sliderHTML('m2Ath', 'A_θ', -10, 10, st.Ath, 0.1, '')}
+    ${sliderHTML('m2Aph', 'A_φ', -10, 10, st.Aph, 0.1, '')}
+    ${sliderHTML('m2r', 'r', 1, 8, st.r, 0.1, '')}
+    ${sliderHTML('m2th', 'θ (°)', 0, 180, st.th, 1, '°')}
+    ${sliderHTML('m2ph', 'φ (°)', 0, 360, st.ph, 1, '°')}
     <div class="readout" id="m2out"></div>
     <h3>Explicit Breakdown</h3>
     <div class="formula" id="m2brk"></div>
@@ -507,6 +563,7 @@ function buildModule2() {
     document.getElementById('m2rv').textContent = st.r.toFixed(1);
     document.getElementById('m2thv').textContent = st.th + '°';
     document.getElementById('m2phv').textContent = st.ph + '°';
+    saveState();
     scene2(st);
     out2(st);
   };
@@ -570,17 +627,17 @@ function scene2(st) {
    MODULE 3 — TWO-POINT PROJECTION (Ex. 1-7-24)
    ============================================================ */
 function buildModule3() {
-  const st = { r1: 5, th1: 25, ph1: 55, r2: 8, th2: 5, ph2: 75 };
+  const st = getState('m3', { r1: 5, th1: 25, ph1: 55, r2: 8, th2: 5, ph2: 75 });
 
   hud.innerHTML = `
     <h2>3 · Two-Point Projection</h2>
     <p class="sub">Displacement A = P₂ − P₁ and its local spherical projections at P₁.</p>
-    ${sliderHTML('m3r1', 'r₁', 1, 10, 5, 0.1, '')}
-    ${sliderHTML('m3th1', 'θ₁ (°)', 0, 180, 25, 1, '°')}
-    ${sliderHTML('m3ph1', 'φ₁ (°)', 0, 360, 55, 1, '°')}
-    ${sliderHTML('m3r2', 'r₂', 1, 10, 8, 0.1, '')}
-    ${sliderHTML('m3th2', 'θ₂ (°)', 0, 180, 5, 1, '°')}
-    ${sliderHTML('m3ph2', 'φ₂ (°)', 0, 360, 75, 1, '°')}
+    ${sliderHTML('m3r1', 'r₁', 1, 10, st.r1, 0.1, '')}
+    ${sliderHTML('m3th1', 'θ₁ (°)', 0, 180, st.th1, 1, '°')}
+    ${sliderHTML('m3ph1', 'φ₁ (°)', 0, 360, st.ph1, 1, '°')}
+    ${sliderHTML('m3r2', 'r₂', 1, 10, st.r2, 0.1, '')}
+    ${sliderHTML('m3th2', 'θ₂ (°)', 0, 180, st.th2, 1, '°')}
+    ${sliderHTML('m3ph2', 'φ₂ (°)', 0, 360, st.ph2, 1, '°')}
     <div class="readout" id="m3out"></div>
     <h3>3-Step Derivation</h3>
     <div class="formula" id="m3step1"></div>
@@ -594,6 +651,7 @@ function buildModule3() {
       document.getElementById('m3' + k + 'v').textContent =
         (k === 'r1' || k === 'r2') ? st[k].toFixed(1) : st[k] + '°';
     });
+    saveState();
     scene3(st);
     out3(st);
   };
@@ -609,14 +667,15 @@ function out3(st) {
   const mag = A.length();
   const t1 = triad(st.th1, st.ph1);
   const Ar = A.dot(t1.r), Ath = A.dot(t1.th), Aph = A.dot(t1.ph);
-  const ax = Math.acos(A.x / mag) / D;
-  const ay = Math.acos(A.y / mag) / D;
-  const az = Math.acos(A.z / mag) / D;
+  const ax = axisAngleDeg(A.x, mag);
+  const ay = axisAngleDeg(A.y, mag);
+  const az = axisAngleDeg(A.z, mag);
+  const ang = v => Number.isFinite(v) ? fmt(v, 2) + '°' : '—';
 
   document.getElementById('m3out').innerHTML =
     '<b>|A|</b> = ' + fmt(mag) + '<br>'
     + '<b>A_r</b> = ' + fmt(Ar) + ' · <b>A_θ</b> = ' + fmt(Ath) + ' · <b>A_φ</b> = ' + fmt(Aph) + '<br>'
-    + '<b>α_x</b> = ' + fmt(ax, 2) + '° · <b>α_y</b> = ' + fmt(ay, 2) + '° · <b>α_z</b> = ' + fmt(az, 2) + '°';
+    + '<b>α_x</b> = ' + ang(ax) + ' · <b>α_y</b> = ' + ang(ay) + ' · <b>α_z</b> = ' + ang(az);
 
   document.getElementById('m3step1').innerHTML =
     'Step 1 — Cartesian: P₁(' + fmt(P1.x) + ', ' + fmt(P1.y) + ', ' + fmt(P1.z) + ') · P₂(' + fmt(P2.x) + ', ' + fmt(P2.y) + ', ' + fmt(P2.z) + ')';
@@ -624,7 +683,7 @@ function out3(st) {
     'Step 2 — A = ' + fmt(A.x) + ' x̂ ' + (A.y < 0 ? '− ' : '+ ') + fmt(Math.abs(A.y)) + ' ŷ ' + (A.z < 0 ? '− ' : '+ ') + fmt(Math.abs(A.z)) + ' ẑ · |A| = ' + fmt(mag);
   document.getElementById('m3step3').innerHTML =
     'Step 3 — Local projections at P₁: A_r = ' + fmt(Ar) + ' · A_θ = ' + fmt(Ath) + ' · A_φ = ' + fmt(Aph) + '<br>'
-    + 'Axis angles: α_x = ' + fmt(ax, 2) + '° · α_y = ' + fmt(ay, 2) + '° · α_z = ' + fmt(az, 2) + '°';
+    + 'Axis angles: α_x = ' + ang(ax) + ' · α_y = ' + ang(ay) + ' · α_z = ' + ang(az);
 }
 
 function scene3(st) {
@@ -655,29 +714,34 @@ function scene3(st) {
   addLabel('A', P1.clone().add(A.clone().multiplyScalar(0.55)), '#ffd166');
 
   const mag = A.length();
-  const ax = Math.acos(A.x / mag) / D;
-  const ay = Math.acos(A.y / mag) / D;
-  const az = Math.acos(A.z / mag) / D;
-  arcBetween(new THREE.Vector3(1, 0, 0), A, 1.6, 0xff5555);
-  arcBetween(new THREE.Vector3(0, 1, 0), A, 1.6, 0x55ff88);
-  arcBetween(new THREE.Vector3(0, 0, 1), A, 1.6, 0x5599ff);
-  addLabel('α_x=' + fmt(ax, 1) + '°', new THREE.Vector3(1.9, 0.4, 0.4), '#ff5555');
-  addLabel('α_y=' + fmt(ay, 1) + '°', new THREE.Vector3(0.4, 1.9, 0.4), '#55ff88');
-  addLabel('α_z=' + fmt(az, 1) + '°', new THREE.Vector3(0.4, 0.4, 1.9), '#5599ff');
+  if (mag > 1e-9) {
+    const ax = axisAngleDeg(A.x, mag);
+    const ay = axisAngleDeg(A.y, mag);
+    const az = axisAngleDeg(A.z, mag);
+    arcBetween(new THREE.Vector3(1, 0, 0), A, 1.6, 0xff5555);
+    arcBetween(new THREE.Vector3(0, 1, 0), A, 1.6, 0x55ff88);
+    arcBetween(new THREE.Vector3(0, 0, 1), A, 1.6, 0x5599ff);
+    addLabel('α_x=' + fmt(ax, 1) + '°', new THREE.Vector3(1.9, 0.4, 0.4), '#ff5555');
+    addLabel('α_y=' + fmt(ay, 1) + '°', new THREE.Vector3(0.4, 1.9, 0.4), '#55ff88');
+    addLabel('α_z=' + fmt(az, 1) + '°', new THREE.Vector3(0.4, 0.4, 1.9), '#5599ff');
+  }
 }
 
 /* ============================================================
    MODULE 4 — LINE INTEGRALS
    ============================================================ */
+let s4 = null;
+
 function buildModule4() {
-  const st = { preset: 'A' };
+  const st = getState('m4', { preset: 'A' });
+  s4 = null;
 
   hud.innerHTML = `
     <h2>4 · Line Integrals</h2>
     <div class="callout"><b>Teaching moment:</b> For a purely radial field F = f(r) r̂, F · dl = f(r) dr — the angular differentials dθ, dφ, dz vanish because r̂ is orthogonal to θ̂, φ̂, ẑ. A 3D path collapses to a 1D radial integral.</div>
     <div class="btns">
-      <button id="m4A" class="on">Preset A · Cylindrical</button>
-      <button id="m4B">Preset B · Spherical</button>
+      <button id="m4A" class="${st.preset === 'A' ? 'on' : ''}">Preset A · Cylindrical</button>
+      <button id="m4B" class="${st.preset === 'B' ? 'on' : ''}">Preset B · Spherical</button>
     </div>
     <div class="readout" id="m4out"></div>
     <h3>Derivation</h3>
@@ -688,12 +752,14 @@ function buildModule4() {
     st.preset = 'A';
     document.getElementById('m4A').classList.add('on');
     document.getElementById('m4B').classList.remove('on');
+    saveState();
     scene4(st); out4(st);
   });
   document.getElementById('m4B').addEventListener('click', () => {
     st.preset = 'B';
     document.getElementById('m4B').classList.add('on');
     document.getElementById('m4A').classList.remove('on');
+    saveState();
     scene4(st); out4(st);
   });
   scene4(st); out4(st);
@@ -718,46 +784,61 @@ function out4(st) {
 }
 
 function scene4(st) {
-  clearScene();
-  addBase();
+  const A = st.preset === 'A';
+  const P1 = A ? cyl(4, 25, 2) : sph(3, 50, 20);
+  const P2 = A ? cyl(1, 10, 4) : sph(2, 75, 80);
+  const fieldFn = A ? (r) => Math.pow(r, -1.5) : (r) => Math.pow(r, -2);
+  const color = A ? 0x5599ff : 0xff4fd8;
 
-  let P1, P2, fieldFn, color;
-  if (st.preset === 'A') {
-    P1 = cyl(4, 25, 2);
-    P2 = cyl(1, 10, 4);
-    fieldFn = (r) => Math.pow(r, -1.5);
-    color = 0x5599ff;
-  } else {
-    P1 = sph(3, 50, 20);
-    P2 = sph(2, 75, 80);
-    fieldFn = (r) => Math.pow(r, -2);
-    color = 0xff4fd8;
-  }
-
-  // field arrows along radial directions at several radii
+  const dirs = [];
   for (let i = 0; i < 8; i++) {
     const ang = i * 45 * D;
-    const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.15).normalize();
-    for (let r = 1.5; r <= 6; r += 1.5) {
+    dirs.push(new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.15).normalize());
+  }
+  const radii = [1.5, 3, 4.5, 6];
+
+  if (!s4) {
+    clearScene();
+    addBase();
+    s4 = { arrows: [] };
+
+    dirs.forEach(dir => {
+      radii.forEach(r => {
+        const a = addArrow(dir, fieldFn(r) * 3, color, dir.clone().multiplyScalar(r));
+        s4.arrows.push({ a, dir, r });
+      });
+    });
+
+    s4.p1 = addPoint(P1, 0x55ff88, 0.13);
+    s4.l1 = addLabel('start', P1.clone().multiplyScalar(1.08), '#55ff88');
+    s4.p2 = addPoint(P2, 0xff5555, 0.13);
+    s4.l2 = addLabel('end', P2.clone().multiplyScalar(1.08), '#ff5555');
+
+    const pts = [];
+    for (let i = 0; i <= 60; i++) pts.push(P1.clone().lerp(P2, i / 60));
+    s4.curve = addLine(pts, 0xffd166);
+    s4.radial = addLine(radialPath(P1, P2), 0x8899aa, true);
+  } else {
+    for (const { a, dir, r } of s4.arrows) {
       const len = fieldFn(r) * 3;
-      addArrow(dir, len, color, dir.clone().multiplyScalar(r));
+      a.setDirection(dir);
+      a.setLength(len, Math.min(0.35, len * 0.18), Math.min(0.2, len * 0.1));
+      a.setColor(color);
     }
+
+    s4.p1.position.copy(P1);
+    s4.l1.pos.copy(P1).multiplyScalar(1.08);
+    s4.p2.position.copy(P2);
+    s4.l2.pos.copy(P2).multiplyScalar(1.08);
+
+    const pts = [];
+    for (let i = 0; i <= 60; i++) pts.push(P1.clone().lerp(P2, i / 60));
+    setLinePoints(s4.curve, pts);
+    setLinePoints(s4.radial, radialPath(P1, P2));
   }
+}
 
-  addPoint(P1, 0x55ff88, 0.13);
-  addLabel('start', P1.clone().multiplyScalar(1.08), '#55ff88');
-  addPoint(P2, 0xff5555, 0.13);
-  addLabel('end', P2.clone().multiplyScalar(1.08), '#ff5555');
-
-  // 3D curve connecting them
-  const pts = [];
-  for (let i = 0; i <= 60; i++) {
-    const t = i / 60;
-    pts.push(P1.clone().lerp(P2, t));
-  }
-  addLine(pts, 0xffd166);
-
-  // radial projection path (straight radial line)
+function radialPath(P1, P2) {
   const r1 = P1.length(), r2 = P2.length();
   const u1 = P1.clone().normalize(), u2 = P2.clone().normalize();
   const rp = [];
@@ -767,14 +848,14 @@ function scene4(st) {
     const u = u1.clone().lerp(u2, t).normalize();
     rp.push(u.multiplyScalar(r));
   }
-  addLine(rp, 0x8899aa, true);
+  return rp;
 }
 
 /* ============================================================
    MODULE 5 — SURFACES & VOLUME
    ============================================================ */
 function buildModule5() {
-  const st = { preset: 'A', faces: { r1: true, r7: true, th10: true, th80: true, ph20: true, ph180: true } };
+  const st = getState('m5', { preset: 'A', faces: { r1: true, r7: true, th10: true, th80: true, ph20: true, ph180: true } });
 
   hud.innerHTML = `
     <h2>5 · Surfaces & Volume</h2>
@@ -784,9 +865,9 @@ function buildModule5() {
     <div class="formula">Wedge (φ = const): dS = r·dr·dθ</div>
     <div class="formula">Convert limits: Δφ = 160° = 8π/9 rad · Δθ = 70° = 7π/18 rad</div>
     <div class="btns">
-      <button id="m5A" class="on">A · Spherical Wedge</button>
-      <button id="m5B">B · Cyl. Patch Flux</button>
-      <button id="m5C">C · Sph. Patch Flux</button>
+      <button id="m5A" class="${st.preset === 'A' ? 'on' : ''}">A · Spherical Wedge</button>
+      <button id="m5B" class="${st.preset === 'B' ? 'on' : ''}">B · Cyl. Patch Flux</button>
+      <button id="m5C" class="${st.preset === 'C' ? 'on' : ''}">C · Sph. Patch Flux</button>
     </div>
     <div id="m5faces"></div>
     <div class="readout" id="m5out"></div>
@@ -795,6 +876,7 @@ function buildModule5() {
   const setPreset = (p) => {
     st.preset = p;
     ['A', 'B', 'C'].forEach(x => document.getElementById('m5' + x).classList.toggle('on', x === p));
+    saveState();
     scene5(st); out5(st);
   };
   document.getElementById('m5A').addEventListener('click', () => setPreset('A'));
@@ -808,17 +890,17 @@ function out5(st) {
   if (st.preset === 'A') {
     facesEl.innerHTML = `
       <h3>Bounding Faces</h3>
-      <div class="chk"><input type="checkbox" id="f_r1" checked><span class="swatch" style="background:#ff5555"></span> S_(r=1) = 2.27</div>
-      <div class="chk"><input type="checkbox" id="f_r7" checked><span class="swatch" style="background:#ff8888"></span> S_(r=7) = 110.99</div>
-      <div class="chk"><input type="checkbox" id="f_th10" checked><span class="swatch" style="background:#55ff88"></span> S_(θ=10°) = 11.64</div>
-      <div class="chk"><input type="checkbox" id="f_th80" checked><span class="swatch" style="background:#88ffaa"></span> S_(θ=80°) = 66.00</div>
-      <div class="chk"><input type="checkbox" id="f_ph20" checked><span class="swatch" style="background:#5599ff"></span> S_(φ=20°) = 29.32</div>
-      <div class="chk"><input type="checkbox" id="f_ph180" checked><span class="swatch" style="background:#88bbff"></span> S_(φ=180°) = 29.32</div>
+      <div class="chk"><input type="checkbox" id="f_r1" ${st.faces.r1 ? 'checked' : ''}><span class="swatch" style="background:#ff5555"></span> S_(r=1) = 2.27</div>
+      <div class="chk"><input type="checkbox" id="f_r7" ${st.faces.r7 ? 'checked' : ''}><span class="swatch" style="background:#ff8888"></span> S_(r=7) = 110.99</div>
+      <div class="chk"><input type="checkbox" id="f_th10" ${st.faces.th10 ? 'checked' : ''}><span class="swatch" style="background:#55ff88"></span> S_(θ=10°) = 11.64</div>
+      <div class="chk"><input type="checkbox" id="f_th80" ${st.faces.th80 ? 'checked' : ''}><span class="swatch" style="background:#88ffaa"></span> S_(θ=80°) = 66.00</div>
+      <div class="chk"><input type="checkbox" id="f_ph20" ${st.faces.ph20 ? 'checked' : ''}><span class="swatch" style="background:#5599ff"></span> S_(φ=20°) = 29.32</div>
+      <div class="chk"><input type="checkbox" id="f_ph180" ${st.faces.ph180 ? 'checked' : ''}><span class="swatch" style="background:#88bbff"></span> S_(φ=180°) = 29.32</div>
     `;
     ['r1', 'r7', 'th10', 'th80', 'ph20', 'ph180'].forEach(k => {
       const cb = document.getElementById('f_' + k);
       cb.checked = st.faces[k];
-      cb.addEventListener('change', () => { st.faces[k] = cb.checked; scene5(st); });
+      cb.addEventListener('change', () => { st.faces[k] = cb.checked; saveState(); scene5(st); });
     });
     document.getElementById('m5out').innerHTML =
       '<b>r ∈ [1, 7] · θ ∈ [10°, 80°] · φ ∈ [20°, 180°]</b><br>'
@@ -962,15 +1044,18 @@ function scene5(st) {
 /* ============================================================
    MODULE 6 — TRIPLE INTEGRAL (Ex. 1-7-28)
    ============================================================ */
+let s6 = null;
+
 function buildModule6() {
-  const st = { x: 6, y: 0, z: 4 };
+  const st = getState('m6', { x: 6, y: 0, z: 4 });
+  s6 = null;
 
   hud.innerHTML = `
     <h2>6 · Triple Volume Integral</h2>
     <p class="sub">∭ 5·x²·y⁴·z⁵ dx dy dz over x ∈ [5, 7], y ∈ [−3, 3], z ∈ [2, 6].</p>
-    ${sliderHTML('m6x', 'X slice', 5, 7, 6, 0.05, '')}
-    ${sliderHTML('m6y', 'Y slice', -3, 3, 0, 0.05, '')}
-    ${sliderHTML('m6z', 'Z slice', 2, 6, 4, 0.05, '')}
+    ${sliderHTML('m6x', 'X slice', 5, 7, st.x, 0.05, '')}
+    ${sliderHTML('m6y', 'Y slice', -3, 3, st.y, 0.05, '')}
+    ${sliderHTML('m6z', 'Z slice', 2, 6, st.z, 0.05, '')}
     <div class="readout" id="m6out"></div>
     <h3>Separable Breakdown</h3>
     <div class="formula">5 × (218/3) × (486/5) × (23296/3) = 274,240,512</div>
@@ -984,6 +1069,7 @@ function buildModule6() {
     document.getElementById('m6xv').textContent = st.x.toFixed(2);
     document.getElementById('m6yv').textContent = st.y.toFixed(2);
     document.getElementById('m6zv').textContent = st.z.toFixed(2);
+    saveState();
     scene6(st);
     out6(st);
   };
@@ -1003,10 +1089,22 @@ function out6(st) {
 }
 
 function scene6(st) {
+  const x1 = 5, x2 = 7, y1 = -3, y2 = 3, z1 = 2, z2 = 6;
+
+  if (s6) {
+    s6.sx.position.x = st.x;
+    s6.sy.position.y = st.y;
+    s6.sz.position.z = st.z;
+    s6.marker.position.set(st.x, st.y, st.z);
+    const val = f6(st.x, st.y, st.z).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    s6.label.pos.set(st.x, st.y, st.z).multiplyScalar(1.05);
+    s6.label.el.textContent = 'f = ' + val;
+    return;
+  }
+
   clearScene();
   addBase();
 
-  const x1 = 5, x2 = 7, y1 = -3, y2 = 3, z1 = 2, z2 = 6;
   const fmax = f6(7, 3, 6);
 
   // wireframe box
@@ -1073,9 +1171,11 @@ function scene6(st) {
 
   // slice point marker
   const sp = new THREE.Vector3(st.x, st.y, st.z);
-  addPoint(sp, 0xffd166, 0.1);
-  addLabel('f = ' + f6(st.x, st.y, st.z).toLocaleString('en-US', { maximumFractionDigits: 0 }),
+  const marker = addPoint(sp, 0xffd166, 0.1);
+  const label = addLabel('f = ' + f6(st.x, st.y, st.z).toLocaleString('en-US', { maximumFractionDigits: 0 }),
     sp.clone().multiplyScalar(1.05), '#ffd166');
+
+  s6 = { sx, sy, sz, marker, label };
 }
 
 /* ============================================================
@@ -1090,15 +1190,20 @@ const builders = {
   '6': buildModule6
 };
 
-document.querySelectorAll('#sidebar nav button').forEach(btn => {
+const navBtns = Array.from(document.querySelectorAll('#sidebar nav button'));
+navBtns.forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('#sidebar nav button').forEach(b => b.classList.remove('active'));
+    navBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    persisted.active = btn.dataset.mod;
+    saveState();
     builders[btn.dataset.mod]();
   });
 });
 
-buildModule1();
+const initialMod = (persisted.active && builders[persisted.active]) ? persisted.active : '1';
+navBtns.forEach(b => b.classList.toggle('active', b.dataset.mod === initialMod));
+builders[initialMod]();
 </script>
 <!-- Ask Gemini In-App Continuous Chat Popover -->
 <style>
@@ -1284,27 +1389,26 @@ buildModule1();
 
   let selectedText = '';
   let lastRect = null;
+  let isHidden = true;
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
-    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
-    const secTitle = sel
-      ? sel.textContent.trim()
-      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+    const hudTitleEl = document.querySelector('#hud h2');
+    const activeModBtn = document.querySelector('#sidebar nav button.active');
+    const secTitle = hudTitleEl
+      ? hudTitleEl.textContent.trim()
+      : (activeModBtn ? activeModBtn.textContent.trim() : document.title);
 
-    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
-    let hudRows = [];
-    if (kvRows.length >= 2) {
-      for (let i = 0; i + 1 < kvRows.length; i += 2) {
-        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
-      }
-    } else {
-      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
-        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
-    }
+    const hudRows = [];
+    document.querySelectorAll('#hud .readout').forEach(el => {
+      const t = el.textContent.replace(/\s+/g, ' ').trim();
+      if (t) hudRows.push(t);
+    });
+    document.querySelectorAll('#hud .row').forEach(row => {
+      const l = row.querySelector('label');
+      const v = row.querySelector('.val');
+      if (l && v) hudRows.push(`${l.textContent.trim()}: ${v.textContent.trim()}`);
+    });
     return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
   }
 
@@ -1380,7 +1484,6 @@ buildModule1();
   pill.addEventListener('click', () => {
     const wasHidden = isHidden;
     isHidden = false;
-    if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
     pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';
@@ -1393,6 +1496,7 @@ buildModule1();
   });
 
   function closeBox() {
+    isHidden = true;
     box.style.display = 'none';
     pill.style.display = 'none';
   }

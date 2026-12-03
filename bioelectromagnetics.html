@@ -85,7 +85,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -217,7 +217,7 @@ const content = new THREE.Group();
 scene.add(content);
 
 /* ---------- helpers exposed to modules ---------- */
-function addArrowField(vectors, color = 0x7fd1ff) {
+function addArrowField(vectors, color = 0x7fd1ff, target = content) {
   const group = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({ color });
   for (const v of vectors) {
@@ -259,7 +259,7 @@ function addArrowField(vectors, color = 0x7fd1ff) {
       group.add(head);
     }
   };
-  content.add(group);
+  target.add(group);
   return group;
 }
 
@@ -317,6 +317,7 @@ function disposeNode(node) {
 /* ============================================================
    MODULE REGISTRY
    ============================================================ */
+const controlInputs = new Map();
 const modules = [];
 
 modules.push({
@@ -400,8 +401,16 @@ modules.push({
 
     // Tissue presets
     const presets = { nerve: 0.5, muscle: 0.4, blood: 0.7, fat: 0.03 };
-    if (st.tissue && presets[st.tissue] !== undefined) {
-      st.sigma = presets[st.tissue];
+    if (this._lastTissue !== st.tissue) {
+      if (st.tissue && presets[st.tissue] !== undefined) {
+        st.sigma = presets[st.tissue];
+      }
+      this._lastTissue = st.tissue;
+      const ctl = controlInputs.get('sigma');
+      if (ctl) {
+        ctl.input.value = String(st.sigma);
+        ctl.valSpan.textContent = String(st.sigma);
+      }
     }
 
     const sigma = Math.max(1e-6, st.sigma);
@@ -649,7 +658,7 @@ modules.push({
     const d = Math.max(1, st.myelin) * 1e-9;            // m
     const rhoA = Math.max(0.5, st.rhoA);                // ohm-m
     const epsM = 5.0e-11;                               // F/m membrane permittivity
-    const rhoM = 1.0e7;                                 // ohm-m membrane resistivity
+    const rhoM = 3.0e-1;                                // ohm-m^2 specific membrane resistivity
 
     const Cm = (2 * Math.PI * a * epsM) / Math.max(d, 1e-12);
     const Ra = rhoA / (Math.PI * a * a);
@@ -663,8 +672,8 @@ modules.push({
     const lamEff = lam * Math.sqrt(myelinFactor);
 
     // propagation estimate (m/s) — unmyelinated ~ sqrt(d), myelinated ~ d
-    const vUnmy = 1.1 * Math.sqrt(a * 1e6) * 1e-3;
-    const vMy = st.myelinated ? 6.0 * (a * 1e6) * 1e-3 : vUnmy;
+    const vUnmy = 1.1 * Math.sqrt(a * 1e6);
+    const vMy = st.myelinated ? 6.0 * (a * 1e6) : vUnmy;
     const v = st.myelinated ? vMy : vUnmy;
 
     // 3D scaling
@@ -844,7 +853,7 @@ modules.push({
     this.rayGroup = new THREE.Group();
     this.group.add(this.rayGroup);
     this.rayVectors = [{ origin: new THREE.Vector3(-3.2, 0, 0), dir: new THREE.Vector3(1, 0, 0), len: 3.2 }];
-    addArrowField(this.rayVectors, 0xffd166);
+    this.rayField = addArrowField(this.rayVectors, 0xffd166, this.rayGroup);
 
     // small marker sphere at entry point
     const dotGeo = new THREE.SphereGeometry(0.09, 12, 12);
@@ -887,14 +896,11 @@ modules.push({
     this.rayVectors[0].origin.set(-3.2 * Math.cos(ang), -3.2 * Math.sin(ang), 0);
     this.dot.position.set(-3.2 * Math.cos(ang), -3.2 * Math.sin(ang), 0);
 
-    // rebuild arrow field (cheap: only one arrow)
-    // remove old arrow meshes from rayGroup
-    while (this.rayGroup.children.length > 0 && this.rayGroup.children.length < 200) {
-      const c = this.rayGroup.children.pop();
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
+    if (this.rayField) {
+      this.rayField.setVectors(this.rayVectors);
+    } else {
+      this.rayField = addArrowField(this.rayVectors, 0xffd166, this.rayGroup);
     }
-    addArrowField(this.rayVectors, 0xffd166);
 
     // 2D chart
     const ctx = chartEl.getContext('2d');
@@ -1130,6 +1136,7 @@ modules.push({
 
     // Field vectors ring (rebuilt in update)
     this.fieldGroup = new THREE.Group();
+    this.fieldArrows = null;
     this.group.add(this.fieldGroup);
 
     // Lead axis indicator
@@ -1168,12 +1175,6 @@ modules.push({
     this.leadTip.rotation.z = leadAngle - Math.PI / 2;
 
     // Rebuild field vectors on a ring in the xy-plane
-    while (this.fieldGroup.children.length) {
-      const c = this.fieldGroup.children.pop();
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
-    }
-
     const k = 1 / (4 * Math.PI * sigma);
     const ringR = 0.55;
     const vectors = [];
@@ -1195,7 +1196,11 @@ modules.push({
         len: Math.max(0.08, len)
       });
     }
-    addArrowField(vectors, 0x7fd1ff);
+    if (this.fieldArrows) {
+      this.fieldArrows.setVectors(vectors);
+    } else {
+      this.fieldArrows = addArrowField(vectors, 0x7fd1ff, this.fieldGroup);
+    }
 
     // HUD values
     const r = 0.10; // 10 cm
@@ -1620,6 +1625,7 @@ modules.push({
 
     // field vectors (rebuilt in update)
     this.fieldGroup = new THREE.Group();
+    this.fieldArrows = null;
     content.add(this.fieldGroup);
 
     // ground grid hint
@@ -1645,11 +1651,6 @@ modules.push({
     const amp = ampMap[st.signal];
 
     // rebuild field arrows
-    while (this.fieldGroup.children.length && this.fieldGroup.children.length < 200) {
-      const c = this.fieldGroup.children.pop();
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
-    }
     const vectors = [];
     const n = 10;
     for (let i = 0; i < n; i++) {
@@ -1660,7 +1661,11 @@ modules.push({
       const len = 0.25 + 0.35 * (B / 1e-12);
       vectors.push({ origin, dir, len: Math.min(len, 0.9) });
     }
-    addArrowField(vectors, 0x7fd1ff);
+    if (this.fieldArrows) {
+      this.fieldArrows.setVectors(vectors);
+    } else {
+      this.fieldArrows = addArrowField(vectors, 0x7fd1ff, this.fieldGroup);
+    }
 
     // coil position reflects distance
     this.coil.position.set(1.2 + st.distance * 0.09, 0.4, 0.2);
@@ -1800,6 +1805,7 @@ modules.push({
 
     // Incident EM wave arrows (rebuilt in update)
     this.arrowGroup = new THREE.Group();
+    this.fieldArrows = null;
     content.add(this.arrowGroup);
 
     // Chart canvas setup
@@ -1847,11 +1853,6 @@ modules.push({
     this.hotspot.scale.setScalar(0.85 + 0.35 * heat);
 
     // Rebuild incident wave arrows
-    while (this.arrowGroup.children.length > 0) {
-      const c = this.arrowGroup.children.pop();
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
-    }
     const vectors = [];
     const n = 14;
     for (let i = 0; i < n; i++) {
@@ -1861,7 +1862,11 @@ modules.push({
       const dir = new THREE.Vector3(-Math.cos(a), 0.15, -Math.sin(a)).normalize();
       vectors.push({ origin, dir, len: 0.55 + 0.35 * (E / 1000) });
     }
-    addArrowField(vectors, 0x7fd1ff);
+    if (this.fieldArrows) {
+      this.fieldArrows.setVectors(vectors);
+    } else {
+      this.fieldArrows = addArrowField(vectors, 0x7fd1ff, this.arrowGroup);
+    }
 
     // Draw SAR vs frequency chart
     const ctx = this.ctx;
@@ -2175,6 +2180,7 @@ let rafId = 0;
 function buildControls(mod) {
   const host = document.getElementById('controls');
   host.innerHTML = '';
+  controlInputs.clear();
   if (!mod.state) mod.state = {};
   for (const c of (mod.controls || [])) {
     const wrap = document.createElement('div');
@@ -2194,6 +2200,7 @@ function buildControls(mod) {
       input.value = c.value ?? c.min ?? 0;
       (mod.state || (mod.state = {}))[c.id] = Number(input.value);
       valSpan.textContent = String((mod.state || (mod.state = {}))[c.id]);
+      controlInputs.set(c.id, { input, valSpan });
       input.addEventListener('input', () => {
         (mod.state || (mod.state = {}))[c.id] = Number(input.value);
         valSpan.textContent = String((mod.state || (mod.state = {}))[c.id]);

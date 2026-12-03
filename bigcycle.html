@@ -471,7 +471,6 @@ modules.push({
         node.scale.setScalar(s);
         if (node.material) {
           node.material.opacity = 0.45 + t * 0.55;   // low = dim, high = solid
-          node.material.emissiveIntensity = t;
         }
       }
     }
@@ -733,11 +732,11 @@ modules.push({
     }
     ctx.stroke();
     const realReturn = st.inflation - st.money_supply;
-    setHud('Changing Value of Money', '$r = i - \\pi$', [
+    setHud('Changing Value of Money', '$R = \\pi - M_s$', [
       { k: 'Money Supply', v: st.money_supply.toFixed(1) + '%' },
       { k: 'Gold Price', v: '$' + st.gold_price.toFixed(0) },
       { k: 'Inflation', v: st.inflation.toFixed(1) + '%' },
-      { k: 'Real Return', v: realReturn.toFixed(1) + '%' }
+      { k: 'Inflation − Money Growth', v: realReturn.toFixed(1) + '%' }
     ]);
   },
   lesson: String.raw`<p>Money's value changes over time. <strong>Hard money</strong> (gold, silver) maintains value but limits growth. <strong>Fiat money</strong> (paper currency) can be expanded to support growth but loses value through inflation.</p><p>Over the past 100+ years, all major currencies have lost value against gold. The US dollar lost ~97% of its purchasing power since 1913. Understanding this helps explain why central banks print money during crises and why holding cash is a losing long-term strategy.</p>`,
@@ -1019,7 +1018,6 @@ modules.push({
     const st = this.state;
     if (id === 'cash_pct' || id === 'gold_pct' || id === 'bonds_pct' || id === 'equities_pct') {
       st.divers = 'custom';
-      const sel = controlsEl.querySelector('select');
       // keep the diversification dropdown in sync with the now-custom state
       document.querySelectorAll('select').forEach(s => {
         for (const o of s.options) if (o.value === 'custom') { s.value = 'custom'; break; }
@@ -1171,7 +1169,7 @@ modules.push({
       return { name: e.name, power: Math.max(0, 1 - dist / e.width) };
     });
     const leader = powers.reduce((a, b) => a.power > b.power ? a : b);
-    setHud('500 Years of Empires', '$P(t) = e^{-|t - t_{peak}|/\\sigma}$', [
+    setHud('500 Years of Empires', '$P(t) = \\max(0,\\, 1 - |t - t_{peak}|/w)$', [
       { k: 'Year', v: st.year.toFixed(0) },
       { k: 'Leading Power', v: leader.name },
       { k: 'Leader Power', v: (leader.power * 100).toFixed(0) + '%' }
@@ -1940,15 +1938,18 @@ function selectModule(idx) {
     (root || document).querySelectorAll("input[type=range]").forEach(bcStyleSlider);
   }
   bcApplySliders(document);
-  const bcObs = new MutationObserver((muts) => {
-    for (const m of muts) for (const n of m.addedNodes) {
-      if (n.nodeType === 1) {
-        if (n.matches && n.matches("input[type=range]")) bcStyleSlider(n);
-        if (n.querySelectorAll) bcApplySliders(n);
+  if (!window.__bcObsAttached) {
+    window.__bcObsAttached = true;
+    const bcObs = new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType === 1) {
+          if (n.matches && n.matches("input[type=range]")) bcStyleSlider(n);
+          if (n.querySelectorAll) bcApplySliders(n);
+        }
       }
-    }
-  });
-  bcObs.observe(document.body, { childList: true, subtree: true });
+    });
+    bcObs.observe(document.body, { childList: true, subtree: true });
+  }
 
 // === EMCRAFT_ORPHAN_WIRING_FIX ===
 // Wires secondary controls that were declared but never read in their module's

@@ -258,7 +258,7 @@
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -403,8 +403,7 @@ scene.add(content);
    ============================================================ */
 function disposeObj(o) {
   o.traverse(n => {
-    const isSharedArrowGeo = n.isArrowHelper || (n.parent && n.parent.isArrowHelper);
-    if (!isSharedArrowGeo && n.geometry) n.geometry.dispose();
+    if (n.geometry) n.geometry.dispose();
     if (n.material) {
       if (Array.isArray(n.material)) n.material.forEach(m => m.dispose());
       else n.material.dispose();
@@ -434,6 +433,18 @@ function addGrid(group, size = 8, y = -2.2) {
   const g = new THREE.GridHelper(size, 16, 0x1e293b, 0x1e293b);
   g.position.y = y;
   group.add(g);
+}
+
+function setLinePoints(line, pts) {
+  const pos = line.geometry.attributes.position;
+  if (pos && pos.count === pts.length) {
+    for (let i = 0; i < pts.length; i++) pos.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
+    pos.needsUpdate = true;
+    line.geometry.computeBoundingSphere();
+  } else {
+    line.geometry.dispose();
+    line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  }
 }
 
 function addArrowField(group, fn, opts = {}) {
@@ -557,7 +568,7 @@ modules.push({
 
     const F = q1 * q2 / (r * r);
     this._force.position.set(-r / 2, 0, 0);
-    this._force.setDirection(new THREE.Vector3(q1 * q2 >= 0 ? 1 : -1, 0, 0));
+    this._force.setDirection(new THREE.Vector3(q1 * q2 >= 0 ? -1 : 1, 0, 0));
     const fLen = Math.max(0.001, Math.min(Math.abs(F) * 0.5, 1.2)); this._force.visible = Math.abs(F) > 1e-5; this._force.setLength(fLen, Math.min(0.2, fLen * 0.35), Math.min(0.12, fLen * 0.2));
 
     setHud("Coulomb's Law",
@@ -984,20 +995,25 @@ modules.push({
     clearContent(); addGrid(content); addAxes(content);
     camera.position.set(4.6, 3.6, 5.6); controls.target.set(0, 0, 0);
     this._loop = new THREE.Group(); content.add(this._loop);
+    this._loopLine = null;
     this._arrows = [];
     this._t = 0;
     this.update();
   },
   update() {
     const R = this.state.R, dBdt = this.state.dBdt;
-    while (this._loop.children.length) { const c = this._loop.children.pop(); disposeObj(c); }
     const pts = [];
     for (let k = 0; k <= 80; k++) {
       const a = (k / 80) * Math.PI * 2;
       pts.push(new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R));
     }
-    this._loop.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 })));
+    if (!this._loopLine) {
+      this._loopLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 }));
+      this._loop.add(this._loopLine);
+    } else {
+      setLinePoints(this._loopLine, pts);
+    }
 
     for (const a of this._arrows) { content.remove(a); disposeObj(a); }
     this._arrows = [];
@@ -1068,6 +1084,7 @@ modules.push({
     this._eArrows = [];
     this._bArrows = [];
     this._loops = new THREE.Group(); content.add(this._loops);
+    this._bLoop = null;
     this.update();
   },
   update() {
@@ -1097,28 +1114,35 @@ modules.push({
       }
     }
 
-    while (this._loops.children.length) { const c = this._loops.children.pop(); disposeObj(c); }
     for (const a of this._bArrows) { content.remove(a); disposeObj(a); }
     this._bArrows = [];
+    const rLoop = R * 0.55;
+    const B = Id * rLoop / (2 * Math.PI * R * R);
     if (showB) {
-      const r = R * 0.55;
       const pts = [];
       for (let k = 0; k <= 80; k++) {
         const a = (k / 80) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        pts.push(new THREE.Vector3(Math.cos(a) * rLoop, 0, Math.sin(a) * rLoop));
       }
-      this._loops.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.85 })));
-      const B = Id * r / (2 * Math.PI * R * R);
+      if (!this._bLoop) {
+        this._bLoop = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.85 }));
+        this._loops.add(this._bLoop);
+      } else {
+        this._bLoop.visible = true;
+        setLinePoints(this._bLoop, pts);
+      }
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const dir = new THREE.Vector3(-z, 0, x).normalize().multiplyScalar(Math.sign(B));
+        const x = Math.cos(a) * rLoop, z = Math.sin(a) * rLoop;
+        const dir = new THREE.Vector3(z, 0, -x).normalize().multiplyScalar(Math.sign(B));
         const L = Math.min(Math.abs(B) * 0.45, 0.35);
         if (L < 0.02) continue;
         const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(x, 0, z), L, 0xf472b6, L * 0.35, L * 0.2);
         content.add(arrow); this._bArrows.push(arrow);
       }
+    } else if (this._bLoop) {
+      this._bLoop.visible = false;
     }
 
     const Bedge = Id * (R * 0.55) / (2 * Math.PI * R * R);
@@ -1367,8 +1391,7 @@ modules.push({
       const r = Math.abs(f(th)) / fmax * scale;
       pts.push(new THREE.Vector3(r * Math.sin(th), r * Math.cos(th), 0));
     }
-    d.curve.geometry.dispose();
-    d.curve.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    setLinePoints(d.curve, pts);
     d.wire.scale.set(1, L / 0.5, 1);
     d.group.rotation.y = this._t * 0.35;
     const D = Math.max(0, Math.min(1, Math.abs(f(Math.PI / 2)) / fmax));
@@ -1404,6 +1427,7 @@ modules.push({
 const moduleListEl  = document.getElementById('module-list');
 
 const STORE_KEY = 'em-kraus-lab-progress';
+const STATE_KEY = 'em-kraus-lab-state';
 let activeIdx = 0;
 
 function loadProgress() {
@@ -1413,7 +1437,15 @@ function loadProgress() {
 function saveProgress(p) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
 }
+function loadStates() {
+  try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}'); }
+  catch (e) { return {}; }
+}
+function saveStates() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(moduleStates)); } catch (e) {}
+}
 let progress = loadProgress();
+const moduleStates = loadStates();
 
 function buildModuleList() {
   moduleListEl.innerHTML = '';
@@ -1431,6 +1463,12 @@ function buildModuleList() {
 function buildControls(mod) {
   controlsEl.innerHTML = '<div class="ctl-title">Parameters</div>';
   if (!mod.state) mod.state = {};
+  const persisted = mod.id ? moduleStates[mod.id] : null;
+  if (persisted && typeof persisted === 'object') {
+    for (const k in persisted) {
+      if (!(k in mod.state)) mod.state[k] = persisted[k];
+    }
+  }
   (mod.controls || []).forEach((c) => {
     if (!(c.id in mod.state)) mod.state[c.id] = c.value;
 
@@ -1468,6 +1506,7 @@ function buildControls(mod) {
 
     input.addEventListener('input', () => {
       mod.state[c.id] = c.type === 'check' ? input.checked : parseFloat(input.value);
+      if (mod.id) { moduleStates[mod.id] = mod.state; saveStates(); }
       if (valSpan) valSpan.textContent = Number(mod.state[c.id]).toFixed(2);
       mod.update();
     });
@@ -1836,12 +1875,11 @@ requestAnimationFrame(animate);
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
+    const activeModBtn = document.querySelector('#module-list .module-btn.active') || document.querySelector('.mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
-    const secTitle = sel
-      ? sel.textContent.trim()
-      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+    const secTitle = activeModBtn
+      ? activeModBtn.textContent.trim()
+      : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title);
 
     const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
     let hudRows = [];
@@ -1927,9 +1965,7 @@ requestAnimationFrame(animate);
 
   pill.addEventListener('mousedown', (e) => e.preventDefault());
   pill.addEventListener('click', () => {
-    const wasHidden = isHidden;
-    isHidden = false;
-    if (unhideBtn) unhideBtn.style.display = 'none';
+    const wasHidden = box.style.display !== 'flex';
     pill.style.display = 'none';
     pill.textContent = '✦ Ask Gemini';
     quoteEl.style.display = selectedText ? 'block' : 'none';

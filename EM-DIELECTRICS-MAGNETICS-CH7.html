@@ -153,7 +153,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -251,27 +251,33 @@ controls.zoomSpeed = 0.45;
 
     function addArrowField(vectors, color = 0x7fd1ff) {
       const group = new THREE.Group();
-      const arrowObjs = (vectors || []).map((v) => {
+      const arrowObjs = [];
+      const makeArrow = (v) => {
         const origin = v.origin ? v.origin.clone() : new THREE.Vector3();
         const dir = v.dir ? v.dir.clone().normalize() : new THREE.Vector3(0, 1, 0);
-        const len = v.len ?? 1.0;
-        const arr = new THREE.ArrowHelper(dir, origin, Math.max(len, 0.05), color, Math.min(0.28, len * 0.3), Math.min(0.16, len * 0.18));
+        const len = Math.max(v.len ?? 1.0, 0.05);
+        const arr = new THREE.ArrowHelper(dir, origin, len, color, Math.min(0.28, len * 0.3), Math.min(0.16, len * 0.18));
         group.add(arr);
+        arrowObjs.push(arr);
         return arr;
-      });
+      };
+      (vectors || []).forEach(makeArrow);
       content.add(group);
       return {
         group,
         setVectors(nextVecs) {
-          (nextVecs || []).forEach((v, i) => {
-            if (!arrowObjs[i]) return;
-            if (v.origin) arrowObjs[i].position.copy(v.origin);
-            if (v.dir) arrowObjs[i].setDirection(v.dir.clone().normalize());
+          const list = nextVecs || [];
+          list.forEach((v, i) => {
+            const arr = arrowObjs[i] || makeArrow(v);
+            arr.visible = true;
+            if (v.origin) arr.position.copy(v.origin);
+            if (v.dir) arr.setDirection(v.dir.clone().normalize());
             if (typeof v.len === 'number') {
               const l = Math.max(v.len, 0.05);
-              arrowObjs[i].setLength(l, Math.min(0.28, l * 0.3), Math.min(0.16, l * 0.18));
+              arr.setLength(l, Math.min(0.28, l * 0.3), Math.min(0.16, l * 0.18));
             }
           });
+          for (let i = list.length; i < arrowObjs.length; i++) arrowObjs[i].visible = false;
         }
       };
     }
@@ -817,9 +823,9 @@ modules.push({
     const p2 = new THREE.Vector3(Math.sin(th2) * L2, -Math.cos(th2) * L2, 0);
 
     const refs = this.meshRefs;
-    refs.seg1.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), p1]);
-    refs.seg2.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), p2]);
+    refs.seg1.geometry.attributes.position.setXYZ(1, p1.x, p1.y, p1.z);
     refs.seg1.geometry.attributes.position.needsUpdate = true;
+    refs.seg2.geometry.attributes.position.setXYZ(1, p2.x, p2.y, p2.z);
     refs.seg2.geometry.attributes.position.needsUpdate = true;
 
     // Arrow field: incident direction (upward in medium 1) and refracted (downward in medium 2)
@@ -987,7 +993,7 @@ modules.push({
 
     // --- field arrows (downward, from + to - plate) ---
     const arrows = addArrowField([], 0x7fd1ff);
-    g.add(arrows);
+    g.add(arrows.group);
 
     // --- breakdown spark ring (hidden until breakdown) ---
     const sparkMat = new THREE.MeshStandardMaterial({
@@ -2358,9 +2364,7 @@ modules.push({
   },
 
   tick(dt) {
-    // gentle rotation of the magnet group for depth cue
-    const g = content.children[content.children.length - 1];
-    // no-op safe: keep static
+    // keep static: no fragile content.children lookups
   },
 
   lesson: `<p>A permanent magnet stores magnetostatic energy in the field it produces. In a linear medium the energy density is
@@ -2465,7 +2469,6 @@ modules.push({
     g.add(grid);
 
     this.meshRefs = { g, core, coil, fluxField, demagField, coreMat };
-    this.state = { N_turns: 300, I_A: 2.0, mu_r: 2000, l_c_cm: 40, show_demag: true };
   },
 
   update() {
@@ -3583,10 +3586,15 @@ modules.push({
       const mod = modules[Math.max(0, Math.min(modules.length - 1, idx))];
       activeMod = mod; const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id));
       while (content.children.length > 0) {
-        content.remove(content.children[0]);
+        const child = content.children[0];
+        content.remove(child);
+        child.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+        });
       }
-      mod.state = {};
-      (mod.controls || []).forEach((c) => { mod.state[c.id] = c.value; });
+      if (!mod.state) mod.state = {};
+      (mod.controls || []).forEach((c) => { if (!(c.id in mod.state)) mod.state[c.id] = c.value; });
 
       controlsHost.innerHTML = '';
       (mod.controls || []).forEach((c) => {
@@ -3857,10 +3865,12 @@ modules.push({
 
   let selectedText = '';
   let lastRect = null;
+  let isHidden = false;
+  const unhideBtn = null;
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
+    const sel = document.querySelector('#modSelect option:checked');
     const activeModBtn = document.querySelector('.mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel

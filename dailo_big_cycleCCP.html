@@ -74,7 +74,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.110457">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -193,6 +193,31 @@ scene.add(grid);
 
 const content = new THREE.Group();
 scene.add(content);
+
+function disposeMaterial(material) {
+  if (!material) return;
+  for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+    if (material[key]) material[key].dispose();
+  }
+  if (material.dispose) material.dispose();
+}
+
+function disposeContentObject(obj) {
+  obj.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (Array.isArray(child.material)) child.material.forEach(disposeMaterial);
+      else disposeMaterial(child.material);
+    }
+  });
+}
+
+function clearContent() {
+  for (const child of [...content.children]) {
+    disposeContentObject(child);
+    content.remove(child);
+  }
+}
 
 /* ---------- chart ---------- */
 const chartEl = document.getElementById('chartEl');
@@ -461,11 +486,12 @@ modules.push({
     const debtSeries = [];
     const intSeries = [];
     for (let t = 0; t <= 20; t++) {
-      const def = st.pb / 100 + (st.rBase / 100) * d;
-      const r = st.rBase / 100 + st.vigilante * Math.max(0, d - 1.10) + 0.5 * Math.max(0, def - 0.03);
+      const defBase = st.pb / 100 + (st.rBase / 100) * d;
+      const r = st.rBase / 100 + st.vigilante * Math.max(0, d - 1.10) + 0.5 * Math.max(0, defBase - 0.03);
+      const defEff = st.pb / 100 + r * d;
       const g = st.gNom / 100;
       debtSeries.push(d * 100);
-      intSeries.push((r * d) / (st.pb / 100 + st.rBase / 100 * d + 0.001) * 100);
+      intSeries.push(defEff > 0 ? (r * d) / defEff * 100 : 0);
       pts.push(new THREE.Vector3(t * 0.55 - 5.5, d * 2.2, 0));
       d = d * (1 + r) / (1 + g) + st.pb / 100;
     }
@@ -479,7 +505,7 @@ modules.push({
     const spread = st.rBase - st.gNom;
     const d10 = debtSeries[10];
     const d20 = debtSeries[20];
-    const intTax20 = intSeries[20];
+    const intShare20 = intSeries[20];
 
     setHud(
       'Debt Snowball — 20-Year Trajectory',
@@ -488,7 +514,7 @@ modules.push({
         { k: 'r - g Spread', v: spread.toFixed(2) + ' pp' },
         { k: 'Year-10 Debt/GDP', v: d10.toFixed(1) + '%' },
         { k: 'Year-20 Debt/GDP', v: d20.toFixed(1) + '%' },
-        { k: 'Year-20 Interest/Tax', v: intTax20.toFixed(1) + '%' }
+        { k: 'Year-20 Interest/Deficit', v: intShare20.toFixed(1) + '%' }
       ]
     );
 
@@ -536,7 +562,7 @@ modules.push({
     ctx.font = '12px sans-serif';
     ctx.fillText('Debt/GDP', x0 + 10, y0 - h - 10);
     ctx.fillStyle = '#ff6b6b';
-    ctx.fillText('Interest/Tax', x0 + 110, y0 - h - 10);
+    ctx.fillText('Interest/Deficit', x0 + 110, y0 - h - 10);
   },
   tick(dt) {},
   lesson: String.raw`<p>The debt ratio evolves as $d_{t+1} = d_t \frac{1+r_t}{1+g_t} + \text{pb}_t$. If $r > g$, existing debt compounds faster than GDP grows and the ratio snowballs. Bond vigilantes raise $r$ when debt exceeds $110\%$ of GDP and deficits exceed $3\%$, accelerating the spiral.</p>`,
@@ -957,12 +983,6 @@ function applyPreset(mod, preset) {
   const p = presets[preset];
   if (!p) return;
   Object.assign(mod.state, p);
-  mod.controls.forEach(c => {
-    if (c.type === 'range' && p[c.id] !== undefined) {
-      const el = controlsEl.querySelector(`input[type=range]`);
-      // re-render controls to reflect preset
-    }
-  });
   buildControls(mod);
 }
 
@@ -1004,7 +1024,7 @@ function renderHelp(mod) {
 
 function loadModule(mod) {
   activeModule = mod;
-  content.clear();
+  clearContent();
   mod.build();
   buildControls(mod);
   lessonEl.innerHTML = mod.lesson;
@@ -1185,24 +1205,21 @@ loadModule(modules[0]);
   const chatHistory = [];
 
   function getActiveContext() {
-    const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
-    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
-    const secTitle = sel
-      ? sel.textContent.trim()
-      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+    const activeModBtn = document.querySelector('.modbtn.active');
+    const hudTitleEl = document.querySelector('#hudTitle');
+    const titleBits = [];
 
-    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
-    let hudRows = [];
-    if (kvRows.length >= 2) {
-      for (let i = 0; i + 1 < kvRows.length; i += 2) {
-        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
-      }
-    } else {
-      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
-        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
+    if (activeModBtn) titleBits.push(activeModBtn.textContent.trim());
+    if (hudTitleEl) {
+      const hudTitle = hudTitleEl.textContent.trim();
+      if (hudTitle && hudTitle !== titleBits[0]) titleBits.push(hudTitle);
     }
+    const secTitle = titleBits.join(' — ') || document.title;
+
+    const hudRows = Array.from(document.querySelectorAll('#hudRows > span'))
+      .map(span => span.textContent.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+
     return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
   }
 
