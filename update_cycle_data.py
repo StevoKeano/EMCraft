@@ -1,9 +1,21 @@
 #!/usr/bin/env python3
 """Regenerate cycle-data.json for cycle-engine.html from open macro APIs.
 
-Pulls real series (World Bank primary; FRED/IMF/WID/GDELT best-effort),
+Pulls real series (World Bank incl. GOV_WGI_*_EST governance indicators +
+general-government gross debt (GC.DOD.TOTL.GD.ZS) + resource/endowment series,
+FRED, IMF COFER via DBnomics, Eurostat Gini, Freedom House via DBnomics,
+GDELT raw export window),
 converts each series to a level Z-score + 12-month momentum delta, and
 writes cycle-data.json with per-determinant source coverage metadata.
+Structural / institutional and level-comparable ratios (governance/leadership
+WGI, reserve share, R&D %GDP, military %GDP, Gini/inequality, arable land,
+resource rents, renewables, CO2 per capita, and the credit/debt-to-GDP ratios)
+are scored against a POOLED cross-country + historical baseline so the United
+States, China, and European Union rank accurately relative to each other as well
+as over time; cyclical flows (GDP, growth, patents, VIX, term spread, trade/
+investment shares, education) and GDELT stay on single-country history.
+Short-window GDELT raw series get a dispersion floor + reliability shrinkage so
+8-20 day baselines cannot produce extreme Z-scores or momentum spikes.
 Determinants with no working source carry their prior values forward
 and are flagged "missing" so the popup shows honest coverage.
 
@@ -13,6 +25,7 @@ Stdlib only. Run daily (cron / GitHub Action) and commit the output.
 import argparse
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 import re
@@ -22,7 +35,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 import zipfile
 from datetime import datetime, timedelta, timezone
 
@@ -46,14 +58,21 @@ DETERMINANTS = [
 ]
 
 COUNTRIES = {
-    "United States": {"wb": "USA", "wid": "us", "fred": True,
+    "United States": {"wb": "USA", "fred": True,
                       "gdelt": '"united states" or "u.s."',
-                      "db": {"reserve": "Q.W00.RAXGFXARUSDRT_PT"}},
-    "China": {"wb": "CHN", "wid": "cn", "fred": False, "gdelt": '"china"',
-              "db": {"reserve": "Q.W00.RAXGFXARCNYRT_PT"}},
-    "European Union": {"wb": "EMU", "wid": "eu", "fred": False,
+                      "db": {"reserve": "Q.W00.RAXGFXARUSDRT_PT"},
+                      "fh": "united-states"},
+    "China": {"wb": "CHN", "fred": False, "gdelt": '"china"',
+              "db": {"reserve": "Q.W00.RAXGFXARCNYRT_PT"},
+              "fh": "china"},
+    # WB/EUU publish no inequality or WGI values for the aggregate — fall back
+    # to a member-state average (WB) plus the Eurostat EU-27 Gini (ilc_di12).
+    "European Union": {"wb": "EMU", "fred": False,
                        "gdelt": '"european union" or "eurozone"',
-                       "db": {"reserve": "Q.W00.RAXGFXAREURORT_PT"}},
+                       "db": {"reserve": "Q.W00.RAXGFXAREURORT_PT"},
+                       "wb_members": ["DEU", "FRA", "ITA", "ESP", "POL", "NLD"],
+                       "fh": "germany;france;italy;spain;poland;netherlands",
+                       "eurostat_geo": "EU27_2020"},
 }
 
 # determinant -> list of provider fetch specs (provider, series id, sign)
@@ -61,7 +80,8 @@ SERIES_SPEC = {
     "1. Debt & Financial Cycle": [
         ("wb", "FS.AST.PRVT.GD.ZS", -1),
         ("wb", "FS.AST.DOMS.GD.ZS", -1),
-        ("fred", "T10Y2Y", -1),
+        ("wb", "GC.DOD.TOTL.GD.ZS", -1),
+        ("fred", "T10Y2Y", 1),
         ("fred", "VIXCLS", -1),
     ],
     "2. Reserve Currency Status": [
@@ -69,9 +89,9 @@ SERIES_SPEC = {
     ],
     "3. Internal Order & Disorder": [("gdelt", "protest", -1)],
     "4. Wealth, Income & Values Gaps": [
-        ("wid", "TOP10SHAREINCINC", -1),
         ("wb", "SI.DST.10TH.10", -1),
         ("wb", "SI.POV.GINI", -1),
+        ("eurostat", "ilc_di12", -1),
     ],
     "5. External Order & Disorder": [("gdelt", "external", -1)],
     "6. Innovation & Technology": [
@@ -79,7 +99,7 @@ SERIES_SPEC = {
         ("wb", "IP.PAT.RESD", 1),
     ],
     "7. Acts of Nature": [("wb", "EN.GHG.CO2.PC.CE.AR5", -1)],
-    "8. Education": [("wb", "SE.SEC.ENRR", 1), ("wb", "SE.TER.ENZZ", 1)],
+    "8. Education": [("wb", "SE.SEC.ENRR", 1), ("wb", "SE.TER.ENRR", 1)],
     "9. Competitiveness & Cost": [("wb", "NE.TRD.GNFS.ZS", 1)],
     "10. Economic Output": [
         ("wb", "NY.GDP.MKTP.KD", 1),
@@ -91,15 +111,53 @@ SERIES_SPEC = {
         ("fred", "B020RE1A156NBEA", 1),
     ],
     "12. Military Strength": [("wb", "MS.MIL.XPND.GD.ZS", 1)],
-    "13. Geology & Geography": [("wb", "AG.LND.ARBL.ZS", 1)],
+    "13. Geology & Geography": [
+        ("wb", "AG.LND.ARBL.ZS", 1),
+        ("wb", "NY.GDP.TOTL.RT.ZS", 1),
+        ("wb", "EG.FEC.RNEW.ZS", 1),
+    ],
     "14. Resource Allocation": [("wb", "NE.GDI.TOTL.ZS", 1)],
     "15. Infrastructure & Investment": [("wb", "NE.GDI.FTOT.ZS", 1)],
     "16. Character & Civility": [("gdelt", "general", 1)],
+    "17. Governance & Rule of Law": [
+        ("wb", "GOV_WGI_RL_EST", 1),
+        ("wb", "GOV_WGI_CC_EST", 1),
+    ],
+    "18. Leadership": [
+        ("wb", "GOV_WGI_PV_EST", 1),
+        ("wb", "GOV_WGI_VA_EST", 1),
+        ("wb", "GOV_WGI_RQ_EST", 1),
+        ("fh", "pr", 1),
+    ],
 }
-MANUAL_DETERMINANTS = {
-    "17. Governance & Rule of Law": "V-Dem/WJP require auth token — value carried forward",
-    "18. Leadership": "No open series — value carried forward",
+MANUAL_DETERMINANTS = {}
+
+# Structural / institutional and level-comparable ratios whose *single-country*
+# historical dispersion (pstdev) distorts mature powers: their metrics peaked
+# decades ago (EU WGI/arable/reserve-share) or a post-2008 deleveraging reads as
+# an extreme "boom". These (provider, series) keys are scored against a *pooled*
+# cross-country + historical baseline (United States + China + European Union
+# observations, all years) so they rank accurately relative to each peer AND over
+# time, instead of relative only to their own past. Cyclical flows (GDP, growth,
+# patents, VIX, term spread, trade/investment shares, education) and GDELT stay
+# on single-country history.
+POOLED_KEYS = {
+    ("wb", "GOV_WGI_RL_EST"), ("wb", "GOV_WGI_CC_EST"),
+    ("wb", "GOV_WGI_PV_EST"), ("wb", "GOV_WGI_VA_EST"), ("wb", "GOV_WGI_RQ_EST"),
+    ("dbnomics", "reserve"),
+    ("wb", "GB.XPD.RSDV.GD.ZS"),
+    ("wb", "MS.MIL.XPND.GD.ZS"),
+    ("wb", "SI.DST.10TH.10"), ("wb", "SI.POV.GINI"), ("eurostat", "ilc_di12"),
+    ("wb", "AG.LND.ARBL.ZS"), ("wb", "NY.GDP.TOTL.RT.ZS"), ("wb", "EG.FEC.RNEW.ZS"),
+    ("wb", "EN.GHG.CO2.PC.CE.AR5"),
+    ("wb", "FS.AST.PRVT.GD.ZS"), ("wb", "FS.AST.DOMS.GD.ZS"),
+    ("wb", "GC.DOD.TOTL.GD.ZS"),
 }
+
+# Minimum per-slice dispersion (sigma) applied to short-window GDELT raw series
+# before their pstdev can produce extreme Z-scores / momentum spikes.
+GD_MIN_SIGMA = {"protest": 1.0, "external": 2.0, "general": 1.2}
+
 
 GDELT_QUERY = {
     "protest": "({country}) (protest OR riot OR unrest OR insurrection)",
@@ -169,40 +227,92 @@ def fetch_fred(series_id):
     return out
 
 
-def fetch_imf(indicator, iso3):
-    url = ("https://dataservices.imf.org/REST/SDMX_JSON.svc/CompactData/WEO/{c}.{i}"
-           ).format(c=iso3, i=indicator)
-    root = ET.fromstring(http_get(url))
-    out = []
-    for obs in root.iter("Obs"):
-        try:
-            period = obs.get("TIME_PERIOD")
-            value = obs.get("OBS_VALUE")
-            if len(period) == 4:
-                dt = datetime(int(period), 6, 30)
-            else:
-                dt = datetime.strptime(period[:7], "%Y-%m")
-            out.append((dt, float(value)))
-        except (TypeError, ValueError):
-            continue
-    return out
+def annualize(series):
+    """Bucket dated observations into calendar-year means so daily/quarterly
+    series are frequency-comparable with annual ones before z-scoring."""
+    by_year = {}
+    for when, value in series:
+        if value is not None and math.isfinite(value):
+            by_year.setdefault(when.year, []).append(value)
+    return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
 
 
-def fetch_wid(code, wid_country):
-    url = ("https://wid.world/api/wid_table_data_download.php"
-           "?code={c}&country={k}&period=1980-2026&format=json").format(c=code, k=wid_country)
-    data = json.loads(http_get(url))
-    if isinstance(data, dict) and data.get("code"):
-        raise RuntimeError("WID route error: " + str(data.get("message")))
-    out = []
-    for row in data if isinstance(data, list) else []:
-        year = row.get("YEAR") or row.get("year")
-        val = row.get(code) or row.get("VALUE")
+def fetch_wb_multi(indicator, iso_list):
+    """World Bank series averaged across a member-state list (EU aggregate fix)."""
+    url = ("https://api.worldbank.org/v2/country/{isos}/indicator/{ind}"
+           "?format=json&date=1980:2026&per_page=2000").format(
+               isos=";".join(iso_list), ind=indicator)
+    data = json.loads(http_get(url, timeout=30))
+    if not isinstance(data, list) or len(data) < 2 or not data[1]:
+        return []
+    by_year = {}
+    for entry in data[1]:
+        if entry.get("value") is None:
+            continue
         try:
-            out.append((datetime(int(float(year)), 6, 30), float(val)))
+            year = int(entry["date"])
+        except (ValueError, TypeError):
+            continue
+        by_year.setdefault(year, []).append(float(entry["value"]))
+    return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
+
+
+def fetch_fh(indic, co_spec):
+    """Freedom House (FIW) via DBnomics — co_spec is ';'-separated country slugs."""
+    cos = co_spec.split(";")
+    dims = urllib.parse.quote(json.dumps({"co_ter": cos, "indic": [indic]}))
+    url = ("https://api.db.nomics.world/v22/series/FH/FIW"
+           "?dimensions={0}&observations=1&limit=200").format(dims)
+    data = json.loads(http_get(url, timeout=25))
+    docs = (data.get("series") or {}).get("docs") or []
+    by_year = {}
+    for rec in docs:
+        for period, value in zip(rec.get("period") or [], rec.get("value") or []):
+            if value in (None, "."):
+                continue
+            try:
+                by_year.setdefault(int(period), []).append(float(value))
+            except (TypeError, ValueError):
+                continue
+    return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
+
+
+def fetch_eurostat(dataset, geo):
+    """Eurostat dissemination JSON (keyless) — e.g. ilc_di12 Gini for EU27_2020."""
+    base = ("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
+            "/{0}?format=JSON&lang=EN".format(dataset))
+    d = None
+    for params in ("&geo={0}&age=TOTAL".format(geo), "&geo={0}".format(geo), ""):
+        try:
+            d = json.loads(http_get(base + params, timeout=30))
+            break
+        except urllib.error.HTTPError:
+            continue  # dataset may lack the age dim — widen the query
+    if d is None:
+        return []
+    dims = d.get("id") or []
+    sizes = d.get("size") or []
+    dimvals = {dim: list(d["dimension"][dim]["category"]["index"].keys()) for dim in dims}
+    gi = dims.index("geo")
+    ti = dims.index("time")
+    ai = dims.index("age") if "age" in dims else None
+    out = []
+    for key, value in (d.get("value") or {}).items():
+        k = int(key)
+        idx = []
+        for s in reversed(sizes):
+            idx.append(k % s)
+            k //= s
+        idx.reverse()
+        if dimvals["geo"][idx[gi]] != geo:
+            continue
+        if ai is not None and dimvals["age"][idx[ai]] != "TOTAL":
+            continue
+        try:
+            out.append((datetime(int(dimvals["time"][idx[ti]]), 6, 30), float(value)))
         except (TypeError, ValueError):
             continue
-    return out
+    return sorted(out)
 
 
 def fetch_gdelt_tone(query, country_cfg):
@@ -263,61 +373,180 @@ def fetch_dbnomics(provider, dataset, code):
     return sorted(out)
 
 
+_MEMO = {}
+
+
+def resolve_series(provider, sid, cfg, memo=None):
+    """Fetch + process a provider series exactly as the scorer consumes it, with
+    the EU member-state average fallback applied. Memoized so the cross-country
+    pool pass and the per-country scoring pass share a single download.
+    Returns (series, used_members)."""
+    if memo is None:
+        memo = _MEMO
+    key = (provider, sid, cfg.get("wb"), tuple(cfg.get("wb_members") or ()),
+           cfg.get("eurostat_geo"), cfg.get("fh"), (cfg.get("db") or {}).get(sid))
+    if key in memo:
+        return memo[key]
+    used_members = False
+    series = []
+    if provider == "wb":
+        series = fetch_wb(sid, cfg["wb"])
+        if not series and cfg.get("wb_members"):
+            series = fetch_wb_multi(sid, cfg["wb_members"])
+            used_members = bool(series)
+        time.sleep(0.3)
+    elif provider == "dbnomics":
+        code = (cfg.get("db") or {}).get(sid)
+        if code:
+            series = annualize(fetch_dbnomics("IMF", "COFER", code))
+            time.sleep(0.4)
+    elif provider == "fh":
+        if cfg.get("fh"):
+            series = fetch_fh(sid, cfg["fh"])
+            time.sleep(0.4)
+    elif provider == "eurostat":
+        if cfg.get("eurostat_geo"):
+            series = fetch_eurostat(sid, cfg["eurostat_geo"])
+            time.sleep(0.3)
+    memo[key] = (series, used_members)
+    return memo[key]
+
+
 GD_FIPS = {
     "United States": {"US"},
     "China": {"CH"},
-    "European Union": {"AU", "BE", "BU", "CY", "DA", "EN", "ER", "EZ", "FI", "FR",
+    # FIPS 10-4 codes for the EU member states (GDELT has no EU aggregate code).
+    # EN=Estonia, EZ=Czechia, GM=Germany, ... HR=Croatia (ER was Eritrea — wrong).
+    "European Union": {"AU", "BE", "BU", "CY", "DA", "EN", "HR", "EZ", "FI", "FR",
                        "GM", "GR", "HU", "EI", "IT", "LG", "LH", "LU", "MT", "NL",
                        "PL", "PO", "RO", "SI", "LO", "SP", "SW"},
 }
+# GDELT 2.0 export column indexes (0-based, 61 columns).
+GD_COL_EVENT_ROOT = 28   # EventRootCode, e.g. "14" protest, "13"/"15"/"16" conflict
+GD_COL_AVG_TONE = 34     # AvgTone
+GD_COL_GEO = 53          # ActionGeo_CountryCode (FIPS 10-4)
+RAW_FIELD_TO_DET = {
+    "protest": "3. Internal Order & Disorder",
+    "conflict": "5. External Order & Disorder",
+    "tone": "16. Character & Civility",
+}
 
 
-def fetch_gdelt_snapshot():
-    """Download the latest GDELT 2.0 daily export bucket (no DOC API rate limits).
+def gdelt_slice_url(stamp):
+    return "https://data.gdeltproject.org/gdeltv2/{0}.export.CSV.zip".format(stamp)
 
-    Returns {country: {"protest": n, "conflict": n, "tone": mean}, "date": "YYYY-MM-DD"}.
-    """
-    listing = http_get("https://data.gdeltproject.org/gdeltv2/lastupdate.txt", timeout=20)
-    url = None
-    stamp = None
-    for line in listing.splitlines():
-        if "export.CSV.zip" in line:
-            url = line.split()[-1].replace("http://", "https://")
-            stamp = line.split("/")[-1].split(".")[0][:8]
-    if not url:
-        raise RuntimeError("gdelt lastupdate.txt has no export file")
-    zf = zipfile.ZipFile(io.BytesIO(http_get_bytes(url, timeout=120)))
-    csv_name = zf.namelist()[0]
-    acc = {name: {"protest": 0, "conflict": 0, "tones": []} for name in GD_FIPS}
-    with zf.open(csv_name) as fh:
+
+def aggregate_gdelt_slice(payload, acc):
+    zf = zipfile.ZipFile(io.BytesIO(payload))
+    with zf.open(zf.namelist()[0]) as fh:
         for raw in io.TextIOWrapper(fh, encoding="utf-8", errors="replace"):
             cols = raw.rstrip("\n").split("\t")
-            if len(cols) < 54:
+            if len(cols) <= GD_COL_GEO:
                 continue
-            geo = cols[53]
+            geo = cols[GD_COL_GEO]
             if not geo:
                 continue
             for name, codes in GD_FIPS.items():
                 if geo not in codes:
                     continue
-                root = cols[24]
+                root = cols[GD_COL_EVENT_ROOT]
                 if root == "14":
                     acc[name]["protest"] += 1
                 elif root in ("13", "15", "16"):
                     acc[name]["conflict"] += 1
                 try:
-                    acc[name]["tones"].append(float(cols[29]))
+                    acc[name]["tones"].append(float(cols[GD_COL_AVG_TONE]))
                 except ValueError:
                     pass
-    out = {"date": "{0}-{1}-{2}".format(stamp[:4], stamp[4:6], stamp[6:8]) if stamp else
-           datetime.now(timezone.utc).strftime("%Y-%m-%d")}
-    for name, a in acc.items():
-        out[name] = {
-            "protest": a["protest"],
-            "conflict": a["conflict"],
-            "tone": statistics.mean(a["tones"]) if a["tones"] else None,
-        }
+
+
+def fetch_gdelt_snapshot(window_hours=24, backfill_days=10, backfill_per_day=6):
+    """Aggregate recent GDELT 2.0 15-min export slices (no DOC API rate limits).
+
+    A single 15-min slice often has zero matching events, so we pull the last
+    `window_hours` of 15-min slices for the current day and, for history,
+    `backfill_per_day` slices sampled across each of the previous `backfill_days`
+    days. Counts are normalized per-slice so windows of different sizes compare.
+    Returns {"date", "values": {country: {protest, conflict, tone}},
+            "history": {country: {field: {YYYY-MM-DD: value}}}}.
+    """
+    now = datetime.now(timezone.utc)
+    floor = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
+    stamps = [(floor - timedelta(minutes=15 * i)).strftime("%Y%m%d%H%M%S")
+              for i in range(window_hours * 4)]
+    if backfill_days:
+        hours = ["{0:02d}".format((24 * i) // max(1, backfill_per_day))
+                 for i in range(backfill_per_day)]
+        for d in range(1, backfill_days + 1):
+            day = (now - timedelta(days=d)).strftime("%Y%m%d")
+            stamps.extend("{0}{1}0000".format(day, h) for h in hours)
+    stamp_list = sorted(set(stamps))
+
+    def fetch_one(stamp):
+        try:
+            return stamp, http_get_bytes(gdelt_slice_url(stamp), timeout=90)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (404, 403):
+                print("  gdelt slice {0} error: {1}".format(stamp, str(exc)[:60]), flush=True)
+            return stamp, None
+        except (urllib.error.URLError, TimeoutError) as exc:
+            print("  gdelt slice {0} skipped: {1}".format(stamp, str(exc)[:60]), flush=True)
+            return stamp, None
+
+    by_day = {}
+    done = ok = 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for stamp, payload in pool.map(fetch_one, stamp_list):
+            done += 1
+            if payload is not None:
+                date = "{0}-{1}-{2}".format(stamp[:4], stamp[4:6], stamp[6:8])
+                day = by_day.setdefault(date, {"slices": 0, "countries": {}})
+                countries = day["countries"] or {name: {"protest": 0, "conflict": 0,
+                                                        "tones": []} for name in GD_FIPS}
+                try:
+                    aggregate_gdelt_slice(payload, countries)
+                except zipfile.BadZipFile:
+                    pass
+                else:
+                    day["countries"] = countries
+                    day["slices"] += 1
+                    ok += 1
+            if done % 24 == 0:
+                print("  gdelt slices fetched: {0}/{1}".format(done, len(stamp_list)),
+                      flush=True)
+    print("  gdelt slices ok: {0}/{1}".format(ok, len(stamp_list)), flush=True)
+    if not by_day:
+        raise RuntimeError("no gdelt export slices could be fetched")
+    out = {"date": max(by_day), "values": {}, "history": {}}
+    for date, acc in sorted(by_day.items()):
+        nslices = acc["slices"]
+        for name in GD_FIPS:
+            vals = {
+                "protest": acc["countries"][name]["protest"] / nslices,
+                "conflict": acc["countries"][name]["conflict"] / nslices,
+                "tone": (statistics.mean(acc["countries"][name]["tones"])
+                         if acc["countries"][name]["tones"] else None),
+            }
+            if date == out["date"]:
+                out["values"][name] = vals
+            elif date < out["date"]:
+                hist = out["history"].setdefault(name, {})
+                for field, value in vals.items():
+                    if value is not None:
+                        hist.setdefault(field, {})[date] = value
     return out
+
+
+def merge_gdelt_history(state, history):
+    for name, fields in (history or {}).items():
+        for field, by_date in fields.items():
+            det = RAW_FIELD_TO_DET[field]
+            hist = state.setdefault(name, {}).setdefault(det, [])
+            existing = {d: v for d, v in hist}
+            existing.update(by_date)
+            hist[:] = sorted(([d, v] for d, v in existing.items()), key=lambda e: e[0])
+            if len(hist) > 150:
+                del hist[:-150]
 
 
 def load_state(path):
@@ -335,14 +564,22 @@ def save_state(path, state):
     os.replace(tmp, path)
 
 
-def zscore(series, sign):
-    """Return (z_level, z_delta_12m) for a dated value series, or None."""
+def zscore(series, sign, baseline=None):
+    """Return (z_level, z_delta_12m) for a dated value series, or None.
+
+    `baseline` is an optional pooled (mean, stdev) computed from the cross-country
+    + historical pool for this series; when given the country's level is scored
+    against the peer distribution rather than only its own history. Without it we
+    fall back to single-country historical stats (cyclical flow indicators)."""
     pts = [(d, v) for d, v in series if v is not None and math.isfinite(v)]
     if len(pts) < 8:
         return None
     nums = [v for _, v in pts]
-    mean = statistics.mean(nums)
-    stdev = statistics.pstdev(nums)
+    if baseline is not None:
+        mean, stdev = baseline
+    else:
+        mean = statistics.mean(nums)
+        stdev = statistics.pstdev(nums)
     if stdev == 0:
         return None
     latest_date, latest_val = pts[-1]
@@ -355,6 +592,33 @@ def zscore(series, sign):
     older = [v for d, v in pts if d <= ref_date]
     z_ref = z_at(older[-1]) if older else z_at(nums[-2])
     return sign * clamp(z_now), sign * clamp(z_now - z_ref)
+
+
+def zscore_gdelt(series, sign, min_sigma, reliability_target=60):
+    """Short-window Z for GDELT raw daily counts/tone.
+
+    A tiny sample pstdev over ~8-20 days inflates Z and momentum, so we floor the
+    dispersion at `min_sigma` and shrink the score toward 0 by a reliability
+    weight (n/reliability_target, capped at 1) until 60+ days of history exist."""
+    pts = [(d, v) for d, v in series if v is not None and math.isfinite(v)]
+    n = len(pts)
+    if n < 8:
+        return None
+    nums = [v for _, v in pts]
+    mean = statistics.mean(nums)
+    stdev = max(statistics.pstdev(nums), min_sigma)
+    latest_date, latest_val = pts[-1]
+
+    def z_at(value):
+        return (value - mean) / stdev
+
+    z_now = z_at(latest_val)
+    ref_date = latest_date - timedelta(days=365)
+    older = [v for d, v in pts if d <= ref_date]
+    z_ref = z_at(older[-1]) if older else z_at(nums[-2])
+    weight = min(1.0, n / float(reliability_target))
+    return sign * clamp(z_now * weight), sign * clamp((z_now - z_ref) * weight)
+
 
 
 def zscore_anchor_tone(recent, prior, sign):
@@ -378,9 +642,11 @@ def split_recent_prior(series, days=60):
     return [p for p in series if p[0] > cut], [p for p in series if p[0] <= cut]
 
 
-def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None):
+def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None,
+                    pooled=None, memo=None):
     global _GDELT_DOC_BLOCKED
-    wb_cache, fred_cache, db_cache = {}, {}, {}
+    pooled = pooled or {}
+    fred_cache = {}
     levels, deltas, source_ids, statuses = [], [], [], []
 
     def log(msg):
@@ -390,12 +656,11 @@ def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None):
         specs = [s for s in SERIES_SPEC.get(det, []) if s[0] not in DISABLED_PROVIDERS]
         det_z, det_d, det_ids = [], [], []
         for provider, sid, sign in specs:
+            used_members = False
             try:
                 if provider == "wb":
-                    if sid not in wb_cache:
-                        wb_cache[sid] = fetch_wb(sid, cfg["wb"])
-                        time.sleep(0.3)
-                    z = zscore(wb_cache[sid], sign)
+                    series, used_members = resolve_series("wb", sid, cfg, memo)
+                    z = zscore(series, sign, pooled.get((provider, sid)))
                 elif provider == "fred":
                     if not cfg["fred"]:
                         continue
@@ -405,56 +670,74 @@ def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None):
                     if sid not in fred_cache:
                         fred_cache[sid] = fetch_fred(sid)
                         time.sleep(0.5)
-                    z = zscore(fred_cache[sid], sign)
+                    z = zscore(annualize(fred_cache[sid]), sign)
                 elif provider == "dbnomics":
                     code = (cfg.get("db") or {}).get(sid)
                     if not code:
                         continue
-                    if code not in db_cache:
-                        db_cache[code] = fetch_dbnomics("IMF", "COFER", code)
-                        time.sleep(0.4)
-                    z = zscore(db_cache[code], sign)
-                elif provider == "imf":
-                    z = zscore(fetch_imf(sid, cfg["imf"]), sign)
-                elif provider == "wid":
-                    z = zscore(fetch_wid(sid, cfg["wid"]), sign)
-                elif provider == "gdelt":
-                    try:
-                        if _GDELT_DOC_BLOCKED:
-                            raise urllib.error.HTTPError(
-                                "https://api.gdeltproject.org", 429, "earlier 429", {}, None)
-                        raw = fetch_gdelt_tone(GDELT_QUERY[sid], cfg)
-                        time.sleep(5.5)
-                        recent, prior = split_recent_prior(raw)
-                        z = zscore_anchor_tone(recent, prior, sign)
-                    except urllib.error.HTTPError as exc:
-                        if exc.code != 429:
-                            raise
-                        _GDELT_DOC_BLOCKED = True
-                        if snap is None or state is None:
-                            raise
-                        field = {"protest": "protest", "external": "conflict",
-                                 "general": "tone"}[sid]
-                        val = (snap.get(name) or {}).get(field)
-                        if val is None:
-                            raise RuntimeError("gdelt raw bucket has no {0} data".format(field))
-                        hist = state.setdefault(name, {}).setdefault(det, [])
-                        if not hist or hist[-1][0] != snap["date"]:
-                            hist.append([snap["date"], val])
-                        if len(hist) > 150:
-                            del hist[:-150]
-                        series = [(datetime.strptime(d, "%Y-%m-%d"), float(v)) for d, v in hist]
-                        z = zscore(series, sign)
-                        if z is None:
-                            det_ids.append("gdelt-raw:{0}:accum({1}pts)".format(sid, len(series)))
-                            log("gdelt raw {0}: accumulating history ({1} pts)".format(sid, len(series)))
-                            continue
-                        det_ids.append("gdelt-raw:{0}".format(sid))
-                        det_z.append(z[0])
-                        det_d.append(z[1])
-                        log("gdelt raw {0} ({1} pts) -> z={2:+.2f} d={3:+.2f}".format(
-                            sid, len(series), z[0], z[1]))
+                    series, _ = resolve_series("dbnomics", sid, cfg, memo)
+                    z = zscore(series, sign, pooled.get((provider, sid)))
+                elif provider == "fh":
+                    if not cfg.get("fh"):
                         continue
+                    series, _ = resolve_series("fh", sid, cfg, memo)
+                    z = zscore(series, sign, pooled.get((provider, sid)))
+                elif provider == "eurostat":
+                    if not cfg.get("eurostat_geo"):
+                        continue
+                    series, _ = resolve_series("eurostat", sid, cfg, memo)
+                    z = zscore(series, sign, pooled.get((provider, sid)))
+                elif provider == "gdelt":
+                    # Raw export window first: keyless, no DOC API rate limits.
+                    z = None
+                    field = {"protest": "protest", "external": "conflict",
+                             "general": "tone"}[sid]
+                    if snap is not None and state is not None:
+                        val = ((snap.get("values") or {}).get(name) or {}).get(field)
+                        if val is not None:
+                            hist = state.setdefault(name, {}).setdefault(det, [])
+                            if hist and hist[-1][0] == snap["date"]:
+                                hist[-1] = [snap["date"], val]
+                            else:
+                                hist.append([snap["date"], val])
+                            if len(hist) > 150:
+                                del hist[:-150]
+                            series = [(datetime.strptime(d, "%Y-%m-%d"), float(v))
+                                      for d, v in hist]
+                            z = zscore_gdelt(series, sign, GD_MIN_SIGMA[sid])
+                            if z is None:
+                                det_ids.append("gdelt-raw:{0}:accum({1}pts)".format(
+                                    sid, len(series)))
+                                log("gdelt raw {0}: accumulating history ({1} pts)".format(
+                                    sid, len(series)))
+                            else:
+                                det_ids.append("gdelt-raw:{0}".format(sid))
+                                det_z.append(z[0])
+                                det_d.append(z[1])
+                                log("gdelt raw {0} ({1} pts) -> z={2:+.2f} d={3:+.2f}".format(
+                                    sid, len(series), z[0], z[1]))
+                            continue
+                    # History too thin: fall back to the DOC timeline API.
+                    if not _GDELT_DOC_BLOCKED:
+                        try:
+                            raw = fetch_gdelt_tone(GDELT_QUERY[sid], cfg)
+                            time.sleep(5.5)
+                            recent, prior = split_recent_prior(raw)
+                            z = zscore_anchor_tone(recent, prior, sign)
+                        except urllib.error.HTTPError as exc:
+                            if exc.code != 429:
+                                raise
+                            _GDELT_DOC_BLOCKED = True
+                        if z is not None:
+                            det_ids.append("gdelt-doc:{0}".format(sid))
+                            det_z.append(z[0])
+                            det_d.append(z[1])
+                            log("gdelt doc {0} -> z={1:+.2f} d={2:+.2f}".format(
+                                sid, z[0], z[1]))
+                            continue
+                    det_ids.append("gdelt:{0}:nodata".format(sid))
+                    log("gdelt {0}: no usable observations".format(sid))
+                    continue
                 else:
                     continue
             except Exception as exc:
@@ -466,7 +749,12 @@ def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None):
                 det_ids.append("{0}:{1}:nodata".format(provider, sid))
                 log("{0} {1}: no usable observations".format(provider, sid))
                 continue
-            det_ids.append("{0}:{1}".format(provider, sid))
+            tag = "{0}:{1}".format(provider, sid)
+            if provider == "wb" and used_members:
+                tag += ":members-avg"
+            if (provider, sid) in POOLED_KEYS and pooled.get((provider, sid)):
+                tag += ":pooled"
+            det_ids.append(tag)
             det_z.append(z[0])
             det_d.append(z[1])
             log("{0} {1} -> z={2:+.2f} d={3:+.2f}".format(provider, sid, z[0], z[1]))
@@ -504,7 +792,15 @@ def prev_snapshot(path):
 def main():
     parser = argparse.ArgumentParser(description="Regenerate cycle-data.json from open data APIs")
     parser.add_argument("--out", default=DEFAULT_OUT)
-    parser.add_argument("--disable", default="", help="comma list of providers to skip: wb,fred,imf,wid,gdelt")
+    parser.add_argument("--disable", default="",
+                        help="comma list of providers to skip: "
+                             "wb,fred,dbnomics,gdelt,fh,eurostat")
+    parser.add_argument("--gdelt-hours", type=int, default=24,
+                        help="hours of 15-min GDELT slices to aggregate for the current day")
+    parser.add_argument("--gdelt-backfill", type=int, default=30,
+                        help="prior days to sample when raw history is short")
+    parser.add_argument("--gdelt-min-history", type=int, default=20,
+                        help="raw points below which a backfill runs")
     args = parser.parse_args()
     DISABLED_PROVIDERS.update(p.strip() for p in args.disable.split(",") if p.strip())
 
@@ -513,17 +809,55 @@ def main():
     state = load_state(STATE_PATH)
     snap = None
     if "gdelt" not in DISABLED_PROVIDERS:
+        need_hist = any(len(((state.get(name) or {}).get(det) or [])) < args.gdelt_min_history
+                        for name in COUNTRIES for det in RAW_FIELD_TO_DET.values())
         try:
-            snap = fetch_gdelt_snapshot()
-            print("gdelt raw bucket {0}: US protest={1} conflict={2} tone={3}".format(
-                snap["date"], snap["United States"]["protest"],
-                snap["United States"]["conflict"], snap["United States"]["tone"]))
+            snap = fetch_gdelt_snapshot(window_hours=args.gdelt_hours,
+                                        backfill_days=args.gdelt_backfill if need_hist else 0)
+            merge_gdelt_history(state, snap.get("history"))
+            us = snap["values"].get("United States", {})
+            print("gdelt raw {0}: US protest={1:.2f}/slice conflict={2:.2f}/slice tone={3}".format(
+                snap["date"], us.get("protest") or 0.0, us.get("conflict") or 0.0,
+                round(us.get("tone") or 0.0, 2)))
         except Exception as exc:
             print("gdelt raw bucket fetch failed: {0}".format(str(exc)[:80]))
 
+    # Pooled cross-country + historical baseline for structural / level-comparable
+    # indicators: fetch each peer's processed series once (memoized), pool the
+    # observations across all three countries, then score every country against that
+    # shared distribution so it ranks relative to its peers AND over time — rather
+    # than only against its own past, which rewards decline (post-2008 deleveraging,
+    # emissions cuts off a high peak) and punishes mature powers whose metrics peaked
+    # decades ago.
+    memo, poolvals = {}, {}
+    for name, cfg in COUNTRIES.items():
+        for det in DETERMINANTS:
+            for provider, sid, _sign in SERIES_SPEC.get(det, []):
+                if (provider, sid) not in POOLED_KEYS or provider in DISABLED_PROVIDERS:
+                    continue
+                try:
+                    series, _ = resolve_series(provider, sid, cfg, memo)
+                except Exception as exc:
+                    print("  pool fetch {0} {1}/{2}: {3}".format(
+                        provider, name, sid, str(exc)[:60]), flush=True)
+                    continue
+                vals = [v for _, v in series if v is not None and math.isfinite(v)]
+                if vals:
+                    poolvals.setdefault((provider, sid), []).extend(vals)
+    pooled = {}
+    for key, vals in poolvals.items():
+        if len(vals) >= 8:
+            mean = statistics.mean(vals)
+            sd = statistics.pstdev(vals)
+            if sd:
+                pooled[key] = (mean, sd)
+    print("pooled baselines built for {0}/{1} structural series".format(
+        len(pooled), len(POOLED_KEYS)))
+
     for name, cfg in COUNTRIES.items():
         notes = []
-        levels, deltas, ids, statuses = collect_country(name, cfg, prev, notes, snap, state)
+        levels, deltas, ids, statuses = collect_country(
+            name, cfg, prev, notes, snap, state, pooled, memo)
         baselines[name] = {
             "level": [round(clamp(v), 2) for v in levels],
             "delta": [round(clamp(v), 2) for v in deltas],
@@ -582,7 +916,8 @@ def main():
     payload = {
         "schema": SCHEMA,
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "auto-regenerated by update_cycle_data.py (World Bank / FRED / IMF / WID / GDELT)",
+        "source": ("auto-regenerated by update_cycle_data.py "
+                   "(World Bank / FRED / DBnomics / Eurostat / GDELT)"),
         "country": selected if selected in COUNTRIES else "United States",
         "sources": sources,
         "baselines": baselines,

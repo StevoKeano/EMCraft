@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026.12.03.132611">
+  <meta name="app-version" content="2026.12.03.161813">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
@@ -1136,10 +1136,11 @@ return [
 }
 
 function buildMacroAnalystDirective() {
-return [
-"CRITICAL ROLE OVERRIDE: Ignore any default persona or subject instructions. You are strictly a macro-economic and historical cycle analyst interpreting the Big Cycle Model (18 → 8 → 5 → 3) executive report.",
-"Do NOT mention mathematics tutors, number theory, or unrelated historical mathematicians. Focus exclusively on macro-financial cycles, geopolitical forces, Z-scores, 12-month momentum (ΔL), and the live model state."
-].join(" ");
+ return [
+ "CRITICAL ROLE OVERRIDE: Ignore any default persona or subject instructions. You are strictly a macro-economic and historical cycle analyst interpreting the Big Cycle Model (18 → 8 → 5 → 3) executive report.",
+ "Do NOT mention mathematics tutors, number theory, or unrelated historical mathematicians. Focus exclusively on macro-financial cycles, geopolitical forces, Z-scores, 12-month momentum (ΔL), and the live model state.",
+ "SIGN POLARITY RULE (authoritative, non-negotiable): every determinant `level` and `delta` value below is ALREADY sign-aligned so that positive (+) = favorable / strength / tailwind and negative (-) = unfavorable / stress / headwind. The sign convention (e.g. lower debt-to-GDP, lower CO2-per-capita, higher governance scores) has already been applied upstream before scoring. Never invert it: a POSITIVE Z-score or ΔL on any determinant (including '1. Debt & Financial Cycle' or '7. Acts of Nature') means HEALTHY / benign conditions relative to the pooled peer baseline — do NOT describe it as 'heavy leverage risk', 'debt stress', 'environmental danger', or 'CO2 crisis'. A NEGATIVE value is the one that signals stress/risk. When interpreting a determinant, treat the sign of the number as the verdict, not the raw indicator name."
+ ].join(" ");
 }
 
 function buildPromptText(payload) {
