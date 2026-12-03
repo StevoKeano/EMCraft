@@ -61,7 +61,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.03.110945">
+  <meta name="app-version" content="2026.12.03.112516">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1448,15 +1448,7 @@ modules.push({
     const s21 = Math.sqrt(Math.max(0, 1 - s11 * s11));
     st.s11 = s11; st.s21 = s21;
 
-    this.fieldGroup.clear();
-    const arrows = [];
-    for (let i = 0; i < 18; i++) {
-      const z = -2.6 + i * 0.3;
-      const amp = 0.35 * Math.sin(Math.PI * (0.5 + 0.25 * Math.sin(z * 1.2 + phase)));
-      const dir = new THREE.Vector3(0, amp, 0.15);
-      arrows.push({ origin: new THREE.Vector3((x - 0.5) * a + 0.25 * Math.sin(z), 0.15, z), dir, len: 0.35 });
-    }
-    addArrowField(arrows, 0x7fd1ff);
+    this.arrowField.setVectors(this._fieldVecs());
 
     setHud('Waveguide post', '|S_{11}|^{2}+|S_{21}|^{2}=1', [
       { k: 'r/a', v: r.toFixed(2) },
@@ -1555,7 +1547,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { alpha: 0.05, beta: 4, length: 3 });
+    setDefaults(st, { alpha: 0.05, beta: 4, length: 3 });
 
     const g = new THREE.Group();
     content.add(g);
@@ -1629,31 +1621,38 @@ modules.push({
     const a = st.alpha, b = st.beta, L = st.length;
 
     // envelope
-    const envPts = [];
+    const eTopPos = this.envTop.geometry.attributes.position.array;
+    const eBotPos = this.envBot.geometry.attributes.position.array;
     for (let i = 0; i <= 120; i++) {
       const z = (i / 120) * 5;
-      envPts.push(new THREE.Vector3(z, 0.55 * Math.exp(-a * z), 0));
+      const y = 0.55 * Math.exp(-a * z);
+      eTopPos[i * 3] = z; eTopPos[i * 3 + 1] = y; eTopPos[i * 3 + 2] = 0;
+      eBotPos[i * 3] = z; eBotPos[i * 3 + 1] = -y; eBotPos[i * 3 + 2] = 0;
     }
-    this.envTop.geometry.setFromPoints(envPts);
-    this.envBot.geometry.setFromPoints(envPts.map(p => new THREE.Vector3(p.x, -p.y, 0)));
+    this.envTop.geometry.attributes.position.needsUpdate = true;
+    this.envBot.geometry.attributes.position.needsUpdate = true;
 
     // wave
-    const wavePts = [];
+    const wavePos = this.wave.geometry.attributes.position.array;
     for (let i = 0; i <= 240; i++) {
       const z = (i / 240) * 5;
-      wavePts.push(new THREE.Vector3(z, 0.55 * Math.exp(-a * z) * Math.cos(b * z), 0));
+      wavePos[i * 3] = z;
+      wavePos[i * 3 + 1] = 0.55 * Math.exp(-a * z) * Math.cos(b * z);
+      wavePos[i * 3 + 2] = 0;
     }
-    this.wave.geometry.setFromPoints(wavePts);
+    this.wave.geometry.attributes.position.needsUpdate = true;
 
     // spiral
-    const spiralPts = [];
+    const spiralPos = this.spiral.geometry.attributes.position.array;
     for (let i = 0; i <= 200; i++) {
       const z = (i / 200) * L;
       const th = 2 * b * z;
       const r = this.Z0 * Math.exp(-2 * a * z);
-      spiralPts.push(new THREE.Vector3(z, r * Math.cos(th) * 0.02, r * Math.sin(th) * 0.02));
+      spiralPos[i * 3] = z;
+      spiralPos[i * 3 + 1] = r * Math.cos(th) * 0.02;
+      spiralPos[i * 3 + 2] = r * Math.sin(th) * 0.02;
     }
-    this.spiral.geometry.setFromPoints(spiralPts);
+    this.spiral.geometry.attributes.position.needsUpdate = true;
 
     // marker at end of spiral
     const zEnd = L;
@@ -1864,13 +1863,13 @@ modules.push({
   id: 'smith_chart',
   title: '12. SMITH CHART: Impedance & Reflection Coefficient Mapping',
   controls: [
-    { id: 'String.raw`, type: `range', label: 'Normalized resistance r', min: 0, max: 5, step: 0.05, value: 1 },
+    { id: 'r', type: 'range', label: 'Normalized resistance r', min: 0, max: 5, step: 0.05, value: 1 },
     { id: 'x', type: 'range', label: 'Normalized reactance x', min: -5, max: 5, step: 0.05, value: 1 },
     { id: 'L', type: 'range', label: 'Line length z/lambda', min: 0, max: 1, step: 0.005, value: 0 }
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { r: 1, x: 1, L: 0 });
+    setDefaults(st, { r: 1, x: 1, L: 0 });
 
     // Gamma plane disk (unit circle) in XY plane
     const diskGeo = new THREE.CircleGeometry(1, 96);
@@ -1940,10 +1939,10 @@ modules.push({
     content.add(vecLine);
 
     // Small axis ticks / labels via arrows
-    addArrowField([
+    content.add(addArrowField([
       { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(1, 0, 0), len: 1.15 },
       { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 1, 0), len: 1.15 }
-    ], 0x9fb8c8);
+    ], 0x9fb8c8));
 
     this._objs = { disk, ring, rGroup, xGroup, swrLine, point, vecLine };
   },
@@ -2090,7 +2089,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { zl: 4, fr: 1, len: 0.25 });
+    setDefaults(st, { zl: 4, fr: 1, len: 0.25 });
 
     const g = new THREE.Group();
     content.add(g);
@@ -2134,15 +2133,17 @@ modules.push({
     const beta = 2 * Math.PI * fr;
     const theta = beta * L;
 
-    const num = zq * zq - zl;
-    const den = zq * zq + zl;
-    const g0 = Math.abs(num / den);
-
-    const re = num * Math.cos(theta);
-    const im = num * Math.sin(theta);
-    const dr = den * Math.cos(theta);
-    const di = den * Math.sin(theta);
-    const gamma = Math.hypot(re - dr, im - di) / Math.hypot(dr, di);
+    const zq2 = zq * zq;
+    const ct = Math.cos(theta), sth = Math.sin(theta);
+    const gammaOf = (th) => {
+      const c = Math.cos(th), s = Math.sin(th);
+      const re = zq * (zl - 1) * c;
+      const im = (zq2 - zl) * s;
+      const dr = zq * (zl + 1) * c;
+      const di = (zq2 + zl) * s;
+      return Math.hypot(re, im) / Math.hypot(dr, di);
+    };
+    const gamma = gammaOf(theta);
 
     this.sec.scale.x = L / 0.25;
 
@@ -2157,7 +2158,7 @@ modules.push({
     this.sw.geometry.attributes.position.needsUpdate = true;
 
     setHud('Quarter-wave transformer',
-      'Z_Q=\\sqrt{Z_0 Z_L},\\quad |\\Gamma|=\\left|\\frac{Z_Q^{2}-Z_0 Z_L}{Z_Q^{2}+Z_0 Z_L}\\right|',
+      'Z_Q=\\sqrt{Z_0 Z_L},\\quad \\Gamma=\\frac{Z_Q(Z_L-Z_0)\\cos\\theta+j(Z_Q^{2}-Z_0Z_L)\\sin\\theta}{Z_Q(Z_L+Z_0)\\cos\\theta+j(Z_Q^{2}+Z_0Z_L)\\sin\\theta}',
       [{ k: 'ZQ/Z0', v: zq.toFixed(3) }, { k: '|Gamma|', v: gamma.toFixed(3) }]);
 
     const ctx = chartEl.getContext('2d');
@@ -2183,11 +2184,7 @@ modules.push({
     for (let i = 0; i <= 200; i++) {
       const f = 0.5 + (i / 200) * 1.0;
       const th = 2 * Math.PI * f * L;
-      const rr = num * Math.cos(th);
-      const ii = num * Math.sin(th);
-      const drr = den * Math.cos(th);
-      const dii = den * Math.sin(th);
-      const gg = Math.hypot(rr - drr, ii - dii) / Math.hypot(drr, dii);
+      const gg = gammaOf(th);
       const x = 40 + (i / 200) * (w - 80);
       const y = h - 30 - gg * (h - 50);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
