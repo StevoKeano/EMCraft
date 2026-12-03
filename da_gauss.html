@@ -181,7 +181,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.11.29.153945">
+  <meta name="app-version" content="2026.12.03.084009">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -225,7 +225,7 @@
     <div class="help-bar" style="flex-wrap:wrap;">
       <button id="helpToggleBtn" class="help-btn" type="button">? Plain-English Guide</button>
       <button id="teenToggleBtn" class="help-btn" type="button" style="color:#ffd166; border-color:#5c4b1e;">🎓 Teen / Student Guide</button>
-      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 8 Sections</button>
+      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 7 Sections</button>
     </div>
     <div id="helpPanel"></div>
     <select id="moduleSelect" aria-label="Select Disquisitiones Arithmeticae section"></select>
@@ -291,6 +291,39 @@ scene.add(key);
 
 const content = new THREE.Group();
 scene.add(content);
+
+function disposeMaterial(material) {
+  if (!material) return;
+  const materials = Array.isArray(material) ? material : [material];
+  for (const mat of materials) {
+    for (const key of ['map', 'alphaMap', 'emissiveMap', 'aoMap', 'normalMap', 'roughnessMap', 'metalnessMap']) {
+      if (mat[key] && typeof mat[key].dispose === 'function') mat[key].dispose();
+    }
+    if (typeof mat.dispose === 'function') mat.dispose();
+  }
+}
+
+function disposeContentObject(obj) {
+  obj.traverse((child) => {
+    if (child.geometry && typeof child.geometry.dispose === 'function') child.geometry.dispose();
+    if (child.material) disposeMaterial(child.material);
+  });
+}
+
+function clearContent() {
+  for (let i = content.children.length - 1; i >= 0; i--) {
+    disposeContentObject(content.children[i]);
+  }
+  content.clear();
+}
+
+function clearGroup(group) {
+  if (!group) return;
+  for (let i = group.children.length - 1; i >= 0; i--) {
+    disposeContentObject(group.children[i]);
+  }
+  group.clear();
+}
 
 const chartEl = document.getElementById('chart');
 const chartCtx = chartEl.getContext('2d');
@@ -1339,7 +1372,7 @@ modules.push({
     ctx.fillText(`Order ord_${p}(r) — ${primCount} prim. roots`, rx0 - 10 * dpr, 10 * dpr);
 
     // 3D residue labels around ring
-    this.lblGrp.clear();
+    clearGroup(this.lblGrp);
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
       const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
@@ -1432,8 +1465,8 @@ modules.push({
     const sgn = (p === q) ? 0 : (((p - 1) / 2 * ((q - 1) / 2)) % 2 === 0 ? 1 : -1);
     const aMod = ((a % p) + p) % p;
     // rebuild arrows & labels anchored to ringP (-2.2) and ringQ (+2.2)
-    this.arrows.clear();
-    this.labels.clear();
+    clearGroup(this.arrows);
+    clearGroup(this.labels);
     const mkLbl = (txt, pos, col, sc = 0.7) => {
       const cv = document.createElement('canvas'); cv.width = 160; cv.height = 64;
       const c2 = cv.getContext('2d');
@@ -1450,7 +1483,7 @@ modules.push({
       for (let k = 0; k < m; k++) {
         const ang = (k / m) * Math.PI * 2;
         const isSel = (highlightMod !== null && k === highlightMod);
-        const isRoot = (highlightMod !== null && ap === 1 && (k * k) % m === highlightMod);
+        const isRoot = (highlightMod !== null && leg(highlightMod, m) === 1 && (k * k) % m === highlightMod);
         const legVal = leg(k, m);
         const res = legVal === 1;
         const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
@@ -1571,7 +1604,7 @@ and $\left(\frac{p}{q}\right)=-\left(\frac{q}{p}\right)$ when both are $3\pmod 4
 In the 3D lab the two prime rings show residue arrows (bright = residue, dim = non-residue); the central symmetry plane is green when the reciprocity sign is $+1$ and red when it is $-1$. The chart displays the full matrix of $\left(\frac{p}{q}\right)$ values for the five primes.`,
   quiz: [
     { q: 'Euler\'s criterion states that (a/p) is congruent mod p to:', options: ['$a^{(p-1)/2}$', '$a^{p-1}$', '$a^{(p+1)/2}$', '$a^{2}$'], answer: 0 },
-    { q: '$The reciprocity sign (-1)^{((p-1)/2)((q-1)/2)} equals -1 exactly when:$', options: ['both p and q are 1 mod 4', 'both p and q are 3 mod 4', 'one prime is 2', 'p = q'], answer: 1 }
+    { q: 'The reciprocity sign $(-1)^{((p-1)/2)((q-1)/2)}$ equals -1 exactly when:', options: ['both p and q are 1 mod 4', 'both p and q are 3 mod 4', 'one prime is 2', 'p = q'], answer: 1 }
   ]
 });
 modules.push({
@@ -1671,7 +1704,7 @@ modules.push({
     }
 
     // Lattice points on ground grid
-    this.pts.clear();
+    clearGroup(this.pts);
     const dotGeo = new THREE.SphereGeometry(0.065, 10, 10);
     const dotMat = new THREE.MeshBasicMaterial({ color: 0xffe08a });
     for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) {
@@ -1863,7 +1896,7 @@ modules.push({
   tick(dt) { this.group.rotation.z += dt * 0.05; },
   lesson: String.raw`A binary quadratic form is $f(x,y)=a x^{2}+2 b x y+c y^{2}$ with discriminant $D=b^{2}-a c$. Two forms are equivalent if one is obtained from the other by an $SL_2(\mathbb{Z})$ change of variables, which preserves $D$. For positive definite forms ($a>0$, $D<0$) Gauss reduction requires $|b|\le a\le c$, with $b\ge 0$ when $a=c$; this gives a canonical reduced form. For indefinite forms ($D>0$) reduction is periodic: the reduced forms repeat in a cycle. The level curve $f(x,y)=1$ is an ellipse for definite forms and a hyperbola for indefinite forms.`,
   quiz: [
-    { q: '$For f(x,y)=3x^2+2xy+5y^2, the discriminant D=b^2-ac$ is:', options: ['-14', '1', '-4', '14'], answer: 0 },
+    { q: 'For $f(x,y)=3x^2+2xy+5y^2$, the discriminant $D=b^2-ac$ is:', options: ['-14', '1', '-4', '14'], answer: 0 },
     { q: 'Gauss reduction of a positive definite form requires:', options: ['|b| <= a <= c', 'a <= b <= c', 'D > 0', 'b = 0 always'], answer: 0 }
   ]
 });
@@ -2226,7 +2259,7 @@ modules.push({
     }
     this.ring.position.set(0, 1.6, 0);
     this.grid.position.set(0, -0.4, 0);
-    addArrowField([{ origin: new THREE.Vector3(-5, 0.2, -5), dir: new THREE.Vector3(1, 0, 0), len: 10 }], 0x335566);
+    content.add(addArrowField([{ origin: new THREE.Vector3(-5, 0.2, -5), dir: new THREE.Vector3(1, 0, 0), len: 10 }], 0x335566));
   },
   update() {
     const st = this.state;
@@ -2370,10 +2403,10 @@ modules.push({
     this.ring.rotation.y += dt * 0.25;
     this.grid.rotation.y = Math.sin(performance.now() * 0.0002) * 0.05;
   },
-  lesson: String.raw`Section VI treats factoring as mechanical exclusion. For a prime $p$ not dividing $10$, the decimal expansion of $1/p$ is purely periodic and its period is $\text{ord}_p(10)$, which divides $p-1$ by Fermat's little theorem. A quadratic exclusion table for modulus $p$ lists residues $r$ with $r^2 \equiv N \pmod{p}$; any candidate divisor $d$ of $N$ must satisfy $d \equiv r \pmod{p}$ for some surviving $r$. Gauss's sieve intersects these residue sets over several small primes, discarding rows of the candidate grid. The surviving candidates are the only divisors worth testing.`,
+  lesson: String.raw`Section VI treats factoring as mechanical exclusion. For a prime $p$ not dividing $10$, the decimal expansion of $1/p$ is purely periodic and its period is $\text{ord}_p(10)$, which divides $p-1$ by Fermat's little theorem. The implemented sieve searches Fermat candidates $x\ge\lceil\sqrt{N}\rceil$ in $x^2-N=y^2$. For a modulus $q$, a candidate survives when $x^2-N$ is a quadratic residue mod $q$; if it is a non-residue, no integer $y$ can satisfy the equation for that $x$. Gauss's sieve intersects these survivor sets over several small primes, discarding grid tiles before testing exact squares.`,
   quiz: [
     { q: 'For prime p = 7, the period of 1/7 is:', options: ['3', '6', '7', '2'], answer: 1 },
-    { q: 'In the exclusion sieve, a candidate divisor d survives modulus p when:', options: ['d is prime', '$d^2 ≡ N mod p$', 'd divides p-1', 'd ≡ 0 mod p'], answer: 1 }
+    { q: 'In the implemented sieve, a Fermat candidate x survives modulus q when:', options: ['x is prime', 'x^2 - N is a QR mod q', 'x^2 ≡ 0 mod q', 'x ≡ 0 mod N'], answer: 1 }
   ]
 });
 modules.push({
@@ -2630,7 +2663,7 @@ modules.push({
 $$\Phi_n(x)=\prod_{\gcd(k,n)=1}(x-\zeta^{k})$$
 has degree $\varphi(n)$ and integer coefficients; moreover $x^{n}-1=\prod_{d\mid n}\Phi_d(x)$.
 
-<b>Gaussian periods.</b> Gauss grouped the primitive roots into sums (periods) of equal size. For $n=17$, $\varphi(17)=16$, and the periods of size $4$ give sums such as $\eta_j=\sum_{k\equiv j\pmod 4}\zeta^{k}$. These periods satisfy a chain of quadratic resolvents: the period of size $4$ determines a quadratic over the period of size $8$, which determines a quadratic over $\mathbb{Q}$. Each step is a square root, hence constructible by straightedge and compass.
+<b>Gaussian periods.</b> Gauss grouped the primitive roots into sums (periods) of equal size. For $n=17$, $\varphi(17)=16$, and periods of size $4$ are cosets of the fourth-power subgroup, e.g. $\eta_j=\sum_{m=0}^{3}\zeta^{g^{j+4m}}$ for a primitive root $g$. These periods satisfy a chain of quadratic resolvents: the period of size $4$ determines a quadratic over the period of size $8$, which determines a quadratic over $\mathbb{Q}$. Each step is a square root, hence constructible by straightedge and compass.
 
 <b>Fermat primes.</b> A regular $n$-gon is constructible iff $n=2^{a}p_1\cdots p_r$ where the $p_i$ are distinct Fermat primes $p_i=2^{2^{m}}+1$. Since $17=2^{4}+1$ is a Fermat prime, the regular $17$-gon is constructible; Gauss discovered this in 1796. The construction reduces to solving the cyclotomic equation through nested quadratic extensions, exactly the Gaussian period chain shown here.`,
   quiz: [
@@ -3004,7 +3037,7 @@ function renderHelp() {
   helpPanelEl.style.borderColor = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
   if (helpAllBtn) {
     helpAllBtn.style.display = isOpen ? 'inline-block' : 'none';
-    helpAllBtn.textContent = helpShowAll ? 'Current Section Only' : 'Show All 8 Sections';
+    helpAllBtn.textContent = helpShowAll ? 'Current Section Only' : 'Show All 7 Sections';
   }
   if (helpToggleBtn) {
     helpToggleBtn.textContent = helpMode === 'plain' ? '✕ Close Guide' : '? Plain-English Guide';
@@ -3060,7 +3093,7 @@ function loadModule(mod) {
   renderHelp();
   controls.target.set(0, 0, 0);
   if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
-  content.clear();
+  clearContent();
   mod.state = mod.state || {};
   for (const c of mod.controls) {
     if (!(c.id in mod.state)) {
@@ -3347,7 +3380,7 @@ requestAnimationFrame(animate);
 <button id="askGeminiUnhide" type="button" title="Unhide Ask Gemini popup">✦ Unhide Gemini</button>
 <div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
   <div class="ag-head">
-    <span>✦ Ask Gemini (EM Lab)</span>
+    <span>✦ Ask Gemini (Gauss Lab)</span>
     <div class="ag-actions">
       <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
       <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
@@ -3385,22 +3418,25 @@ requestAnimationFrame(animate);
 
   function getActiveContext() {
     const sel = document.querySelector('#moduleSelect option:checked');
-    const activeModBtn = document.querySelector('.mod-btn.active');
     const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
     const secTitle = sel
       ? sel.textContent.trim()
-      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+      : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title);
 
-    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
-    let hudRows = [];
-    if (kvRows.length >= 2) {
-      for (let i = 0; i + 1 < kvRows.length; i += 2) {
-        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
-      }
-    } else {
-      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+    const hudCells = Array.from(document.querySelectorAll('#hudRows > div'))
+      .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    const hudRows = [];
+    for (let i = 0; i + 1 < hudCells.length; i += 2) {
+      hudRows.push(`${hudCells[i]}: ${hudCells[i + 1]}`);
+    }
+    if (!hudRows.length) {
+      const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'))
         .map(el => el.textContent.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
+      for (let i = 0; i + 1 < kvRows.length; i += 2) {
+        hudRows.push(`${kvRows[i]}: ${kvRows[i + 1]}`);
+      }
     }
     return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
   }
