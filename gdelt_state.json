@@ -1,0 +1,62 @@
+{
+ "United States": {
+  "3. Internal Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "5. External Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "16. Character & Civility": [
+   [
+    "2026-12-03",
+    1.8577981651376148
+   ]
+  ]
+ },
+ "China": {
+  "3. Internal Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "5. External Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "16. Character & Civility": [
+   [
+    "2026-12-03",
+    1.8
+   ]
+  ]
+ },
+ "European Union": {
+  "3. Internal Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "5. External Order & Disorder": [
+   [
+    "2026-12-03",
+    0
+   ]
+  ],
+  "16. Character & Civility": [
+   [
+    "2026-12-03",
+    1.4523809523809523
+   ]
+  ]
+ }
+}
