@@ -1,0 +1,48 @@
+{
+  "schema": "cycle-engine-baselines-v1",
+  "updated": "2026-12-03T12:00:00Z",
+  "source": "Seed snapshot — regenerate daily from FRED / IMF / BIS / World Bank / WID / ACLED / V-Dem / SIPRI extracts",
+  "country": "United States",
+  "sources": {
+    "1. Debt & Financial Cycle":       { "source": "FRED", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Total credit / debt service series (BIS cross-check)" },
+    "2. Reserve Currency Status":      { "source": "IMF COFER", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Allocation of reserve currencies" },
+    "3. Internal Order & Disorder":    { "source": "ACLED + GDELT", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Protest / violence event counts and tone" },
+    "4. Wealth, Income & Values Gaps": { "source": "WID", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Top share of income & wealth concentration" },
+    "5. External Order & Disorder":    { "source": "GDELT + ACLED", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Bilateral conflict / alliance event tones" },
+    "6. Innovation & Technology":      { "source": "WIPO + World Bank", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Patent filings, R&D intensity" },
+    "7. Acts of Nature":               { "source": "World Bank (ClimDev)", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Climate / disaster exposure indicators" },
+    "8. Education":                    { "source": "World Bank Open Data", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Enrollment, learning-adjusted years of school" },
+    "9. Competitiveness & Cost":       { "source": "World Bank + IMF", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Unit labor cost, real effective exchange rate" },
+    "10. Economic Output":             { "source": "IMF WEO", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "PPP GDP share and growth trend" },
+    "11. Share of World Trade":        { "source": "IMF WEO + World Bank", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Merchandise + services trade share" },
+    "12. Military Strength":           { "source": "SIPRI", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Military expenditure + trend projections" },
+    "13. Geology & Geography":         { "source": "World Bank Open Data", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Arable land, resources, location premia" },
+    "14. Resource Allocation":         { "source": "IMF WEO", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Capital / labor allocation efficiency proxies" },
+    "15. Infrastructure & Investment": { "source": "World Bank Open Data", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Gross fixed capital formation, logistics index" },
+    "16. Character & Civility":        { "source": "V-Dem + WJP", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Civil liberties, social trust proxies" },
+    "17. Governance & Rule of Law":    { "source": "V-Dem + WJP", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Judicial independence, constraint on executives" },
+    "18. Leadership":                  { "source": "Manual / GDELT tone", "status": "seed", "retrieved": "2026-12-03T12:00:00Z", "note": "Executive communication tone & consensus index" }
+  },
+  "determinants": [
+    "1. Debt & Financial Cycle", "2. Reserve Currency Status", "3. Internal Order & Disorder",
+    "4. Wealth, Income & Values Gaps", "5. External Order & Disorder", "6. Innovation & Technology",
+    "7. Acts of Nature", "8. Education", "9. Competitiveness & Cost",
+    "10. Economic Output", "11. Share of World Trade", "12. Military Strength",
+    "13. Geology & Geography", "14. Resource Allocation", "15. Infrastructure & Investment",
+    "16. Character & Civility", "17. Governance & Rule of Law", "18. Leadership"
+  ],
+  "baselines": {
+    "United States": {
+      "level": [-1.2, 1.4, -0.9, -1.3, -0.8, 1.4, -0.3, 0.4, 0.2, 1.4, 0.2, 1.6, 0.8, 0.2, 0.1, -0.3, 0.5, -0.3],
+      "delta": [-0.2, -0.1, -0.1, -0.1, -0.2, 0.2, -0.1, 0.0, 0.1, 0.1, -0.1, 0.1, 0.0, 0.0, 0.1, -0.1, -0.1, -0.1]
+    },
+    "China": {
+      "level": [-1.3, -0.7, -0.3, -0.7, -0.9, 1.2, -0.4, 0.7, 0.8, 1.1, 1.5, 1.1, 0.2, -0.6, 1.1, 0.3, -0.7, 0.4],
+      "delta": [-0.2, 0.1, 0.0, -0.1, -0.2, 0.3, -0.1, 0.2, 0.1, 0.0, 0.1, 0.2, 0.0, -0.2, 0.1, 0.0, -0.1, 0.0]
+    },
+    "European Union": {
+      "level": [-1.5, -0.2, -0.7, -0.5, -0.9, 0.2, -0.2, 0.6, -0.8, -0.1, 0.5, -0.6, -0.3, -0.4, 0.1, 0.1, 0.4, -0.7],
+      "delta": [-0.2, -0.1, -0.1, -0.1, -0.2, 0.0, -0.1, 0.0, -0.2, -0.1, -0.1, 0.1, 0.0, -0.1, 0.0, 0.0, -0.1, -0.1]
+    }
+  }
+}

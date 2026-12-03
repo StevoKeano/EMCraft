@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026.12.03.115804">
+  <meta name="app-version" content="2026.12.03.132611">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
@@ -307,6 +307,23 @@ background: var(--bg);
 }
 .source-item a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .source-item a:hover { text-decoration: underline; }
+.data-fresh-link { color: var(--accent); font-weight: 600; text-decoration: none; border-bottom: 1px dashed var(--accent); }
+.data-fresh-link:hover { text-decoration: underline; }
+.src-chip {
+display: inline-flex;
+align-items: center;
+padding: 1px 8px;
+border-radius: 999px;
+font-size: 0.72rem;
+font-weight: 700;
+background: #eff6ff;
+color: var(--accent);
+border: 1px solid #bfdbfe;
+}
+.src-chip.ok { background: #f0fdf4; color: var(--pos); border-color: #bbf7d0; }
+.src-chip.stale { background: #fffbeb; color: var(--warn); border-color: #fde68a; }
+.src-chip.missing { background: #fef2f2; color: var(--neg); border-color: #fecaca; }
+.src-note { color: var(--muted); font-size: 0.78rem; }
 .summary-prose {
 font-size: 0.95rem;
 line-height: 1.55;
@@ -597,7 +614,7 @@ font-size: 0.86rem;
 <span id="versionBadgeText">v.main</span>
 </button>
 </div>
-<div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L) &bull; Highlight any text to Ask Gemini</div>
+<div class="muted">Level Z-score (-3.0 to +3.0) &amp; 12M Momentum (&Delta;L) &bull; Highlight any text to Ask Gemini &bull; <a href="#" id="dataFreshLink" class="data-fresh-link" title="View which data sources returned results for each determinant">Data: baked-in defaults</a></div>
 </div>
 <div class="controls">
 <label>Country:
@@ -702,6 +719,24 @@ In <em>Principles for Dealing with the Changing World Order</em> and <em>How Cou
 <div class="muted">Defense spending benchmarks and patent/innovation filings.</div>
 </li>
 </ul>
+</div>
+</div>
+
+<div class="modal-backdrop" id="dataRefreshModal" role="dialog" aria-modal="true" aria-labelledby="dataRefreshTitle">
+<div class="modal">
+<div class="modal-header">
+<h2 id="dataRefreshTitle">Data Refresh — Source Coverage per Determinant</h2>
+<div style="display:flex;gap:8px;align-items:center;">
+<button id="forceRefreshDataBtn" type="button">Refresh now</button>
+<button id="closeDataRefreshBtn" type="button" aria-label="Close modal">Close</button>
+</div>
+</div>
+<p class="muted" id="dataRefreshMeta" style="margin-top:0;"></p>
+<table>
+<thead><tr><th>Determinant</th><th>Source(s) Returned</th><th>Status</th><th>Retrieved</th></tr></thead>
+<tbody id="determinantSourcesBody"></tbody>
+</table>
+<p class="muted" style="margin-bottom:0;">Status legend: <span class="src-chip ok">ok</span> = live series returned results &bull; <span class="src-chip stale">stale</span> = older series window used &bull; <span class="src-chip missing">missing</span> = source failed, prior value carried &bull; <span class="src-chip">seed</span> = manual snapshot.</p>
 </div>
 </div>
 
@@ -851,6 +886,7 @@ let lastUpdateSource = WEIGHT_PRESETS[activePresetKey].label;
 let prevCyclesSnapshot = null;
 const summaryHistory = [];
 let latestCommitInfo = null;
+let latestDataMeta = null;
 
 function escapeHtml(str) {
 return String(str).replace(/[&<>"']/g, c => ({
@@ -1406,6 +1442,25 @@ countryEl.appendChild(opt);
 }
 
 window.applyCycleJsonUpdate = function(nextJson, sourceName = "JSON update", autoSummarize = false) {
+if (nextJson && (nextJson.sources || nextJson.updated || nextJson.schema)) {
+const cleanSources = {};
+if (nextJson.sources && typeof nextJson.sources === "object") {
+for (const [det, meta] of Object.entries(nextJson.sources)) {
+cleanSources[det] = {
+source: String(meta?.source || ""),
+status: String(meta?.status || "unknown"),
+retrieved: String(meta?.retrieved || ""),
+note: String(meta?.note || "")
+};
+}
+}
+latestDataMeta = {
+schema: nextJson.schema || null,
+updated: nextJson.updated || null,
+sourceNote: nextJson.source || null,
+sources: cleanSources
+};
+}
 if (nextJson && nextJson.baselines) {
 const nextBaselines = sanitizeBaselines(nextJson.baselines);
 if (nextBaselines) {
@@ -1457,7 +1512,7 @@ render(WEIGHT_PRESETS[chosen].label);
 
 document.getElementById("penaltyToggle")?.addEventListener("change", () => render("Tail penalty toggled"));
 document.getElementById("exportBtn")?.addEventListener("click", () => {
-const blob = new Blob([JSON.stringify({ weightingLens: activePresetKey, weights, baselines: BASELINES, computed: latestPayload }, null, 2)], { type: "application/json" });
+const blob = new Blob([JSON.stringify({ weightingLens: activePresetKey, weights, baselines: BASELINES, dataMeta: latestDataMeta, computed: latestPayload }, null, 2)], { type: "application/json" });
 const url = URL.createObjectURL(blob);
 const a = document.createElement("a");
 a.href = url;
@@ -1498,11 +1553,152 @@ if (e.target === summaryModal) summaryModal.classList.remove("open");
 render(WEIGHT_PRESETS[activePresetKey].label);
 checkCycleEngineVersion();
 
+/* Daily cycle-data.json Refresh (max 1 network fetch per 24h, localStorage-cached) */
+const CYCLE_DATA_URLS = [
+'./cycle-data.json',
+"https://raw.githubusercontent.com/StevoKeano/EMCraft/main/cycle-data.json"
+];
+const CYCLE_DATA_CACHE_KEY = "cycle_engine_data_cache_v2";
+const CYCLE_DATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+try { localStorage.removeItem("cycle_engine_data_cache_v1"); } catch (_) {}
+
+function loadCachedCycleData() {
+try {
+const raw = localStorage.getItem(CYCLE_DATA_CACHE_KEY);
+if (!raw) return null;
+const cached = JSON.parse(raw);
+if (!cached || typeof cached !== "object" || !cached.json || !Number.isFinite(cached.fetchedAt)) return null;
+return cached;
+} catch (_) {
+return null;
+}
+}
+
+function applyCachedCycleData() {
+const cached = loadCachedCycleData();
+if (!cached) return;
+try {
+const stamp = new Date(cached.fetchedAt).toLocaleString();
+window.applyCycleJsonUpdate(cached.json, `Cached cycle-data.json (${stamp})`);
+latestDataMeta = Object.assign({}, latestDataMeta || {}, { origin: "cached", fetchedAt: cached.fetchedAt });
+updateDataFreshnessChip();
+} catch (_) {}
+}
+
+async function refreshCycleDataIfStale(force = false) {
+if (window.location.protocol === "file:" && !force) return;
+const cached = loadCachedCycleData();
+if (!force && cached && Date.now() - cached.fetchedAt < CYCLE_DATA_MAX_AGE_MS) return;
+const fetchUrls = window.location.protocol === "file:"
+? CYCLE_DATA_URLS.filter(u => /^https?:/i.test(u))
+: CYCLE_DATA_URLS;
+for (const url of fetchUrls) {
+try {
+const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
+if (!res.ok) continue;
+const json = await res.json();
+if (!json || typeof json !== "object") continue;
+if (!json.baselines && !Array.isArray(json.weights)) continue;
+window.applyCycleJsonUpdate(json, `Live cycle-data.json (${new Date().toLocaleString()})`);
+latestDataMeta = Object.assign({}, latestDataMeta || {}, { origin: "live", fetchedAt: Date.now(), url });
+updateDataFreshnessChip();
+try {
+localStorage.setItem(CYCLE_DATA_CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), json }));
+} catch (_) {}
+return;
+} catch (_) {}
+}
+}
+
+function updateDataFreshnessChip() {
+const link = document.getElementById("dataFreshLink");
+if (!link) return;
+if (!latestDataMeta) {
+link.textContent = "Data: baked-in defaults";
+return;
+}
+const rawStamp = latestDataMeta.fetchedAt || latestDataMeta.updated;
+const stampDate = rawStamp ? new Date(rawStamp) : null;
+const stampLabel = stampDate && !Number.isNaN(stampDate.getTime())
+? stampDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+: "unknown";
+link.textContent = `Data: ${latestDataMeta.origin || "loaded"} · ${stampLabel}`;
+}
+
+function renderDeterminantSources() {
+const tbody = document.getElementById("determinantSourcesBody");
+const metaEl = document.getElementById("dataRefreshMeta");
+if (!tbody) return;
+const srcs = (latestDataMeta && latestDataMeta.sources) || {};
+if (metaEl) {
+const parts = [];
+if (latestDataMeta) {
+parts.push(`Dataset: ${latestDataMeta.origin || "applied"}`);
+const stamp = latestDataMeta.fetchedAt ? new Date(latestDataMeta.fetchedAt).toLocaleString() : (latestDataMeta.updated || "n/a");
+parts.push(stamp);
+if (latestDataMeta.url) parts.push(`from ${latestDataMeta.url.split("?")[0]}`);
+if (latestDataMeta.schema) parts.push(latestDataMeta.schema);
+} else {
+parts.push("Baked-in seed defaults — no cycle-data.json snapshot applied yet");
+}
+metaEl.textContent = parts.join(" • ");
+}
+const statusClass = s => /^(ok|live|success|fresh)$/i.test(s) ? "ok"
+: /^(stale|degraded|partial)$/i.test(s) ? "stale"
+: /^(missing|error|failed|timeout)$/i.test(s) ? "missing" : "";
+tbody.innerHTML = LEAVES.map(name => {
+const s = srcs[name];
+const srcTxt = s && s.source ? escapeHtml(s.source) : "&mdash; (baked-in default)";
+const st = (s && s.status) || "baked-in";
+const ret = s && s.retrieved
+? escapeHtml(new Date(s.retrieved).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }))
+: "&mdash;";
+const noteTxt = s && s.note ? `<div class="src-note">${escapeHtml(s.note)}</div>` : "";
+return `<tr>
+<td>${name}</td>
+<td>${srcTxt}${noteTxt}</td>
+<td><span class="src-chip ${statusClass(st)}">${escapeHtml(st)}</span></td>
+<td class="muted">${ret}</td>
+</tr>`;
+}).join("");
+}
+
+updateDataFreshnessChip();
+applyCachedCycleData();
+refreshCycleDataIfStale();
+setInterval(refreshCycleDataIfStale, 60 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+if (document.visibilityState === "visible") refreshCycleDataIfStale();
+});
+
 const modal = document.getElementById("sourcesModal");
 document.getElementById("sourcesBtn")?.addEventListener("click", () => modal?.classList.add("open"));
 document.getElementById("closeSourcesBtn")?.addEventListener("click", () => modal?.classList.remove("open"));
 modal?.addEventListener("click", e => {
 if (e.target === modal) modal.classList.remove("open");
+});
+
+const dataRefreshModal = document.getElementById("dataRefreshModal");
+document.getElementById("dataFreshLink")?.addEventListener("click", e => {
+e.preventDefault();
+renderDeterminantSources();
+dataRefreshModal?.classList.add("open");
+});
+document.getElementById("closeDataRefreshBtn")?.addEventListener("click", () => dataRefreshModal?.classList.remove("open"));
+document.getElementById("forceRefreshDataBtn")?.addEventListener("click", async e => {
+const btn = e.currentTarget;
+btn.disabled = true;
+btn.textContent = "Refreshing…";
+try {
+await refreshCycleDataIfStale(true);
+} finally {
+btn.disabled = false;
+btn.textContent = "Refresh now";
+renderDeterminantSources();
+}
+});
+dataRefreshModal?.addEventListener("click", e => {
+if (e.target === dataRefreshModal) dataRefreshModal.classList.remove("open");
 });
 
 /* Text-Highlight Ask Gemini Pill & Continuous Chat Popover */
@@ -1715,6 +1911,7 @@ document.addEventListener("keydown", e => {
 if (e.key === "Escape") {
 modal?.classList.remove("open");
 summaryModal?.classList.remove("open");
+dataRefreshModal?.classList.remove("open");
 hideSelectionPill();
 dismissUpdateToast();
 if (chatPopover?.classList.contains("open")) {
