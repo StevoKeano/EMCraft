@@ -64,7 +64,7 @@
     VWEAX is a mutual fund — Yahoo quotes its once-daily NAV.
     Live feed tries Yahoo directly, then falls back through a public CORS proxy (allorigins.win), since Yahoo blocks browser requests.
     Refreshes every 60s during US trading hours (9:30 AM – 4:00 PM ET, Mon–Fri, holidays not observed);
-    outside those hours the last close is kept and no requests are made.
+    outside those hours prices are fetched <b>once</b> (to show the last close) and no further requests are made.
     If all feeds fail, type a price in each box and press Set — the color logic still works.
   </footer>
 <script>
@@ -222,12 +222,27 @@ async function fetchLive(){
   render();
 }
 
-// Scheduler: always load once on open; then refresh every 60s only during trading hours.
+// Scheduler: load once on open; refresh every 60s during trading hours.
+// When the market is closed we still fetch ONCE (to capture the last close),
+// then stop making requests until the next status change.
 render();
-fetchLive();
+let closedFetchDone = !marketOpen();
+if (closedFetchDone){
+  fetchLive().then(()=>{
+    document.getElementById("status").textContent = nextOpenText();
+  });
+} else {
+  fetchLive();
+}
 setInterval(()=>{
   if (marketOpen()){
+    closedFetchDone = false;
     fetchLive();
+  } else if (!closedFetchDone){
+    closedFetchDone = true; // market just closed -> one final refresh
+    fetchLive().then(()=>{
+      document.getElementById("status").textContent = nextOpenText();
+    });
   } else {
     document.getElementById("status").textContent = nextOpenText();
   }
