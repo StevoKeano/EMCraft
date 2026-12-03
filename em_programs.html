@@ -61,7 +61,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.03.110457">
+  <meta name="app-version" content="2026.12.03.110945">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1258,7 +1258,7 @@ modules.push({
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { N: 16, d: 0.6, V0: 5, L: 2, W: 1.2, sigma: [], xs: [] });
+    setDefaults(st, { N: 16, d: 0.6, V0: 5, L: 2, W: 1.2, sigma: [], xs: [] });
     const g = new THREE.Group();
     const plateGeo = new THREE.BoxGeometry(st.L, 0.04, st.W);
     const matTop = new THREE.MeshStandardMaterial({ color: 0x2a6f9e, metalness: 0.6, roughness: 0.35 });
@@ -1380,13 +1380,13 @@ modules.push({
   id: 'waveguide_post',
   title: '9. Post: Rectangular Waveguide Inductive/Capacitive Post',
   controls: [
-    { id: 'String.raw`, type: `range', label: 'Post radius r/a', min: 0.02, max: 0.3, step: 0.01, value: 0.12 },
+    { id: 'r', type: 'range', label: 'Post radius r/a', min: 0.02, max: 0.3, step: 0.01, value: 0.12 },
     { id: 'x', type: 'range', label: 'Post offset x/a', min: 0, max: 0.5, step: 0.01, value: 0.25 },
     { id: 'f', type: 'range', label: 'Frequency f/fc', min: 0.8, max: 1.4, step: 0.01, value: 1.1 }
   ],
   build() {
     const st = this.state;
-    Object.assign(st, { r: 0.12, x: 0.25, f: 1.1, s11: 0, s21: 1 });
+    setDefaults(st, { r: 0.12, x: 0.25, f: 1.1, s11: 0, s21: 1 });
 
     const a = 2, b = 1, L = 6;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x8fa3b8, metalness: 0.75, roughness: 0.35, side: THREE.DoubleSide });
@@ -1411,6 +1411,22 @@ modules.push({
     this.post = post;
     this.fieldGroup = fieldGroup;
     this.a = a; this.b = b; this.L = L;
+    this.arrowField = addArrowField(this._fieldVecs(), 0x7fd1ff);
+    this.fieldGroup.add(this.arrowField);
+  },
+
+  _fieldVecs() {
+    const st = this.state;
+    const x = st.x, a = this.a;
+    const phase = (2 * Math.PI * st.f / a) * (x - 0.5) * a;
+    const arrows = [];
+    for (let i = 0; i < 18; i++) {
+      const z = -2.6 + i * 0.3;
+      const amp = 0.35 * Math.sin(Math.PI * (0.5 + 0.25 * Math.sin(z * 1.2 + phase)));
+      const dir = new THREE.Vector3(0, amp, 0.15);
+      arrows.push({ origin: new THREE.Vector3((x - 0.5) * a + 0.25 * Math.sin(z), 0.15, z), dir, len: 0.35 });
+    }
+    return arrows;
   },
 
   update() {
