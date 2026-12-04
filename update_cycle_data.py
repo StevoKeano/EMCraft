@@ -377,14 +377,23 @@ def fetch_imf_weo(indicator, cfg):
                 by_year.setdefault(when.year, []).append(value)
     return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
 
-
 def fetch_fh(indic, co_spec):
     """Freedom House (FIW) via DBnomics — co_spec is ';'-separated country slugs."""
     cos = co_spec.split(";")
     dims = urllib.parse.quote(json.dumps({"co_ter": cos, "indic": [indic]}))
     url = ("https://api.db.nomics.world/v22/series/FH/FIW"
            "?dimensions={0}&observations=1&limit=200").format(dims)
-    data = json.loads(http_get(url, timeout=25))
+    for attempt in range(3):
+        try:
+            time.sleep(1.5)
+            data = json.loads(http_get(url, timeout=25))
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt == 2:
+                raise
+            wait = 10 * (attempt + 1)
+            print("  fh 429; backing off {0}s".format(wait), flush=True)
+            time.sleep(wait)
     docs = (data.get("series") or {}).get("docs") or []
     by_year = {}
     for rec in docs:
@@ -396,7 +405,6 @@ def fetch_fh(indic, co_spec):
             except (TypeError, ValueError):
                 continue
     return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
-
 
 def fetch_eurostat(dataset, geo):
     """Eurostat dissemination JSON (keyless) — e.g. ilc_di12 Gini for EU27_2020."""
