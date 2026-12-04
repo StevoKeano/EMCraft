@@ -12,3 +12,7 @@ __pycache__/
 *.bak-*
 .pytest_cache/
 __pycache__/
+*.bak
+*.bak-*
+.pytest_cache/
+__pycache__/

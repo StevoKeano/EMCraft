@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Appendix: Computer Programs — Kraus &amp; Fleisch, Electromagnetics and Applications</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2b; --ink:#e6edf7; --muted:#8fa3bf; --accent:#7fd1ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display:grid; grid-template-columns: 340px 1fr; height:100%; }
+  #sidebar { background:var(--panel); border-right:1px solid #1e2a3d; padding:14px; overflow:auto; }
+  #sidebar h1 { font-size:16px; margin:0 0 4px; }
+  #sidebar .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  #moduleList { list-style:none; padding:0; margin:0 0 12px; }
+  #moduleList li { padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px;
+                   border:1px solid transparent; margin-bottom:4px; }
+  #moduleList li:hover { background:#16233a; }
+  #moduleList li.active { background:#1b2c47; border-color:var(--accent); }
+  #controls { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .ctrl { display:flex; flex-direction:column; gap:4px; font-size:12px; }
+  .ctrl label { color:var(--muted); }
+  .ctrl input[type=range] { width:100%; accent-color:var(--accent); }
+  .ctrl select, .ctrl input[type=text] { background:#0e1726; color:var(--ink);
+        border:1px solid #24344d; border-radius:6px; padding:4px 6px; }
+  #hud { background:#0e1726; border:1px solid #24344d; border-radius:8px; padding:10px; margin-bottom:12px; }
+  #hudTitle { font-weight:600; font-size:13px; margin-bottom:6px; }
+  #hudEq { font-size:13px; margin-bottom:8px; }
+  #hudRows { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; }
+  #hudRows .k { color:var(--muted); }
+  #lesson { font-size:12px; line-height:1.5; color:#c9d6e8; margin-bottom:12px; }
+  #quiz { font-size:12px; }
+  #quiz .q { margin-bottom:8px; }
+  #quiz .opts { display:flex; flex-direction:column; gap:4px; }
+  #quiz button { background:#16233a; color:var(--ink); border:1px solid #24344d;
+                 border-radius:6px; padding:6px 8px; text-align:left; cursor:pointer; }
+  #quiz button.correct { border-color:#3ddc84; }
+  #quiz button.wrong { border-color:#ff6b6b; }
+  #stage { position:relative; }
+  #stage > canvas:not(#chart) { width:100%; height:100%; display:block; touch-action:none; outline:none; }
+  #chart { position:absolute; right:12px; bottom:12px; width:320px; height:200px;
+           background:#0e1726; border:1px solid #24344d; border-radius:8px; }
+  #chartLabel { position:absolute; right:12px; bottom:216px; font-size:11px; color:var(--muted); }
+  .home-circle-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid var(--accent, #7fd1ff); color: var(--accent, #7fd1ff);
+    text-decoration: none; line-height: 1; flex-shrink: 0; vertical-align: middle;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .home-circle-link:hover {
+    background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
+  }
+</style>
+  <meta name="app-version" content="2026.12.04.161156">
+<style id="emcraftCircleIconsStyle">
+  a.info-circle-link, a.home-circle-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid var(--accent, #7fd1ff) !important;
+    color: var(--accent, #7fd1ff) !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+    margin-left: 6px !important;
+    box-sizing: border-box !important;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  a.info-circle-link {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    font-style: italic !important;
+    font-family: Georgia, serif !important;
+  }
+  a.info-circle-link:hover, a.home-circle-link:hover {
+    background: var(--accent, #7fd1ff) !important;
+    color: #0b1220 !important;
+    transform: scale(1.08);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>Appendix: Computer Programs</h1>
+    <div class="sub">Kraus &amp; Fleisch — Electromagnetics and Applications<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/em_programs.html" target="_blank" rel="noopener noreferrer" title="View em_programs.html commit history on GitHub" aria-label="View em_programs.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
+    <ul id="moduleList"></ul>
+    <div id="controls"></div>
+    <div id="hud">
+      <div id="hudTitle"></div>
+      <div id="hudEq"></div>
+      <div id="hudRows"></div>
+    </div>
+    <div id="lesson"></div>
+    <div id="quiz"></div>
+  </aside>
+  <main id="stage">
+    <canvas id="chart"></canvas>
+    <div id="chartLabel">2D analytical plot</div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(6, 5, 8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.8;
+controls.maxDistance = 80;
+controls.enableZoom = false;
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const dir = Math.sign(e.deltaY);
+  if (!dir) return;
+  const offset = camera.position.clone().sub(controls.target);
+  const dist = Math.max(controls.minDistance, Math.min(controls.maxDistance, offset.length() * (dir > 0 ? 1.12 : 0.89)));
+  offset.setLength(dist);
+  camera.position.copy(controls.target).add(offset);
+}, { passive: false });
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.9);
+key.position.set(6, 10, 6);
+scene.add(key);
+
+const content = new THREE.Group();
+scene.add(content);
+
+const chartEl = document.getElementById('chart');
+const chartCtx = chartEl.getContext('2d');
+
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color });
+  const nextVecs = [];
+  function rebuild(vecs) {
+    while (group.children.length) {
+      const c = group.children.pop();
+      c.geometry?.dispose?.();
+      group.remove(c);
+    }
+    for (const v of vecs) {
+      const len = v.len ?? v.dir.length();
+      const dir = v.dir.clone().normalize();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len, 6), mat);
+      shaft.position.copy(v.origin).addScaledVector(dir, len / 2);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), mat);
+      head.position.copy(v.origin).addScaledVector(dir, len);
+      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(shaft, head);
+    }
+  }
+  rebuild(vectors);
+  group.setVectors = (vecs) => { nextVecs.length = 0; nextVecs.push(...vecs); rebuild(vecs); };
+  return group;
+}
+
+function renderTex(el, opts) {
+  if (window.renderMathInElement) window.renderMathInElement(el, opts);
+}
+const KATEX_OPTS = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '$', right: '$', display: false },
+    { left: '\\(', right: '\\)', display: false },
+    { left: '\\[', right: '\\]', display: true }
+  ],
+  throwOnError: false,
+  strict: false
+};
+
+function setHud(titleStr, latexEqStr, rows) {
+  document.getElementById('hudTitle').textContent = titleStr;
+  const eq = document.getElementById('hudEq');
+  const trimmedEq = (latexEqStr || '').trim();
+  eq.innerHTML = (trimmedEq && !trimmedEq.startsWith('$') && !trimmedEq.startsWith('\\(') && !trimmedEq.startsWith('\\['))
+    ? `$${trimmedEq}$`
+    : trimmedEq;
+  renderTex(eq, KATEX_OPTS);
+  const rowsEl = document.getElementById('hudRows');
+  rowsEl.innerHTML = '';
+  for (const r of rows) {
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = r.k;
+    const v = document.createElement('div'); v.textContent = r.v;
+    rowsEl.appendChild(k); rowsEl.appendChild(v);
+  }
+}
+
+const modules = [];
+
+modules.push({
+  id: 'coax',
+  title: '1. COAX: Coaxial Transmission Line Parameters',
+  controls: [
+    { id: 'ratio', type: 'range', label: 'b/a ratio', min: 1.5, max: 6, step: 0.1, value: 3 },
+    { id: 'epsr', type: 'range', label: 'eps_r', min: 1, max: 6, step: 0.1, value: 2.2 },
+    { id: 'f', type: 'range', label: 'f (GHz)', min: 0.1, max: 10, step: 0.1, value: 2 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { ratio: 3, epsr: 2.2, f: 2, a: 0.5 });
+    const g = new THREE.Group();
+    // outer conductor (open cylinder)
+    const outer = new THREE.Mesh(
+      new THREE.CylinderGeometry(1, 1, 4, 48, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x9aa7b4, metalness: 0.9, roughness: 0.35, side: THREE.DoubleSide })
+    );
+    outer.rotation.x = Math.PI / 2;
+    g.add(outer);
+    // dielectric
+    const die = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 3.9, 40),
+      new THREE.MeshStandardMaterial({ color: 0x2f6f8f, transparent: true, opacity: 0.35, roughness: 0.6 })
+    );
+    die.rotation.x = Math.PI / 2;
+    g.add(die);
+    // inner conductor
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 4.2, 32),
+      new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: 0.25 })
+    );
+    inner.rotation.x = Math.PI / 2;
+    g.add(inner);
+    g.position.y = 0;
+    content.add(g);
+    this.group = g; this.inner = inner; this.die = die; this.outer = outer;
+    this.arrows = new THREE.Group(); content.add(this.arrows);
+    this.buildArrows();
+  },
+  buildArrows() {
+    const st = this.state, a = st.a, b = st.a * st.ratio;
+    this.arrows.clear();
+    const vecs = [];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const z = -1.5 + (i % 3) * 1.5;
+      const o = new THREE.Vector3(a * Math.cos(ang), a * Math.sin(ang), z);
+      const d = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+      vecs.push({ origin: o, dir: d, len: b - a });
+    }
+    addArrowField(vecs, 0x7fd1ff);
+    // rebuild arrow field into our group via scene-level helper (already added to content)
+  },
+  update() {
+    const st = this.state;
+    const a = st.a, b = st.a * st.ratio;
+    this.inner.scale.set(1, 1, 1);
+    this.inner.geometry.dispose();
+    this.inner.geometry = new THREE.CylinderGeometry(a, a, 4.2, 32);
+    this.die.geometry.dispose();
+    this.die.geometry = new THREE.CylinderGeometry(b * 0.98, b * 0.98, 3.9, 40);
+    this.outer.geometry.dispose();
+    this.outer.geometry = new THREE.CylinderGeometry(b, b, 4, 48, 1, true);
+    this.buildArrows();
+
+    const mu0 = 4 * Math.PI * 1e-7, eps0 = 8.8541878128e-12;
+    const eps = st.epsr * eps0;
+    const Z0 = (1 / (2 * Math.PI)) * Math.sqrt(mu0 / eps) * Math.log(b / a);
+    const c = 299792458;
+    const fc = c / (Math.PI * (a + b) * Math.sqrt(st.epsr)) / 1e9; // GHz (a,b in "units" -> treat as meters scaled)
+    const fcGHz = (c / (Math.PI * (a + b) * Math.sqrt(st.epsr))) / 1e9;
+    const C = 2 * Math.PI * eps / Math.log(b / a);
+    const L = (mu0 / (2 * Math.PI)) * Math.log(b / a);
+    st.Z0 = Z0; st.fc = fcGHz; st.C = C; st.L = L;
+    setHud('Coaxial line', 'Z_0=\\frac{1}{2\\pi}\\sqrt{\\frac{\\mu}{\\varepsilon}}\\ln\\frac{b}{a}', [
+      { k: 'b/a', v: st.ratio.toFixed(2) },
+      { k: 'Z0 (ohm)', v: Z0.toFixed(1) },
+      { k: 'fc TE11 (GHz)', v: fcGHz.toFixed(2) },
+      { k: 'f (GHz)', v: st.f.toFixed(2) }
+    ]);
+    this.drawChart();
+  },
+  drawChart() {
+    const st = this.state, ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+    const mu0 = 4 * Math.PI * 1e-7, eps0 = 8.8541878128e-12;
+    const eps = st.epsr * eps0, a = st.a;
+    const rMin = 1.5, rMax = 6;
+    const Z = r => (1 / (2 * Math.PI)) * Math.sqrt(mu0 / eps) * Math.log(r);
+    const Fc = r => (299792458 / (Math.PI * a * (1 + r) * Math.sqrt(st.epsr))) / 1e9;
+    const pad = 40, x0 = pad, x1 = W - pad, y0 = H - pad, y1 = pad;
+    const zMax = 200, fMax = 100;
+    ctx.strokeStyle = '#243447'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = y0 + (y1 - y0) * i / 4;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    }
+    // Z0 curve
+    ctx.strokeStyle = '#7fd1ff'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const r = rMin + (rMax - rMin) * i / 100;
+      const x = x0 + (x1 - x0) * (r - rMin) / (rMax - rMin);
+      const y = y0 - (y0 - y1) * (Z(r) / zMax);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    // fc curve
+    ctx.strokeStyle = '#ff9f6b'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const r = rMin + (rMax - rMin) * i / 100;
+      const x = x0 + (x1 - x0) * (r - rMin) / (rMax - rMin);
+      const y = y0 - (y0 - y1) * (Fc(r) / fMax);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    // markers
+    const xm = x0 + (x1 - x0) * (st.ratio - rMin) / (rMax - rMin);
+    ctx.fillStyle = '#7fd1ff'; ctx.beginPath(); ctx.arc(xm, y0 - (y0 - y1) * (Z(st.ratio) / zMax), 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff9f6b'; ctx.beginPath(); ctx.arc(xm, y0 - (y0 - y1) * (Fc(st.ratio) / fMax), 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9fb3c8'; ctx.font = '12px sans-serif';
+    ctx.fillText('b/a', x1 - 20, y0 + 18);
+    ctx.fillStyle = '#7fd1ff'; ctx.fillText('Z0 (ohm)', x0 + 4, y1 + 14);
+    ctx.fillStyle = '#ff9f6b'; ctx.fillText('fc TE11 (GHz)', x0 + 4, y1 + 30);
+  },
+  tick(dt) {
+    if (this.group) this.group.rotation.z += dt * 0.15;
+  },
+  lesson: String.raw`Coaxial line: inner radius $a$, outer radius $b$, dielectric $\varepsilon=\varepsilon_r\varepsilon_0$.
+
+Capacitance per unit length: $C'=\frac{2\pi\varepsilon}{\ln(b/a)}$.
+Inductance per unit length: $L'=\frac{\mu}{2\pi}\ln\frac{b/a}$.
+
+Then $Z_0=\sqrt{L'/C'}=\frac{1}{2\pi}\sqrt{\frac{\mu}{\varepsilon}}\ln\frac{b}{a}$.
+So $Z_0$ grows only logarithmically with $b/a$; doubling $b/a$ adds about $0.69$ to the log.
+
+The dominant TEM mode holds until the first higher-order mode, TE11, whose cutoff is
+$f_c=\frac{c}{\pi(a+b)\sqrt{\varepsilon_r}}$.
+Below $f_c$ the line is single-mode; above it, TE11 propagates and the line becomes multimode.`,
+  quiz: [
+    { q: 'If b/a is doubled, Z0 changes by roughly:', options: ['a factor of 2', 'an additive term ~0.69 in the log', 'a factor of 4', 'no change'], answer: 1 },
+    { q: 'The TE11 cutoff frequency scales as:', options: ['1/(a+b)', 'a+b', '1/(ab)', 'ln(b/a)'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'vswr',
+  title: '2. VSWR: Voltage Standing Wave Ratio',
+  controls: [
+    { type: 'range', id: 'ratio', label: 'ZL / Z0', min: 0.1, max: 10, step: 0.1, value: 2 },
+    { type: 'range', id: 'len', label: 'Electrical length (lambda)', min: 1, max: 10, step: 0.1, value: 4 },
+    { type: 'range', id: 'freq', label: 'Frequency (relative)', min: 0.1, max: 10, step: 0.1, value: 1 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { ratio: 2, len: 4, freq: 1, phase: 0 });
+
+    const lineGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 12);
+    lineGeo.rotateX(Math.PI / 2);
+    const line = new THREE.Mesh(lineGeo, new THREE.MeshStandardMaterial({ color: 0x9fb6c9, metalness: 0.6, roughness: 0.35 }));
+    line.position.z = 0.5;
+    content.add(line);
+
+    const load = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.12), new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.4, roughness: 0.4 }));
+    load.position.set(0, 0, 1.06);
+    content.add(load);
+
+    const src = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.1), new THREE.MeshStandardMaterial({ color: 0x7fd1ff, metalness: 0.5, roughness: 0.4 }));
+    src.position.set(0, 0, -0.06);
+    content.add(src);
+
+    const incMat = new THREE.MeshStandardMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const refMat = new THREE.MeshStandardMaterial({ color: 0xff6b8a, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const inc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), incMat);
+    const ref = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), refMat);
+    content.add(inc, ref);
+
+    const envMat = new THREE.LineBasicMaterial({ color: 0xffe066 });
+    const envGeo = new THREE.BufferGeometry();
+    envGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * 121 * 3), 3));
+    const env = new THREE.Line(envGeo, envMat);
+    content.add(env);
+
+    st.inc = inc; st.ref = ref; st.env = env; st.envGeo = envGeo;
+    st.line = line; st.load = load;
+  },
+  update() {
+    const st = this.state;
+    const r = st.ratio;
+    const g = (r - 1) / (r + 1);
+    const ag = Math.abs(g);
+    const swr = (1 + ag) / (1 - ag);
+    const L = st.len;
+    const k = 2 * Math.PI * st.freq;
+
+    const inc = st.inc, ref = st.ref;
+    inc.scale.set(0.28, 1, L);
+    inc.position.set(0, 0.16, L / 2);
+    ref.scale.set(0.28 * ag, 1, L);
+    ref.position.set(0, -0.16, L / 2);
+
+    const pos = st.envGeo.attributes.position.array;
+    const N = 121;
+    for (let i = 0; i < N; i++) {
+      const z = (i / (N - 1)) * L;
+      const v = Math.sqrt(1 + ag * ag + 2 * ag * Math.cos(2 * k * z + Math.PI));
+      pos[i * 3] = 0;
+      pos[i * 3 + 1] = 0.16 + 0.22 * v;
+      pos[i * 3 + 2] = z;
+      pos[(N + i) * 3] = 0;
+      pos[(N + i) * 3 + 1] = -0.16 - 0.22 * v;
+      pos[(N + i) * 3 + 2] = z;
+    }
+    st.envGeo.attributes.position.needsUpdate = true;
+    st.envGeo.computeBoundingSphere();
+
+    st.load.position.z = L + 0.06;
+    st.line.scale.z = L;
+    st.line.position.z = L / 2;
+
+    setHud('Voltage standing wave ratio', '\\mathrm{SWR}=\\frac{1+|\\Gamma|}{1-|\\Gamma|}', [
+      { k: '|Gamma|', v: ag.toFixed(3) },
+      { k: 'SWR', v: swr.toFixed(3) }
+    ]);
+
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+    const pad = 40, x0 = pad, x1 = W - pad, y0 = H - pad, y1 = pad;
+    ctx.strokeStyle = '#2a3a52'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+
+    const vmax = 1 + ag, vmin = 1 - ag;
+    const yOf = v => y0 - (v / (vmax + 0.15)) * (y0 - y1);
+    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const z = (i / 200) * L;
+      const v = Math.sqrt(1 + ag * ag + 2 * ag * Math.cos(2 * k * z + Math.PI));
+      const x = x0 + (z / L) * (x1 - x0);
+      if (i === 0) ctx.moveTo(x, yOf(v)); else ctx.lineTo(x, yOf(v));
+    }
+    ctx.stroke();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.beginPath(); ctx.moveTo(x0, yOf(vmax)); ctx.lineTo(x1, yOf(vmax)); ctx.stroke();
+    ctx.strokeStyle = '#ff6b8a';
+    ctx.beginPath(); ctx.moveTo(x0, yOf(vmin)); ctx.lineTo(x1, yOf(vmin)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#7fd1ff'; ctx.font = '12px monospace';
+    ctx.fillText('Vmax = ' + vmax.toFixed(2), x0 + 6, yOf(vmax) - 6);
+    ctx.fillStyle = '#ff6b8a';
+    ctx.fillText('Vmin = ' + vmin.toFixed(2), x0 + 6, yOf(vmin) + 14);
+    ctx.fillStyle = '#9fb6c9';
+    ctx.fillText('|V(z)| envelope', x0 + 6, y1 + 14);
+    ctx.fillText('z / lambda', x1 - 70, y0 + 22);
+  },
+  tick(dt) {
+    const st = this.state;
+    st.phase += dt * st.freq * 2;
+    if (st.inc) {
+      st.inc.rotation.z = Math.sin(st.phase) * 0.12;
+      st.ref.rotation.z = -Math.sin(st.phase) * 0.12;
+    }
+  },
+  lesson: String.raw`A transmission line of characteristic impedance $Z_0$ terminated by a load $Z_L$ reflects part of the incident wave. The reflection coefficient is $\Gamma=(Z_L-Z_0)/(Z_L+Z_0)$, and the voltage standing wave ratio is $\mathrm{SWR}=(1+|\Gamma|)/(1-|\Gamma|)$.
+
+For a matched load $Z_L=Z_0$, $\Gamma=0$ and $\mathrm{SWR}=1$: no standing wave, only the forward wave. For a short or open circuit, $|\Gamma|=1$ and $\mathrm{SWR}\to\infty$: total reflection and a pure standing wave with $V_{\min}=0$.
+
+The total voltage is $V(z)=V^+ e^{-jkz}+V^- e^{+jkz}$, so $|V(z)|$ oscillates between $V_{\max}=|V^+|(1+|\Gamma|)$ and $V_{\min}=|V^+|(1-|\Gamma|)$. Adjacent maxima and minima are separated by $\lambda/4$, and successive maxima by $\lambda/2$. The ratio $V_{\max}/V_{\min}=\mathrm{SWR}$ measures the mismatch.`,
+  quiz: [
+    { q: 'A perfectly matched load has which SWR?', options: ['0', '1', '2', 'infinity'], answer: 1 },
+    { q: 'The spacing between a voltage maximum and the adjacent minimum is:', options: ['lambda/8', 'lambda/4', 'lambda/2', 'lambda'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'bouncing_pulses',
+  title: '3. Bouncing Pulses: Lattice & Step Reflections',
+  controls: [
+    { type: 'range', id: 'zs', label: 'ZS / Z0', min: 0.1, max: 10, step: 0.1, value: 1 },
+    { type: 'range', id: 'zl', label: 'ZL / Z0', min: 0.1, max: 10, step: 0.1, value: 2 },
+    { type: 'range', id: 'n', label: 'Round trips', min: 1, max: 12, step: 1, value: 6 }
+  ],
+  build() {
+    Object.assign(this.state, { zs: 1, zl: 2, n: 6 });
+    this.line = new THREE.Group();
+    const wire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 10, 12),
+      new THREE.MeshStandardMaterial({ color: 0x8fb7d9, metalness: 0.4, roughness: 0.35 })
+    );
+    wire.rotation.z = Math.PI / 2;
+    this.line.add(wire);
+    const src = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.5 }));
+    src.position.x = -5.25;
+    const load = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x7fd1ff, roughness: 0.5 }));
+    load.position.x = 5.25;
+    this.line.add(src, load);
+    this.pulses = [];
+    for (let i = 0; i < 13; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28),
+        new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0x553300, roughness: 0.4 }));
+      p.visible = false;
+      this.line.add(p);
+      this.pulses.push(p);
+    }
+    this.line.position.y = 0.2;
+    content.add(this.line);
+    addArrowField([
+      { origin: new THREE.Vector3(-5.25, 0.75, 0), dir: new THREE.Vector3(1, 0, 0), len: 1.2 },
+      { origin: new THREE.Vector3(5.25, 0.75, 0), dir: new THREE.Vector3(-1, 0, 0), len: 1.2 }
+    ], 0x9fe7ff);
+  },
+  update() {
+    const st = this.state;
+    const gL = (st.zl - 1) / (st.zl + 1);
+    const gS = (st.zs - 1) / (st.zs + 1);
+    const n = Math.round(st.n);
+    const Vinf = st.zl / (st.zs + st.zl);
+    this.gL = gL; this.gS = gS; this.Vinf = Vinf; this.n = n;
+
+    // pulse positions: forward wave at load, then reflected waves back and forth
+    const L = 10;
+    for (let i = 0; i < this.pulses.length; i++) {
+      const p = this.pulses[i];
+      if (i > n) { p.visible = false; continue; }
+      p.visible = true;
+      const amp = Math.pow(gL, i) * Math.pow(gS, Math.max(0, i - 1));
+      const s = Math.min(1, Math.max(0.15, Math.abs(amp)));
+      p.scale.setScalar(0.5 + 1.6 * s);
+      p.material.color.setHSL(0.12 + 0.08 * i, 0.9, 0.55);
+      // alternate: forward pulse near load, reflected pulse near source
+      const x = (i % 2 === 0) ? 5.0 - 0.35 * i : -5.0 + 0.35 * i;
+      p.position.set(x, 0.35 + 0.12 * i, 0);
+    }
+
+    // chart: load voltage staircase
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+    const pad = 42, x0 = pad, y0 = H - pad, x1 = W - pad, y1 = pad;
+    ctx.strokeStyle = '#2b3a55'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.fillStyle = '#9fb6d4'; ctx.font = '12px sans-serif';
+    ctx.fillText('time (one-way delays)', W / 2 - 70, H - 12);
+    ctx.save(); ctx.translate(14, H / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('V_L / V_s', -30, 0); ctx.restore();
+
+    const maxT = 2 * n + 1;
+    const sx = t => x0 + (t / maxT) * (x1 - x0);
+    const sy = v => y0 - (v / Math.max(1, Vinf)) * (y0 - y1);
+
+    // steady-state line
+    ctx.strokeStyle = '#4a6b8a'; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(x0, sy(Vinf)); ctx.lineTo(x1, sy(Vinf)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // staircase
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    let v = 0;
+    ctx.moveTo(sx(0), sy(0));
+    for (let k = 0; k <= n; k++) {
+      const t = 2 * k + 1;
+      const vk = Vinf * (1 - Math.pow(gS, k + 1));
+      ctx.lineTo(sx(t), sy(v));
+      ctx.lineTo(sx(t), sy(vk));
+      v = vk;
+    }
+    ctx.lineTo(sx(maxT), sy(v));
+    ctx.stroke();
+
+    // markers
+    ctx.fillStyle = '#ffd166';
+    for (let k = 0; k <= n; k++) {
+      const t = 2 * k + 1;
+      const vk = Vinf * (1 - Math.pow(gS, k + 1));
+      ctx.beginPath(); ctx.arc(sx(t), sy(vk), 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    setHud('Bouncing pulses', 'V_L=V_{\\infty}\\left(1-\\Gamma_S^{n}\\right)', [
+      { k: 'Gamma_L', v: gL.toFixed(3) },
+      { k: 'Gamma_S', v: gS.toFixed(3) },
+      { k: 'n', v: String(n) }
+    ]);
+  },
+  tick(dt) {
+    this.line.rotation.y = Math.sin(performance.now() * 0.0004) * 0.08;
+  },
+  lesson: String.raw`A step launched from source impedance $Z_S$ into a line of impedance $Z_0$ terminated by $Z_L$ produces a lattice of reflections. The load reflection coefficient is $\Gamma_L=(Z_L-Z_0)/(Z_L+Z_0)$ and the source reflection coefficient is $\Gamma_S=(Z_S-Z_0)/(Z_S+Z_0)$. Each round trip multiplies the wave by $\Gamma_L\Gamma_S$. The load voltage after $n$ round trips is $V_L=V_{\infty}(1-\Gamma_S^{n})$ with $V_{\infty}=Z_L/(Z_S+Z_L)$. The staircase converges geometrically; settling time grows as $|\Gamma_S|$ approaches 1.`,
+  quiz: [
+    { q: 'For ZL = 2 Z0, the load reflection coefficient is:', options: ['+1/3', '-1/3', '+1', '0'], answer: 0 },
+    { q: 'The load voltage staircase converges toward:', options: ['ZL/(ZS+ZL)', 'ZS/(ZS+ZL)', '1', '0'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'traveling_waves',
+  title: '4. Traveling Waves: Forward & Backward Phasors',
+  controls: [
+    { type: 'range', id: 'ratio', label: '|V-|/|V+|', min: 0, max: 1, step: 0.01, value: 0.5 },
+    { type: 'range', id: 'alpha', label: 'alpha (Np/m)', min: 0, max: 0.2, step: 0.005, value: 0.05 },
+    { type: 'range', id: 'beta', label: 'beta (rad/m)', min: 1, max: 10, step: 0.1, value: 4 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { ratio: 0.5, alpha: 0.05, beta: 4 });
+
+    this.group = new THREE.Group();
+    content.add(this.group);
+
+    // forward helix (blue) and backward helix (orange)
+    this.helixF = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x4fa8ff })
+    );
+    this.helixB = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xff9a4f })
+    );
+    this.group.add(this.helixF, this.helixB);
+
+    // vector sum curve (green) - the actual V(z) phasor tip
+    this.sumLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x7dff9a, linewidth: 2 })
+    );
+    this.group.add(this.sumLine);
+
+    // axis
+    const axisGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, -6), new THREE.Vector3(0, 0, 6)
+    ]);
+    this.group.add(new THREE.Line(axisGeo, new THREE.LineBasicMaterial({ color: 0x334455 })));
+
+    this.zMin = -6; this.zMax = 6; this.N = 240;
+    this._buildCurves();
+  },
+
+  _buildCurves() {
+    const st = this.state;
+    const { ratio, alpha, beta } = st;
+    const zMin = this.zMin, zMax = this.zMax, N = this.N;
+
+    const fPts = [], bPts = [], sPts = [];
+    for (let i = 0; i <= N; i++) {
+      const z = zMin + (zMax - zMin) * i / N;
+      const att = Math.exp(-alpha * z);
+      const ph = beta * z;
+      // forward phasor: V+ e^{-alpha z} e^{-j beta z}
+      const fx = att * Math.cos(-ph), fy = att * Math.sin(-ph);
+      // backward phasor: V- e^{+alpha z} e^{+j beta z}
+      const bx = ratio * Math.exp(alpha * z) * Math.cos(ph);
+      const by = ratio * Math.exp(alpha * z) * Math.sin(ph);
+      fPts.push(new THREE.Vector3(fx, fy, z));
+      bPts.push(new THREE.Vector3(bx, by, z));
+      sPts.push(new THREE.Vector3(fx + bx, fy + by, z));
+    }
+    this.helixF.geometry.dispose();
+    this.helixF.geometry = new THREE.BufferGeometry().setFromPoints(fPts);
+    this.helixB.geometry.dispose();
+    this.helixB.geometry = new THREE.BufferGeometry().setFromPoints(bPts);
+    this.sumLine.geometry.dispose();
+    this.sumLine.geometry = new THREE.BufferGeometry().setFromPoints(sPts);
+  },
+
+  update() {
+    const st = this.state;
+    this._buildCurves();
+    setHud('Traveling waves',
+      'V(z)=V^{+}e^{-\\gamma z}+V^{-}e^{+\\gamma z}',
+      [
+        { k: '|V-|/|V+|', v: st.ratio.toFixed(2) },
+        { k: 'alpha', v: st.alpha.toFixed(3) },
+        { k: 'beta', v: st.beta.toFixed(2) }
+      ]);
+    this._drawChart();
+  },
+
+  _drawChart() {
+    const st = this.state;
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+
+    const zMin = this.zMin, zMax = this.zMax;
+    const pad = 40;
+    const x0 = pad, x1 = W - pad, y0 = H - pad, y1 = pad;
+    const yMax = 1 + st.ratio;
+
+    const mapX = z => x0 + (z - zMin) / (zMax - zMin) * (x1 - x0);
+    const mapY = v => y0 - (v / yMax) * (y0 - y1);
+
+    // grid
+    ctx.strokeStyle = '#1c2a3d'; ctx.lineWidth = 1;
+    for (let k = -1; k <= 1; k += 0.5) {
+      const y = mapY(k);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    }
+    ctx.strokeStyle = '#2a3a52';
+    ctx.beginPath(); ctx.moveTo(x0, mapY(0)); ctx.lineTo(x1, mapY(0)); ctx.stroke();
+
+    // real part of V(z)
+    ctx.strokeStyle = '#7dff9a'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const z = zMin + (zMax - zMin) * i / 400;
+      const re = Math.exp(-st.alpha * z) * Math.cos(-st.beta * z)
+               + st.ratio * Math.exp(st.alpha * z) * Math.cos(st.beta * z);
+      const px = mapX(z), py = mapY(re);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // envelope |V+| e^{-alpha z} + |V-| e^{+alpha z}
+    ctx.strokeStyle = '#ff9a4f'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const z = zMin + (zMax - zMin) * i / 400;
+      const env = Math.exp(-st.alpha * z) + st.ratio * Math.exp(st.alpha * z);
+      const px = mapX(z), py = mapY(env);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= 400; i++) {
+      const z = zMin + (zMax - zMin) * i / 400;
+      const env = -(Math.exp(-st.alpha * z) + st.ratio * Math.exp(st.alpha * z));
+      const px = mapX(z), py = mapY(env);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // labels
+    ctx.fillStyle = '#9fb3c8'; ctx.font = '12px monospace';
+    ctx.fillText('Re V(z)', x0 + 6, y1 + 14);
+    ctx.fillStyle = '#ff9a4f';
+    ctx.fillText('envelope', x1 - 80, y1 + 14);
+    ctx.fillStyle = '#6b7f95';
+    ctx.fillText('z (m)', x1 - 30, y0 + 18);
+  },
+
+  tick(dt) {
+    this.group.rotation.y += dt * 0.15;
+  },
+
+  lesson: String.raw`A phasor is a complex number $V = |V|e^{j\phi}$ representing amplitude and phase. Along a line, a forward wave is $V^{+}e^{-\gamma z}$ and a backward wave is $V^{-}e^{+\gamma z}$, with $\gamma=\alpha+j\beta$.
+
+Superposition gives $V(z)=V^{+}e^{-\alpha z}e^{-j\beta z}+V^{-}e^{+\alpha z}e^{+j\beta z}$. The two phasors rotate in opposite senses: the forward one clockwise in $z$, the backward one counter-clockwise.
+
+If $|V^{-}|=0$ the result is a pure traveling wave: constant amplitude $|V^{+}|e^{-\alpha z}$ and linear phase $\beta z$. If $|V^{-}|=|V^{+}|$ and $\alpha=0$ the result is a pure standing wave: nodes where the two phasors cancel and antinodes where they add, spaced $\lambda/2=\pi/\beta$ apart.
+
+For $0<|V^{-}|/|V^{+}|<1$ the pattern is a mixed wave: a traveling component plus a standing ripple. The envelope is $|V^{+}|e^{-\alpha z}+|V^{-}|e^{+\alpha z}$, so attenuation $\alpha>0$ shrinks the forward phasor and grows the backward one, tilting the envelope. The standing-wave ratio is $(1+r)/(1-r)$ with $r=|V^{-}|/|V^{+}|$.`,
+
+  quiz: [
+    { q: 'Two equal-amplitude phasors rotating in opposite directions with alpha = 0 produce:', options: ['a pure traveling wave', 'a pure standing wave with nodes', 'zero field everywhere', 'an exponentially growing wave'], answer: 1 },
+    { q: 'Increasing alpha while keeping |V-|/|V+| fixed causes the envelope to:', options: ['stay flat', 'become asymmetric, decaying toward +z', 'grow without bound', 'oscillate faster'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'ground_bounce',
+  title: '5. Ground Bounce: Package Inductance Transient',
+  controls: [
+    { id: 'N', label: 'Drivers N', type: 'range', min: 1, max: 32, step: 1, value: 8 },
+    { id: 'L', label: 'L_pkg (nH)', type: 'range', min: 0.1, max: 5, step: 0.1, value: 1.5 },
+    { id: 'tr', label: 'Rise time tr (ns)', type: 'range', min: 0.1, max: 5, step: 0.1, value: 1.0 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { N: 8, L: 1.5, tr: 1.0, I: 0.02, t: 0 });
+
+    const pkg = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.5, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x2b3a55, roughness: 0.6, metalness: 0.3 })
+    );
+    body.position.y = 0.9;
+    pkg.add(body);
+
+    // ground rail
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 0.12, 0.35),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a2f, roughness: 0.5, metalness: 0.7 })
+    );
+    rail.position.set(0, 0.15, 1.05);
+    pkg.add(rail);
+
+    // driver pins (N) along front edge
+    st.pins = [];
+    for (let i = 0; i < 32; i++) {
+      const pin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 0.55, 8),
+        new THREE.MeshStandardMaterial({ color: 0xc9d4e6, metalness: 0.9, roughness: 0.25 })
+      );
+      pin.position.set(-1.45 + i * 0.0935, 0.42, 0.85);
+      pin.visible = i < st.N;
+      pkg.add(pin);
+      st.pins.push(pin);
+    }
+
+    // ground spike indicator (vertical bar whose height = V_gnd)
+    st.spike = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.09, 1, 12),
+      new THREE.MeshStandardMaterial({ color: 0xff5a4a, emissive: 0x662018, emissiveIntensity: 0.8 })
+    );
+    st.spike.position.set(1.55, 0.5, 1.05);
+    pkg.add(st.spike);
+
+    content.add(pkg);
+    st.pkg = pkg;
+    st.rail = rail;
+  },
+
+  update() {
+    const st = this.state;
+    const N = st.N, L = st.L * 1e-9, tr = st.tr * 1e-9;
+    const di_dt = st.I / tr;                 // A/s
+    const vg = N * L * di_dt;                // volts
+    st.vg = vg;
+
+    // pins visibility
+    st.pins.forEach((p, i) => { p.visible = i < N; });
+
+    // spike height scaled (1 V -> 1.2 units)
+    const h = Math.max(0.05, Math.min(2.2, vg * 1.2));
+    st.spike.scale.y = h;
+    st.spike.position.y = 0.15 + h * 0.5;
+    st.spike.material.color.setHSL(0.02, 0.9, Math.min(0.75, 0.35 + vg * 0.25));
+
+    // rail glow
+    st.rail.material.emissive = new THREE.Color(0xff3b2f);
+    st.rail.material.emissiveIntensity = Math.min(1.2, vg * 0.6);
+
+    setHud('Ground bounce', 'V_{\\mathrm{gnd}}=N L_{\\mathrm{pkg}}\\frac{di}{dt}', [
+      { k: 'N', v: String(N) },
+      { k: 'L_pkg', v: st.L.toFixed(1) + ' nH' },
+      { k: 'V_gnd', v: vg.toFixed(2) + ' V' }
+    ]);
+
+    // chart: V_gnd(t) transient waveform
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+
+    const tMax = 6 * tr; // ns window
+    const pad = 40;
+    const x0 = pad, x1 = W - pad, y0 = H - pad, y1 = pad;
+
+    // axes
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
+
+    // waveform: ramp over tr then decay (RC-like) with tau = 2*tr
+    const tau = 2 * tr;
+    const pts = [];
+    for (let i = 0; i <= 200; i++) {
+      const t = (i / 200) * tMax;
+      let v;
+      if (t < tr) v = vg * (t / tr);
+      else v = vg * Math.exp(-(t - tr) / tau);
+      pts.push([t, v]);
+    }
+    const vMax = Math.max(vg, 1e-6);
+    ctx.strokeStyle = '#ff6b5a'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    pts.forEach(([t, v], i) => {
+      const px = x0 + (t / tMax) * (x1 - x0);
+      const py = y0 - (v / vMax) * (y0 - y1) * 0.9;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    });
+    ctx.stroke();
+
+    // peak marker
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '13px monospace';
+    ctx.fillText('V_gnd peak = ' + vg.toFixed(2) + ' V', x0 + 8, y1 + 18);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('t (ns)', x1 - 50, y0 + 18);
+    ctx.fillText('V', x0 - 26, y1 + 4);
+  },
+
+  tick(dt) {
+    const st = this.state;
+    st.t += dt;
+    // gentle pulse of the spike for visual life
+    if (st.spike) {
+      const base = st.spike.scale.y;
+      st.spike.material.emissiveIntensity = 0.6 + 0.4 * Math.sin(st.t * 6);
+    }
+  },
+
+  lesson: String.raw`When $N$ drivers switch at the same instant, each pushes a current step $I$ through the package ground inductance $L_{\mathrm{pkg}}$. The shared return path sees the sum of all $di/dt$ terms, so the ground rail lifts by
+
+$$V_{\mathrm{gnd}} = N\,L_{\mathrm{pkg}}\,\frac{di}{dt}.$$
+
+With $di/dt \approx I/t_r$, faster edges and more simultaneous drivers both raise the spike. The spike is not a supply droop; it is a local reference shift that can corrupt logic thresholds and inject noise into quiet circuits. Mitigation: slow the edges (larger $t_r$), reduce $L_{\mathrm{pkg}}$ with better package/PCB return paths, stagger the switching, and add local decoupling.`,
+
+  quiz: [
+    { q: 'If the number of simultaneously switching drivers doubles while L_pkg and di/dt stay fixed, V_gnd:', options: ['stays the same', 'doubles', 'halves', 'quadruples'], answer: 1 },
+    { q: 'Which change most directly reduces ground bounce?', options: ['Increasing package inductance', 'Slowing the edge rate (larger tr)', 'Adding more simultaneous drivers', 'Raising the supply voltage'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'arraypatgain',
+  title: '6. ARRAYPATGAIN: Linear Antenna Array Pattern & Gain',
+  controls: [
+    { id: 'N', type: 'range', label: 'N elements', min: 2, max: 16, step: 1, value: 8 },
+    { id: 'd', type: 'range', label: 'd / lambda', min: 0.1, max: 1.0, step: 0.01, value: 0.5 },
+    { id: 'delta', type: 'range', label: 'delta (deg)', min: -180, max: 180, step: 1, value: 0 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { N: 8, d: 0.5, delta: 0 });
+
+    // element group along x-axis
+    this.elems = new THREE.Group();
+    content.add(this.elems);
+    this.spheres = [];
+    for (let n = 0; n < 16; n++) {
+      const s = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 16, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffd27f, emissive: 0x552200, roughness: 0.4 })
+      );
+      this.elems.add(s);
+      this.spheres.push(s);
+    }
+    // feed line
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4, 0, 0), new THREE.Vector3(4, 0, 0)]);
+    this.elems.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x4a6fa5 })));
+
+    // polar pattern surface (rebuilt each update)
+    this.pattern = new THREE.Mesh(
+      new THREE.BufferGeometry(),
+      new THREE.MeshStandardMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.5 })
+    );
+    content.add(this.pattern);
+
+    // axis helper
+    addArrowField([
+      { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 1, 0), len: 2.2 },
+      { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(1, 0, 0), len: 2.2 }
+    ], 0x88aacc);
+
+    this.ctx = chartEl.getContext('2d');
+  },
+
+  af(theta, N, d, delta) {
+    const kd = 2 * Math.PI * d;
+    const psi = kd * Math.cos(theta) + delta;
+    // |sum e^{j n psi}| = |sin(N psi/2) / sin(psi/2)|
+    const s = Math.sin(psi / 2);
+    if (Math.abs(s) < 1e-9) return N;
+    return Math.abs(Math.sin(N * psi / 2) / s);
+  },
+
+  update() {
+    const st = this.state;
+    const N = Math.round(st.N), d = st.d, delta = st.delta * Math.PI / 180;
+    const kd = 2 * Math.PI * d;
+
+    // place elements
+    const span = (N - 1) * d * 2.0;
+    for (let n = 0; n < 16; n++) {
+      const s = this.spheres[n];
+      s.visible = n < N;
+      s.position.set((n - (N - 1) / 2) * d * 2.0, 0, 0);
+    }
+    this.elems.children[this.elems.children.length - 1].geometry.dispose?.();
+    // rebuild feed line to match span
+    const lg = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-span / 2 - 0.2, 0, 0), new THREE.Vector3(span / 2 + 0.2, 0, 0)
+    ]);
+    this.elems.children[this.elems.children.length - 1].geometry = lg;
+
+    // pattern surface: revolve |AF(theta)| about x-axis
+    const NT = 96, NP = 48;
+    const pos = [], idx = [];
+    for (let i = 0; i <= NT; i++) {
+      const th = i / NT * Math.PI;
+      const r = this.af(th, N, d, delta) / N; // normalized 0..1
+      for (let j = 0; j <= NP; j++) {
+        const ph = j / NP * Math.PI * 2;
+        const y = r * Math.sin(th) * Math.cos(ph) * 2.2;
+        const z = r * Math.sin(th) * Math.sin(ph) * 2.2;
+        const x = r * Math.cos(th) * 2.2;
+        pos.push(x, y, z);
+      }
+    }
+    for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) {
+      const a = i * (NP + 1) + j, b = a + NP + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    this.pattern.geometry.dispose();
+    this.pattern.geometry = g;
+
+    // chart: polar plot of |AF(theta)| vs theta (0..pi)
+    const ctx = this.ctx, W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.42;
+
+    // grid rings
+    ctx.strokeStyle = '#22334a'; ctx.lineWidth = 1;
+    for (let k = 1; k <= 4; k++) {
+      ctx.beginPath(); ctx.arc(cx, cy, R * k / 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+
+    // pattern curve (theta measured from +x axis, drawn as polar)
+    ctx.strokeStyle = '#7fd1ff'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 360; i++) {
+      const th = i / 360 * Math.PI * 2;
+      const r = this.af(th, N, d, delta) / N;
+      const x = cx + R * r * Math.cos(th);
+      const y = cy - R * r * Math.sin(th);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+
+    // main beam direction marker
+    const thMax = Math.acos(Math.max(-1, Math.min(1, -delta / kd)));
+    ctx.fillStyle = '#ffd27f';
+    ctx.beginPath();
+    ctx.arc(cx + R * Math.cos(thMax), cy - R * R * 0 + cy - R * Math.sin(thMax) * 1, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#9fb6d0'; ctx.font = '12px monospace';
+    ctx.fillText('|AF(theta)| polar plot', 10, 18);
+
+    setHud('Array pattern',
+      'AF(\\theta)=\\sum_{n=0}^{N-1}e^{j n(k d\\cos\\theta+\\delta)}',
+      [{ k: 'N', v: String(N) }, { k: 'd/lambda', v: d.toFixed(2) }, { k: 'delta', v: st.delta.toFixed(0) + ' deg' }]);
+  },
+
+  tick(dt) {
+    this.elems.rotation.y += dt * 0.15;
+  },
+
+  lesson: String.raw`For an $N$-element uniform linear array the array factor is
+$AF(\theta)=\sum_{n=0}^{N-1}e^{j n(k d\cos\theta+\delta)}$, which sums to
+$|AF|=\left|\frac{\sin(N\psi/2)}{\sin(\psi/2)}\right|$ with $\psi=k d\cos\theta+\delta$.
+The broadside maximum occurs when $\psi=0$, i.e. $\cos\theta=-\delta/(k d)$: a progressive phase $\delta$ steers the main beam off broadside. Grating lobes (extra maxima of the same height) appear when $d>\lambda$, since $\psi$ then spans more than $2\pi$ across $\theta\in[0,\pi]$; keeping $d\le\lambda$ (ideally $d=\lambda/2$) guarantees a single main lobe. The directivity gain grows roughly as $N$ for a fixed spacing.`,
+
+  quiz: [
+    { q: 'Grating lobes appear in a uniform linear array when:', options: ['d > lambda', 'd < lambda/2', 'delta = 0', 'N is even'], answer: 0 },
+    { q: 'The main beam is steered off broadside by:', options: ['a progressive phase delta between elements', 'changing N only', 'reducing d below lambda/2', 'removing the feed line'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'laplace_grid',
+  title: '7. LAPLACE: 2D Finite-Difference Potential Solver',
+  controls: [
+    { type: 'range', id: 'N', label: 'Grid N', min: 8, max: 64, step: 2, value: 24 },
+    { type: 'range', id: 'tol', label: 'Tolerance', min: 1e-6, max: 1e-2, step: 1e-6, value: 1e-4 },
+    { type: 'range', id: 'iters', label: 'Iterations / frame', min: 1, max: 50, step: 1, value: 8 }
+  ],
+  build() {
+    const st = this.state;
+    st.N = 24; st.tol = 1e-4; st.iters = 8;
+    st.V = []; st.it = 0; st.res = 1; st.hist = [];
+    st.mesh = null; st.geo = null; st.colors = null;
+
+    const makeGrid = () => {
+      const N = st.N;
+      st.V = new Float32Array(N * N);
+      // Dirichlet boundaries: top/bottom 0, left 0, right 1 (plus a hot spot)
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const idx = j * N + i;
+        if (i === 0) st.V[idx] = 0;
+        else if (i === N - 1) st.V[idx] = 1;
+        else if (j === 0 || j === N - 1) st.V[idx] = 0;
+        else st.V[idx] = 0.5;
+      }
+      st.it = 0; st.res = 1; st.hist = [];
+      if (st.mesh) { content.remove(st.mesh); st.geo.dispose(); st.mesh.material.dispose(); }
+      st.geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(N * N * 3);
+      st.colors = new Float32Array(N * N * 3);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const k = (j * N + i) * 3;
+        pos[k] = (i / (N - 1) - 0.5) * 4;
+        pos[k + 1] = (j / (N - 1) - 0.5) * 4;
+        pos[k + 2] = 0;
+      }
+      st.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      st.geo.setAttribute('color', new THREE.BufferAttribute(st.colors, 3));
+      const mat = new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.95 });
+      st.mesh = new THREE.Points(st.geo, mat);
+      content.add(st.mesh);
+      st.pos = pos;
+    };
+
+    makeGrid();
+    st.rebuild = makeGrid;
+
+    // wireframe boundary box
+    const box = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(4, 4, 0.02)),
+      new THREE.LineBasicMaterial({ color: 0x335577 })
+    );
+    content.add(box);
+  },
+
+  update() {
+    const st = this.state;
+    if (st.N !== st._N) { st._N = st.N; st.rebuild(); }
+    if (st.tol !== st._tol) { st._tol = st.tol; }
+    if (st.iters !== st._iters) { st._iters = st.iters; }
+  },
+
+  tick(dt) {
+    const st = this.state;
+    const N = st.N, V = st.V;
+    const steps = st.iters;
+    let res = 0;
+    for (let s = 0; s < steps; s++) {
+      res = 0;
+      // Gauss-Seidel in-place relaxation (converges ~2x faster than Jacobi)
+      for (let j = 1; j < N - 1; j++) {
+        for (let i = 1; i < N - 1; i++) {
+          const idx = j * N + i;
+          const nv = 0.25 * (V[idx + 1] + V[idx - 1] + V[idx + N] + V[idx - N]);
+          const d = nv - V[idx];
+          V[idx] = nv;
+          if (Math.abs(d) > res) res = Math.abs(d);
+        }
+      }
+      st.it++;
+      st.hist.push(res);
+      if (res < st.tol) break;
+    }
+    st.res = res;
+
+    // colors: blue -> cyan -> yellow -> red
+    const c = st.colors;
+    for (let k = 0; k < N * N; k++) {
+      const v = Math.min(1, Math.max(0, V[k]));
+      const r = Math.min(1, Math.max(0, 2 * v - 0.5));
+      const g = Math.min(1, Math.max(0, 1.5 - Math.abs(2 * v - 1) * 1.5));
+      const b = Math.min(1, Math.max(0, 1.2 - 2 * v));
+      c[k * 3] = r; c[k * 3 + 1] = g; c[k * 3 + 2] = b;
+    }
+    st.geo.attributes.color.needsUpdate = true;
+
+    // chart: residual vs iteration (log scale)
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1e2a3a'; ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const y = 20 + (H - 40) * g / 4;
+      ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 20, y); ctx.stroke();
+    }
+    const hist = st.hist;
+    if (hist.length > 1) {
+      const maxIt = hist.length;
+      const logMin = -7, logMax = 0;
+      ctx.strokeStyle = '#7fd1ff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < maxIt; k++) {
+        const x = 40 + (W - 60) * k / (maxIt - 1);
+        const lr = Math.log10(Math.max(hist[k], 1e-9));
+        const y = 20 + (H - 40) * (logMax - lr) / (logMax - logMin);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#9fb3c8'; ctx.font = '12px monospace';
+    ctx.fillText('log10 residual vs iteration', 44, 16);
+    ctx.fillText('iter=' + st.it, W - 120, H - 8);
+
+    setHud('Laplace relaxation',
+      'V_{i,j}=\\frac{1}{4}(V_{i+1,j}+V_{i-1,j}+V_{i,j+1}+V_{i,j-1})',
+      [{ k: 'N', v: String(N) }, { k: 'iter', v: String(st.it) }, { k: 'residual', v: st.res.toExponential(2) }]);
+  },
+
+  lesson: String.raw`The 5-point stencil discretizes $\nabla^2 V = 0$ on a square grid:
+$V_{i,j} = \frac{1}{4}(V_{i+1,j}+V_{i-1,j}+V_{i,j+1}+V_{i,j-1})$.
+Each interior node is the average of its four neighbors. Dirichlet boundaries are fixed (left $0$, right $1$, top/bottom $0$), so only interior nodes update.
+
+Jacobi updates all nodes from the old array; Gauss-Seidel updates in place, using fresh values immediately. Gauss-Seidel typically converges about twice as fast. The residual $\max|\Delta V|$ decays roughly geometrically, so a log plot is nearly a straight line. Smaller $N$ and looser tolerance converge in fewer iterations.`,
+
+  quiz: [
+    { q: 'The 5-point Laplace stencil at an interior node is:', options: [
+      'the average of its four nearest neighbors',
+      'the sum of its four nearest neighbors',
+      'the difference of opposite neighbors',
+      'the product of its four neighbors'
+    ], answer: 0 },
+    { q: 'Compared with Jacobi, Gauss-Seidel relaxation usually:', options: [
+      'converges about twice as fast because it uses updated values immediately',
+      'converges slower because it needs two arrays',
+      'has the same convergence rate exactly',
+      'diverges for Dirichlet boundaries'
+    ], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'charged_plates',
+  title: '8. Charged Plates: Finite Parallel-Plate Fringing',
+  controls: [
+    { id: 'N', label: 'Sub-areas N', type: 'range', min: 4, max: 32, step: 1, value: 16 },
+    { id: 'd', label: 'Separation d', type: 'range', min: 0.1, max: 2, step: 0.05, value: 0.6 },
+    { id: 'V0', label: 'Voltage V0', type: 'range', min: 1, max: 10, step: 0.5, value: 5 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { N: 16, d: 0.6, V0: 5, L: 2, W: 1.2, sigma: [], xs: [] });
+    const g = new THREE.Group();
+    const plateGeo = new THREE.BoxGeometry(st.L, 0.04, st.W);
+    const matTop = new THREE.MeshStandardMaterial({ color: 0x2a6f9e, metalness: 0.6, roughness: 0.35 });
+    const matBot = new THREE.MeshStandardMaterial({ color: 0x9e4a2a, metalness: 0.6, roughness: 0.35 });
+    st.top = new THREE.Mesh(plateGeo, matTop);
+    st.bot = new THREE.Mesh(plateGeo, matBot);
+    st.top.position.y = st.d / 2;
+    st.bot.position.y = -st.d / 2;
+    g.add(st.top, st.bot);
+    st.surfGeo = new THREE.PlaneGeometry(st.L, st.W, 32, 8);
+    st.surfMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+    st.surf = new THREE.Mesh(st.surfGeo, st.surfMat);
+    st.surf.rotation.x = -Math.PI / 2;
+    st.surf.position.y = st.d / 2 + 0.025;
+    g.add(st.surf);
+    st.surf2 = new THREE.Mesh(st.surfGeo.clone(), st.surfMat.clone());
+    st.surf2.rotation.x = Math.PI / 2;
+    st.surf2.position.y = -st.d / 2 - 0.025;
+    g.add(st.surf2);
+    content.add(g);
+    st.group = g;
+    st.colors = new Float32Array(st.surfGeo.attributes.position.count * 3);
+    st.surfGeo.setAttribute('color', new THREE.BufferAttribute(st.colors, 3));
+    st.surf2.geometry.setAttribute('color', new THREE.BufferAttribute(st.colors, 3));
+  },
+  solve() {
+    const st = this.state, N = st.N, L = st.L, d = st.d, V0 = st.V0;
+    const dx = L / N, xs = [], sig = [];
+    for (let i = 0; i < N; i++) xs.push(-L / 2 + (i + 0.5) * dx);
+    // Green's function matrix: potential at plate i due to charge on plate j (both plates)
+    const A = [], b = [];
+    const eps0 = 1;
+    for (let i = 0; i < N; i++) {
+      A.push(new Array(N).fill(0));
+      for (let j = 0; j < N; j++) {
+        const dxij = xs[i] - xs[j];
+        const r1 = Math.sqrt(dxij * dxij + d * d);
+        const r2 = Math.sqrt(dxij * dxij + 1e-8);
+        // self term regularized by sub-area width
+        const self = (i === j) ? (dx / (2 * Math.PI * eps0)) * Math.log(dx / (2 * Math.max(dx, 1e-6))) : 0;
+        A[i][j] = (dx / (2 * Math.PI * eps0)) * (1 / r1 - 1 / r2) + self;
+      }
+      b.push(V0 / 2);
+    }
+    // solve linear system (Gaussian elimination)
+    const M = A.map((row, i) => row.concat(b[i]));
+    for (let k = 0; k < N; k++) {
+      let p = k;
+      for (let i = k + 1; i < N; i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i;
+      [M[k], M[p]] = [M[p], M[k]];
+      const piv = M[k][k] || 1e-12;
+      for (let j = k; j <= N; j++) M[k][j] /= piv;
+      for (let i = 0; i < N; i++) if (i !== k) {
+        const f = M[i][k];
+        for (let j = k; j <= N; j++) M[i][j] -= f * M[k][j];
+      }
+    }
+    for (let i = 0; i < N; i++) sig.push(M[i][N]);
+    st.xs = xs; st.sigma = sig;
+  },
+  update() {
+    const st = this.state;
+    st.top.position.y = st.d / 2;
+    st.bot.position.y = -st.d / 2;
+    st.surf.position.y = st.d / 2 + 0.025;
+    st.surf2.position.y = -st.d / 2 - 0.025;
+    this.solve();
+    const sig = st.sigma, xs = st.xs;
+    const maxS = Math.max(...sig.map(Math.abs), 1e-9);
+    const pos = st.surfGeo.attributes.position;
+    const col = st.surfGeo.attributes.color;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const idx = Math.min(st.N - 1, Math.max(0, Math.floor((x + st.L / 2) / (st.L / st.N))));
+      const s = sig[idx] / maxS;
+      const t = Math.min(1, Math.abs(s));
+      col.setXYZ(i, 0.2 + 0.8 * t, 0.5 - 0.3 * t, 1 - 0.8 * t);
+    }
+    col.needsUpdate = true;
+    st.surf2.geometry.attributes.color.needsUpdate = true;
+    setHud('Charged plates', '\\sigma(x)=\\sum_{n} a_n \\phi_n(x)', [
+      { k: 'N', v: String(st.N) },
+      { k: 'd', v: st.d.toFixed(2) },
+      { k: 'V0', v: st.V0.toFixed(1) }
+    ]);
+    // chart
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#2a3a55'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(40, h - 30); ctx.lineTo(w - 20, h - 30); ctx.moveTo(40, 20); ctx.lineTo(40, h - 30); ctx.stroke();
+    ctx.strokeStyle = '#7fd1ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < st.N; i++) {
+      const px = 40 + (xs[i] + st.L / 2) / st.L * (w - 60);
+      const py = h - 30 - (sig[i] / maxS) * (h - 70);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#9fb3c8'; ctx.font = '12px sans-serif';
+    ctx.fillText('sigma(x) across plate (edge peaking)', 50, 18);
+  },
+  tick(dt) {
+    const st = this.state;
+    st.group.rotation.y += dt * 0.15;
+  },
+  lesson: String.raw`<b>Method of moments (MoM)</b> discretizes each finite plate into $N$ sub-areas of width $\Delta x = L/N$. The unknown is the charge density $\sigma(x)$ on each sub-area, expanded in pulse basis functions $\phi_n(x)$: $\sigma(x)=\sum_n a_n\phi_n(x)$.
+
+The Green's-function matrix couples sub-areas: $A_{ij}=\frac{\Delta x}{2\pi\epsilon_0}\left(\frac{1}{r_{ij}}-\frac{1}{r_{ij}^{\prime}}\right)$, where $r_{ij}$ is the distance between sub-areas on opposite plates and $r_{ij}^{\prime}$ the in-plane distance. Solving $A\mathbf a=\mathbf b$ with $\mathbf b=V_0/2$ gives the charge distribution.
+
+<b>Edge singularity:</b> on a finite plate the charge density diverges as $x\to\pm L/2$ (like $1/\sqrt{L/2-|x|}$), so $\sigma$ peaks at the edges. This is the fringing field: field lines bulge outward beyond the plate gap. The total charge $Q=\sum_n a_n\Delta x$ exceeds the ideal infinite-plate value $Q_{\rm ideal}=\epsilon_0 V_0 A/d$, giving a fringing capacitance larger than the parallel-plate estimate. Increasing $N$ refines the edge peak; increasing $d$ spreads the fringing.`,
+  quiz: [
+    { q: 'Why does the computed charge density peak at the plate edges?', options: ['Because the edge is a geometric singularity where the field diverges', 'Because the plate is grounded', 'Because the voltage is zero there', 'Because the sub-areas are larger at the edges'], answer: 0 },
+    { q: 'In the method of moments, what are the basis functions used here?', options: ['Pulse (sub-area) functions', 'Sine functions', 'Legendre polynomials', 'Delta functions only at the edges'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'waveguide_post',
+  title: '9. Post: Rectangular Waveguide Inductive/Capacitive Post',
+  controls: [
+    { id: 'String.raw`, type: `range', label: 'Post radius r/a', min: 0.02, max: 0.3, step: 0.01, value: 0.12 },
+    { id: 'x', type: 'range', label: 'Post offset x/a', min: 0, max: 0.5, step: 0.01, value: 0.25 },
+    { id: 'f', type: 'range', label: 'Frequency f/fc', min: 0.8, max: 1.4, step: 0.01, value: 1.1 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { r: 0.12, x: 0.25, f: 1.1, s11: 0, s21: 1 });
+
+    const a = 2, b = 1, L = 6;
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x8fa3b8, metalness: 0.75, roughness: 0.35, side: THREE.DoubleSide });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.9, roughness: 0.25 });
+
+    const box = new THREE.Mesh(new THREE.BoxGeometry(a, b, L), wallMat);
+    box.position.set(0, 0, 0);
+    content.add(box);
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, b, 32), postMat);
+    post.rotation.x = Math.PI / 2;
+    post.position.set(0, 0, 0);
+    content.add(post);
+
+    const fieldGroup = new THREE.Group();
+    content.add(fieldGroup);
+
+    const grid = new THREE.GridHelper(8, 16, 0x2a4a66, 0x1b3348);
+    grid.position.y = -0.55;
+    content.add(grid);
+
+    this.post = post;
+    this.fieldGroup = fieldGroup;
+    this.a = a; this.b = b; this.L = L;
+  },
+
+  update() {
+    const st = this.state;
+    const a = this.a, b = this.b;
+    const r = st.r, x = st.x, f = st.f;
+
+    this.post.scale.set(r * a, 1, r * a);
+    this.post.position.set((x - 0.5) * a, 0, 0);
+
+    const fc = 1;
+    const beta = Math.sqrt(Math.max(0.001, f * f - 1));
+    const k = 2 * Math.PI * f / a;
+
+    const phase = k * (x - 0.5) * a;
+    const coupling = Math.sin(Math.PI * x) * (r / 0.3);
+    const react = (x < 0.5 ? 1 : -1) * coupling * 1.6;
+    const s11 = Math.min(0.95, Math.abs(react) * 0.55 + 0.05 * r);
+    const s21 = Math.sqrt(Math.max(0, 1 - s11 * s11));
+    st.s11 = s11; st.s21 = s21;
+
+    this.fieldGroup.clear();
+    const arrows = [];
+    for (let i = 0; i < 18; i++) {
+      const z = -2.6 + i * 0.3;
+      const amp = 0.35 * Math.sin(Math.PI * (0.5 + 0.25 * Math.sin(z * 1.2 + phase)));
+      const dir = new THREE.Vector3(0, amp, 0.15);
+      arrows.push({ origin: new THREE.Vector3((x - 0.5) * a + 0.25 * Math.sin(z), 0.15, z), dir, len: 0.35 });
+    }
+    addArrowField(arrows, 0x7fd1ff);
+
+    setHud('Waveguide post', '|S_{11}|^{2}+|S_{21}|^{2}=1', [
+      { k: 'r/a', v: r.toFixed(2) },
+      { k: 'x/a', v: x.toFixed(2) },
+      { k: '|S11|', v: s11.toFixed(3) }
+    ]);
+
+    this.drawChart(r, x, f);
+  },
+
+  drawChart(r, x, f) {
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
+
+    const pad = 40;
+    const plotW = W - 2 * pad, plotH = H - 2 * pad;
+    ctx.strokeStyle = '#2a4a66'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad); ctx.stroke();
+
+    ctx.fillStyle = '#9fb3c8'; ctx.font = '12px monospace';
+    ctx.fillText('|S| vs r/a', pad, pad - 12);
+    ctx.fillText('r/a', W - pad - 20, H - pad + 20);
+    ctx.fillText('1.0', pad - 25, pad + 5);
+    ctx.fillText('0.0', pad - 25, H - pad + 5);
+
+    const rMin = 0.02, rMax = 0.3;
+    const s11 = [], s21 = [];
+    for (let i = 0; i <= 100; i++) {
+      const rr = rMin + (rMax - rMin) * i / 100;
+      const c = Math.sin(Math.PI * x) * (rr / 0.3);
+      const re = (x < 0.5 ? 1 : -1) * c * 1.6;
+      const a11 = Math.min(0.95, Math.abs(re) * 0.55 + 0.05 * rr);
+      s11.push(a11);
+      s21.push(Math.sqrt(Math.max(0, 1 - a11 * a11)));
+    }
+
+    const px = rr => pad + (rr - rMin) / (rMax - rMin) * plotW;
+    const py = v => H - pad - v * plotH;
+
+    ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const rr = rMin + (rMax - rMin) * i / 100;
+      const X = px(rr), Y = py(s11[i]);
+      i === 0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4ecdc4'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const rr = rMin + (rMax - rMin) * i / 100;
+      const X = px(rr), Y = py(s21[i]);
+      i === 0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+
+    const curR = r;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(px(curR), py(Math.min(0.95, Math.abs(Math.sin(Math.PI * x) * (curR / 0.3) * 1.6) * 0.55 + 0.05 * curR)), 4, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#ff6b6b'; ctx.fillText('|S11|', W - pad - 80, pad + 15);
+    ctx.fillStyle = '#4ecdc4'; ctx.fillText('|S21|', W - pad - 80, pad + 32);
+  },
+
+  tick(dt) {
+    const st = this.state;
+    const t = performance.now() * 0.001;
+    this.fieldGroup.rotation.z = 0.05 * Math.sin(t * 1.5);
+  },
+
+  lesson: String.raw`A metallic post in a rectangular waveguide is a classic **scattering obstacle**. The incident $TE_{10}$ mode induces currents on the post; the post reradiates a scattered field, producing reflection $S_{11}$ and transmission $S_{21}$.
+
+**Equivalent circuit.** A thin post can be modeled as a shunt reactance across the guide. Its sign depends on position:
+- Near the side wall ($x/a \to 0$ or $1$), the post is mainly **inductive** ($X>0$).
+- Near the center ($x/a \to 0.5$), where the electric field is maximum, it behaves **capacitively** ($X<0$).
+
+The post radius controls the coupling strength: larger $r/a$ gives stronger scattering. Energy conservation requires $|S_{11}|^{2}+|S_{21}|^{2}=1$ for a lossless post.
+
+**Matching application.** A post placed at the right offset and radius can cancel a mismatch, acting as a waveguide **matching element** (similar to a shunt susceptance in transmission-line matching).`,
+
+  quiz: [
+    { q: 'A thin metallic post near the center of a rectangular waveguide (maximum E-field) is best modeled as:', options: ['A shunt inductive reactance', 'A shunt capacitive reactance', 'A series resistor', 'An ideal open circuit'], answer: 1 },
+    { q: 'For a lossless post, increasing the post radius generally causes:', options: ['|S11| to decrease and |S21| to increase', '|S11| to increase and |S21| to decrease', 'No change in scattering', '|S11| and |S21| both to increase'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'lossy_line',
+  title: '10. Lossy Line: Attenuation & Complex Impedance',
+  controls: [
+    { id: 'alpha', label: 'alpha (Np/m)', type: 'range', min: 0, max: 0.2, step: 0.005, value: 0.05 },
+    { id: 'beta', label: 'beta (rad/m)', type: 'range', min: 1, max: 10, step: 0.1, value: 4 },
+    { id: 'length', label: 'length (m)', type: 'range', min: 0.1, max: 5, step: 0.1, value: 3 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { alpha: 0.05, beta: 4, length: 3 });
+
+    const g = new THREE.Group();
+    content.add(g);
+
+    // line axis
+    const axisGeo = new THREE.CylinderGeometry(0.035, 0.035, 5, 16);
+    axisGeo.rotateZ(Math.PI / 2);
+    const axis = new THREE.Mesh(axisGeo, new THREE.MeshStandardMaterial({ color: 0x334455, metalness: 0.6, roughness: 0.4 }));
+    axis.position.set(2.5, 0, 0);
+    g.add(axis);
+
+    // decaying wave envelope (two mirrored curves)
+    const envMat = new THREE.LineBasicMaterial({ color: 0x7fd1ff });
+    const envGeo = new THREE.BufferGeometry();
+    const envPts = [];
+    for (let i = 0; i <= 120; i++) {
+      const z = (i / 120) * 5;
+      envPts.push(new THREE.Vector3(z, 0.55 * Math.exp(-st.alpha * z), 0));
+    }
+    envGeo.setFromPoints(envPts);
+    const envTop = new THREE.Line(envGeo, envMat);
+    g.add(envTop);
+    const envBot = new THREE.Line(envGeo.clone(), envMat);
+    envBot.scale.y = -1;
+    g.add(envBot);
+
+    // oscillating wave inside envelope
+    const waveMat = new THREE.LineBasicMaterial({ color: 0xffb347 });
+    const waveGeo = new THREE.BufferGeometry();
+    const wavePts = [];
+    for (let i = 0; i <= 240; i++) {
+      const z = (i / 240) * 5;
+      wavePts.push(new THREE.Vector3(z, 0.55 * Math.exp(-st.alpha * z) * Math.cos(st.beta * z), 0));
+    }
+    waveGeo.setFromPoints(wavePts);
+    const wave = new THREE.Line(waveGeo, waveMat);
+    g.add(wave);
+
+    // complex impedance spiral in the y-z plane (real -> y, imag -> z)
+    const spiralMat = new THREE.LineBasicMaterial({ color: 0xff6b9d });
+    const spiralGeo = new THREE.BufferGeometry();
+    const spiralPts = [];
+    const Z0 = 50;
+    for (let i = 0; i <= 200; i++) {
+      const z = (i / 200) * st.length;
+      const th = 2 * st.beta * z;
+      const r = Z0 * Math.exp(-2 * st.alpha * z);
+      spiralPts.push(new THREE.Vector3(z, r * Math.cos(th) * 0.02, r * Math.sin(th) * 0.02));
+    }
+    spiralGeo.setFromPoints(spiralPts);
+    const spiral = new THREE.Line(spiralGeo, spiralMat);
+    g.add(spiral);
+
+    // markers
+    const markerMat = new THREE.MeshStandardMaterial({ color: 0xff6b9d, emissive: 0x441122 });
+    const marker = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), markerMat);
+    g.add(marker);
+
+    this.group = g;
+    this.envTop = envTop;
+    this.envBot = envBot;
+    this.wave = wave;
+    this.spiral = spiral;
+    this.marker = marker;
+    this.Z0 = Z0;
+
+    g.position.set(-2.5, 0, 0);
+  },
+  update() {
+    const st = this.state;
+    const a = st.alpha, b = st.beta, L = st.length;
+
+    // envelope
+    const envPts = [];
+    for (let i = 0; i <= 120; i++) {
+      const z = (i / 120) * 5;
+      envPts.push(new THREE.Vector3(z, 0.55 * Math.exp(-a * z), 0));
+    }
+    this.envTop.geometry.setFromPoints(envPts);
+    this.envBot.geometry.setFromPoints(envPts.map(p => new THREE.Vector3(p.x, -p.y, 0)));
+
+    // wave
+    const wavePts = [];
+    for (let i = 0; i <= 240; i++) {
+      const z = (i / 240) * 5;
+      wavePts.push(new THREE.Vector3(z, 0.55 * Math.exp(-a * z) * Math.cos(b * z), 0));
+    }
+    this.wave.geometry.setFromPoints(wavePts);
+
+    // spiral
+    const spiralPts = [];
+    for (let i = 0; i <= 200; i++) {
+      const z = (i / 200) * L;
+      const th = 2 * b * z;
+      const r = this.Z0 * Math.exp(-2 * a * z);
+      spiralPts.push(new THREE.Vector3(z, r * Math.cos(th) * 0.02, r * Math.sin(th) * 0.02));
+    }
+    this.spiral.geometry.setFromPoints(spiralPts);
+
+    // marker at end of spiral
+    const zEnd = L;
+    const thEnd = 2 * b * zEnd;
+    const rEnd = this.Z0 * Math.exp(-2 * a * zEnd);
+    this.marker.position.set(zEnd, rEnd * Math.cos(thEnd) * 0.02, rEnd * Math.sin(thEnd) * 0.02);
+
+    // HUD
+    const zin = this.Z0 * Math.exp(-2 * a * L) * Math.cos(2 * b * L);
+    setHud('Lossy line', '\\gamma=\\alpha+j\\beta,\\quad V(z)=V_0 e^{-\\alpha z}', [
+      { k: 'alpha', v: a.toFixed(3) + ' Np/m' },
+      { k: 'beta', v: b.toFixed(2) + ' rad/m' },
+      { k: 'Z_in', v: zin.toFixed(1) + ' \u03a9' }
+    ]);
+
+    // chart
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1020';
+    ctx.fillRect(0, 0, W, H);
+
+    // envelope plot (left half)
+    const pad = 30;
+    const plotW = W * 0.55 - pad;
+    const plotH = H - 2 * pad;
+    ctx.strokeStyle = '#2a3a55';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, pad);
+    ctx.lineTo(pad, H - pad);
+    ctx.lineTo(W * 0.55 - pad, H - pad);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const z = (i / 100) * 5;
+      const y = 0.55 * Math.exp(-a * z);
+      const px = pad + (z / 5) * plotW;
+      const py = H - pad - (y / 0.55) * plotH;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffb347';
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const z = (i / 200) * 5;
+      const y = 0.55 * Math.exp(-a * z) * Math.cos(b * z);
+      const px = pad + (z / 5) * plotW;
+      const py = H - pad - (y / 0.55) * plotH;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#9fb3d1';
+    ctx.font = '12px monospace';
+    ctx.fillText('V(z) envelope', pad, pad - 8);
+
+    // impedance spiral (right half)
+    const cx = W * 0.55 + pad + (W * 0.45 - 2 * pad) / 2;
+    const cy = H / 2;
+    const R = Math.min(W * 0.45 - 2 * pad, H - 2 * pad) / 2;
+    ctx.strokeStyle = '#2a3a55';
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ff6b9d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const z = (i / 200) * L;
+      const th = 2 * b * z;
+      const r = this.Z0 * Math.exp(-2 * a * z);
+      const px = cx + (r / this.Z0) * R * Math.cos(th);
+      const py = cy - (r / this.Z0) * R * Math.sin(th);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#9fb3d1';
+    ctx.fillText('Z_in spiral', cx - 40, pad - 8);
+  },
+  tick(dt) {
+    this.group.rotation.y += dt * 0.15;
+  },
+  lesson: String.raw`A lossy transmission line has propagation constant $\gamma=\alpha+j\beta$. The attenuation constant $\alpha$ (Np/m) comes from conductor and dielectric loss, while the phase constant $\beta$ (rad/m) sets the wavelength $\lambda=2\pi/\beta$. A wave decays as $V(z)=V_0 e^{-\alpha z}$ and its phase rotates by $\beta z$. The characteristic impedance is complex, $Z_0=R_0+jX_0$, and the input impedance spirals in the complex plane as the line length grows: $Z_{in}(L)=Z_0\tanh(\gamma L)$ for a terminated line. Larger $\alpha$ shrinks the spiral radius, while larger $\beta$ tightens the spiral pitch. This is dispersion plus loss: the signal both attenuates and changes phase.`,
+  quiz: [
+    { q: 'Which parameter controls how quickly the wave amplitude decays with distance?', options: ['beta', 'alpha', 'length', 'Z_0'], answer: 1 },
+    { q: 'As line length increases, the input impedance in the complex plane:', options: ['moves in a straight line', 'spirals inward', 'stays fixed', 'spirals outward'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'v_level',
+  title: '11. V-LEVEL: Transmission Line Voltage & Current Envelopes',
+  controls: [
+    { id: 'zl', label: 'Z_L / Z_0', type: 'range', min: 0.1, max: 10, step: 0.1, value: 2.5 },
+    { id: 'len', label: 'Electrical length (lambda)', type: 'range', min: 1, max: 10, step: 0.1, value: 4 },
+    { id: 'alpha', label: 'Loss alpha (Np/lambda)', type: 'range', min: 0, max: 0.1, step: 0.005, value: 0.02 }
+  ],
+  state: { zl: 2.5, len: 4, alpha: 0.02, swr: 1, vmax: 1, vmin: 1 },
+  build() {
+    const g = new THREE.Group();
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0x9fb7d4, metalness: 0.6, roughness: 0.35 });
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 10, 12), lineMat);
+    line.rotation.z = Math.PI / 2;
+    line.position.x = 5;
+    g.add(line);
+    const vRibbon = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.035, 1),
+      new THREE.MeshStandardMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.55, emissive: 0x441111 })
+    );
+    vRibbon.position.set(5, 0.55, 0);
+    g.add(vRibbon);
+    const iRibbon = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.035, 1),
+      new THREE.MeshStandardMaterial({ color: 0x5fd3ff, transparent: true, opacity: 0.55, emissive: 0x113344 })
+    );
+    iRibbon.position.set(5, -0.55, 0);
+    g.add(iRibbon);
+    const vEnv = new THREE.Mesh(new THREE.BoxGeometry(10, 0.02, 0.04), new THREE.MeshBasicMaterial({ color: 0xffb0b0 }));
+    vEnv.position.set(5, 0.55, 0.52);
+    g.add(vEnv);
+    const iEnv = new THREE.Mesh(new THREE.BoxGeometry(10, 0.02, 0.04), new THREE.MeshBasicMaterial({ color: 0xb0e8ff }));
+    iEnv.position.set(5, -0.55, 0.52);
+    g.add(iEnv);
+    const vMark = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff4444 }));
+    const iMark = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0x44bbff }));
+    g.add(vMark, iMark);
+    content.add(g);
+    this.group = g; this.vRibbon = vRibbon; this.iRibbon = iRibbon;
+    this.vEnv = vEnv; this.iEnv = iEnv; this.vMark = vMark; this.iMark = iMark;
+  },
+  update() {
+    const st = this.state;
+    const zl = st.zl, L = st.len, a = st.alpha;
+    const gamma = (zl - 1) / (zl + 1);
+    const absG = Math.abs(gamma);
+    const swr = (1 + absG) / (1 - absG);
+    const vmax = 1 + absG, vmin = 1 - absG;
+    st.swr = swr; st.vmax = vmax; st.vmin = vmin;
+    const beta = 2 * Math.PI;
+    const phi = gamma >= 0 ? 0 : Math.PI;
+    const decay = Math.exp(-a * L);
+    const vAmp = decay * Math.sqrt(1 + absG * absG + 2 * absG * Math.cos(phi));
+    const iAmp = decay * Math.sqrt(1 + absG * absG - 2 * absG * Math.cos(phi));
+    this.vRibbon.scale.z = Math.max(0.05, vAmp);
+    this.iRibbon.scale.z = Math.max(0.05, iAmp);
+    this.vEnv.scale.z = Math.max(0.05, vmax * decay);
+    this.iEnv.scale.z = Math.max(0.05, vmax * decay);
+    const zVmax = (phi === 0 ? 0 : Math.PI / (2 * beta)) % (Math.PI / beta);
+    const zVmin = zVmax + Math.PI / (2 * beta);
+    this.vMark.position.set(zVmax, 0.55, 0.55);
+    this.iMark.position.set(zVmin, -0.55, 0.55);
+    setHud('V-level', '|V(z)|=|V^{+}|\\sqrt{1+|\\Gamma|^{2}+2|\\Gamma|\\cos(2\\beta z+\\phi)}', [
+      { k: 'SWR', v: swr.toFixed(2) },
+      { k: 'Vmax', v: vmax.toFixed(2) },
+      { k: 'Vmin', v: vmin.toFixed(2) }
+    ]);
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+    const pad = 34, x0 = pad, x1 = w - pad, y0 = h - pad, y1 = pad;
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+    ctx.fillText('|V(z)|', x0 + 4, y1 + 12); ctx.fillText('|I(z)|', x0 + 4, y1 + 26);
+    ctx.fillText('z / lambda', x1 - 70, y0 + 16);
+    const N = 400;
+    const plot = (fn, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const z = (i / N) * L;
+        const val = fn(z);
+        const px = x0 + (z / L) * (x1 - x0);
+        const py = y0 - (val / (vmax + 0.1)) * (y0 - y1);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+    plot(z => Math.exp(-a * z) * Math.sqrt(1 + absG * absG + 2 * absG * Math.cos(2 * beta * z + phi)), '#ff6b6b');
+    plot(z => Math.exp(-a * z) * Math.sqrt(1 + absG * absG - 2 * absG * Math.cos(2 * beta * z + phi)), '#5fd3ff');
+    const mark = (z, val, color, label) => {
+      const px = x0 + (z / L) * (x1 - x0);
+      const py = y0 - (val / (vmax + 0.1)) * (y0 - y1);
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '11px sans-serif'; ctx.fillText(label, px + 6, py - 6);
+    };
+    mark(zVmax, vmax, '#ff4444', 'Vmax');
+    mark(zVmin, vmin, '#ff4444', 'Vmin');
+    mark(zVmin, vmax, '#44bbff', 'Imax');
+    mark(zVmax, vmin, '#44bbff', 'Imin');
+  },
+  tick(dt) {
+    this.group.rotation.y += dt * 0.08;
+  },
+  lesson: String.raw`For a mismatched transmission line, the voltage envelope is $|V(z)|=|V^{+}|\sqrt{1+|\Gamma|^{2}+2|\Gamma|\cos(2\beta z+\phi)}$ and the current envelope is $|I(z)|=|I^{+}|\sqrt{1+|\Gamma|^{2}-2|\Gamma|\cos(2\beta z+\phi)}$. The two envelopes are antiphase: where $|V|$ reaches $V_{\max}=|V^{+}|(1+|\Gamma|)$, $|I|$ reaches $I_{\min}=|I^{+}|(1-|\Gamma|)$, and vice versa. Maxima and minima repeat every $\lambda/4$ along the line. The standing-wave ratio is $\mathrm{SWR}=(1+|\Gamma|)/(1-|\Gamma|)=V_{\max}/V_{\min}$. With loss, both envelopes decay as $e^{-\alpha z}$, but the $\lambda/4$ spacing and antiphase relationship remain. Power flow is $P=\tfrac12\mathrm{Re}\{V I^{*}\}$; the net real power decreases along the line due to attenuation, while the reactive standing-wave component does not transport net power.`,
+  quiz: [
+    { q: 'How far apart are adjacent voltage maxima on a mismatched line?', options: ['lambda/4', 'lambda/2', 'lambda', '3 lambda/4'], answer: 0 },
+    { q: 'At a voltage minimum, what happens to the current magnitude?', options: ['It is also minimum', 'It is maximum', 'It is zero everywhere', 'It equals Vmax'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'smith_chart',
+  title: '12. SMITH CHART: Impedance & Reflection Coefficient Mapping',
+  controls: [
+    { id: 'String.raw`, type: `range', label: 'Normalized resistance r', min: 0, max: 5, step: 0.05, value: 1 },
+    { id: 'x', type: 'range', label: 'Normalized reactance x', min: -5, max: 5, step: 0.05, value: 1 },
+    { id: 'L', type: 'range', label: 'Line length z/lambda', min: 0, max: 1, step: 0.005, value: 0 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { r: 1, x: 1, L: 0 });
+
+    // Gamma plane disk (unit circle) in XY plane
+    const diskGeo = new THREE.CircleGeometry(1, 96);
+    const diskMat = new THREE.MeshBasicMaterial({ color: 0x0b2a3a, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    const disk = new THREE.Mesh(diskGeo, diskMat);
+    content.add(disk);
+
+    // Outer unit circle
+    const ringPts = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      ringPts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+    }
+    const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts),
+      new THREE.LineBasicMaterial({ color: 0x7fd1ff }));
+    content.add(ring);
+
+    // Constant-r circles: r -> circle center (r/(r+1),0), radius 1/(r+1)
+    const rVals = [0, 0.5, 1, 2, 3, 5];
+    const rGroup = new THREE.Group();
+    rVals.forEach(rv => {
+      const c = rv / (rv + 1), rad = 1 / (rv + 1);
+      const pts = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(new THREE.Vector3(c + rad * Math.cos(a), rad * Math.sin(a), 0));
+      }
+      rGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0x3f8fb0, transparent: true, opacity: 0.7 })));
+    });
+    content.add(rGroup);
+
+    // Constant-x arcs: circles through (1,0) with center (1, 1/x), radius 1/|x|
+    const xVals = [-3, -1, -0.5, 0.5, 1, 3];
+    const xGroup = new THREE.Group();
+    xVals.forEach(xv => {
+      const cy = 1 / xv, rad = Math.abs(1 / xv);
+      const pts = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        const p = new THREE.Vector3(1 + rad * Math.cos(a), cy + rad * Math.sin(a), 0);
+        if (p.length() <= 1.001) pts.push(p);
+      }
+      if (pts.length > 1) xGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0x2f6f8f, transparent: true, opacity: 0.6 })));
+    });
+    content.add(xGroup);
+
+    // SWR circle (dynamic)
+    const swrPts = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      swrPts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+    }
+    const swrGeo = new THREE.BufferGeometry().setFromPoints(swrPts);
+    const swrLine = new THREE.Line(swrGeo, new THREE.LineBasicMaterial({ color: 0xffb347, linewidth: 2 }));
+    content.add(swrLine);
+
+    // Rotating Gamma point
+    const point = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+    content.add(point);
+
+    // Radius vector from origin to Gamma
+    const vecGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)]);
+    const vecLine = new THREE.Line(vecGeo, new THREE.LineBasicMaterial({ color: 0xffe066 }));
+    content.add(vecLine);
+
+    // Small axis ticks / labels via arrows
+    addArrowField([
+      { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(1, 0, 0), len: 1.15 },
+      { origin: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 1, 0), len: 1.15 }
+    ], 0x9fb8c8);
+
+    this._objs = { disk, ring, rGroup, xGroup, swrLine, point, vecLine };
+  },
+
+  update() {
+    const st = this.state;
+    const r = st.r, x = st.x, L = st.L;
+    const zr = r, zi = x;
+    const den = (zr + 1) * (zr + 1) + zi * zi;
+    const gr = ((zr * zr + zi * zi) - 1) / den;
+    const gi = (2 * zi) / den;
+    const g = Math.hypot(gr, gi);
+
+    // Rotate by -2*beta*z = -4*pi*L (phase in radians)
+    const phi = -4 * Math.PI * L;
+    const c = Math.cos(phi), s = Math.sin(phi);
+    const rotR = gr * c - gi * s;
+    const rotI = gr * s + gi * c;
+
+    const o = this._objs;
+    o.point.position.set(rotR, rotI, 0.02);
+
+    // SWR circle: centered at origin, radius |Gamma|
+    const pts = [];
+    for (let i = 0; i <= 128; i++) {
+      const a = (i / 128) * Math.PI * 2;
+      pts.push(new THREE.Vector3(g * Math.cos(a), g * Math.sin(a), 0.01));
+    }
+    o.swrLine.geometry.dispose();
+    o.swrLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+
+    // Radius vector
+    o.vecLine.geometry.dispose();
+    o.vecLine.geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0.01), new THREE.Vector3(rotR, rotI, 0.01)
+    ]);
+
+    setHud('Smith chart', '\\Gamma=\\frac{z-1}{z+1},\\quad z=r+jx', [
+      { k: 'r', v: r.toFixed(2) },
+      { k: 'x', v: x.toFixed(2) },
+      { k: '|Gamma|', v: g.toFixed(3) }
+    ]);
+
+    this._drawChart(gr, gi, rotR, rotI, g, L);
+  },
+
+  _drawChart(gr, gi, rotR, rotI, g, L) {
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0a1a24';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.42;
+    const toPx = (u, v) => [cx + u * R, cy - v * R];
+
+    // Unit circle
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Constant-r circles
+    ctx.strokeStyle = 'rgba(63,143,176,0.55)';
+    ctx.lineWidth = 1;
+    [0, 0.5, 1, 2, 3, 5].forEach(rv => {
+      const c = rv / (rv + 1), rad = 1 / (rv + 1);
+      ctx.beginPath();
+      ctx.arc(cx + c * R, cy, rad * R, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Constant-x arcs
+    ctx.strokeStyle = 'rgba(47,111,143,0.5)';
+    [-3, -1, -0.5, 0.5, 1, 3].forEach(xv => {
+      const cyv = 1 / xv, rad = Math.abs(1 / xv);
+      ctx.beginPath();
+      ctx.arc(cx + R, cy - cyv * R, rad * R, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // SWR circle
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, g * R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Gamma point (unrotated) and rotated point
+    const [px, py] = toPx(gr, gi);
+    ctx.fillStyle = '#7fd1ff';
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    const [rx, ry] = toPx(rotR, rotI);
+    ctx.strokeStyle = '#ffe066';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(rx, ry);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Labels
+    ctx.fillStyle = '#cfe6f2';
+    ctx.font = '12px monospace';
+    ctx.fillText('Gamma plane', 12, 20);
+    ctx.fillText('|Gamma| = ' + g.toFixed(3), 12, 38);
+    ctx.fillText('z/lambda = ' + L.toFixed(3), 12, 56);
+    ctx.fillText('rot = -4 pi L', 12, 74);
+  },
+
+  tick(dt) {
+    // gentle idle spin of the disk group for depth cue
+    const t = performance.now() * 0.0002;
+    if (this._objs) this._objs.disk.rotation.z = Math.sin(t) * 0.02;
+  },
+
+  lesson: String.raw`The Smith chart is a conformal map of the normalized impedance plane onto the reflection-coefficient plane. For $z=r+jx$ the reflection coefficient is
+$$\Gamma=\frac{z-1}{z+1},\qquad z=\frac{1+\Gamma}{1-\Gamma}.$$
+Constant-resistance lines become circles centered on the real axis at $r/(r+1)$ with radius $1/(r+1)$; constant-reactance lines become arcs through the point $\Gamma=1$. The center $\Gamma=0$ corresponds to $z=1$ (matched load), and the outer circle $|\Gamma|=1$ is the lossless boundary.
+
+Moving a distance $d$ along a lossless line rotates the reflection coefficient by $-2\beta d=-4\pi d/\lambda$. Hence a load traces a circle of constant $|\Gamma|$, i.e. a constant-SWR circle, centered at the origin. The standing-wave ratio is $SWR=(1+|\Gamma|)/(1-|\Gamma|)$.
+
+In the 3D view the Gamma disk is the unit circle in the plane, the blue circles are constant $r$, the teal arcs are constant $x$, and the amber circle is the constant-SWR circle traced as the line length varies. The yellow point is the rotated $\Gamma$ at the chosen $z/\lambda$.`,
+
+  quiz: [
+    { q: 'For a normalized impedance z = 1 + j1, what is Gamma?', options: ['j0.5', '0.5 + j0.5', 'j1', '0.5 - j0.5'], answer: 0 },
+    { q: 'Moving a distance d along a lossless line rotates Gamma by which phase?', options: ['+2 beta d', '-2 beta d', '+beta d', '0'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'qwt',
+  title: '13. QWT: Quarter-Wave Transformer Matching',
+  controls: [
+    { id: 'zl', type: 'range', label: 'ZL/Z0', min: 0.1, max: 10, step: 0.1, value: 4 },
+    { id: 'fr', type: 'range', label: 'f/f0', min: 0.5, max: 1.5, step: 0.01, value: 1 },
+    { id: 'len', type: 'range', label: 'Section length (lambda)', min: 0.2, max: 0.3, step: 0.005, value: 0.25 }
+  ],
+  build() {
+    const st = this.state;
+    Object.assign(st, { zl: 4, fr: 1, len: 0.25 });
+
+    const g = new THREE.Group();
+    content.add(g);
+
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0x2f6f9f, metalness: 0.3, roughness: 0.5 });
+    const secMat = new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.4, roughness: 0.35 });
+
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 6, 16), lineMat);
+    line.rotation.z = Math.PI / 2;
+    line.position.x = -1.5;
+    g.add(line);
+
+    const sec = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.5, 16), secMat);
+    sec.rotation.z = Math.PI / 2;
+    sec.position.x = 0.75;
+    g.add(sec);
+
+    const load = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshStandardMaterial({ color: 0xd94f4f }));
+    load.position.x = 3.1;
+    g.add(load);
+
+    const swGeo = new THREE.BufferGeometry();
+    const swPos = new Float32Array(240 * 3);
+    swGeo.setAttribute('position', new THREE.BufferAttribute(swPos, 3));
+    const sw = new THREE.Line(swGeo, new THREE.LineBasicMaterial({ color: 0x7fd1ff }));
+    g.add(sw);
+
+    this.group = g;
+    this.sw = sw;
+    this.swPos = swPos;
+    this.sec = sec;
+  },
+
+  update() {
+    const st = this.state;
+    const zl = st.zl;
+    const fr = st.fr;
+    const L = st.len;
+
+    const zq = Math.sqrt(zl);
+    const beta = 2 * Math.PI * fr;
+    const theta = beta * L;
+
+    const num = zq * zq - zl;
+    const den = zq * zq + zl;
+    const g0 = Math.abs(num / den);
+
+    const re = num * Math.cos(theta);
+    const im = num * Math.sin(theta);
+    const dr = den * Math.cos(theta);
+    const di = den * Math.sin(theta);
+    const gamma = Math.hypot(re - dr, im - di) / Math.hypot(dr, di);
+
+    this.sec.scale.x = L / 0.25;
+
+    const pos = this.swPos;
+    for (let i = 0; i < 240; i++) {
+      const x = -3 + (i / 239) * 6;
+      const amp = 0.22 * Math.sin(beta * (x + 3)) * (1 + 0.35 * gamma);
+      pos[i * 3] = x;
+      pos[i * 3 + 1] = amp;
+      pos[i * 3 + 2] = 0;
+    }
+    this.sw.geometry.attributes.position.needsUpdate = true;
+
+    setHud('Quarter-wave transformer',
+      'Z_Q=\\sqrt{Z_0 Z_L},\\quad |\\Gamma|=\\left|\\frac{Z_Q^{2}-Z_0 Z_L}{Z_Q^{2}+Z_0 Z_L}\\right|',
+      [{ k: 'ZQ/Z0', v: zq.toFixed(3) }, { k: '|Gamma|', v: gamma.toFixed(3) }]);
+
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#2a3b55';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) {
+      const x = 40 + (i / 10) * (w - 80);
+      ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, h - 30); ctx.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+      const y = 20 + (i / 5) * (h - 50);
+      ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w - 40, y); ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const f = 0.5 + (i / 200) * 1.0;
+      const th = 2 * Math.PI * f * L;
+      const rr = num * Math.cos(th);
+      const ii = num * Math.sin(th);
+      const drr = den * Math.cos(th);
+      const dii = den * Math.sin(th);
+      const gg = Math.hypot(rr - drr, ii - dii) / Math.hypot(drr, dii);
+      const x = 40 + (i / 200) * (w - 80);
+      const y = h - 30 - gg * (h - 50);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#9fb3c8';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('|Gamma| vs f/f0', 44, 16);
+    ctx.fillText('f/f0', w - 70, h - 8);
+    ctx.fillText('|Gamma|', 8, 30);
+  },
+
+  tick(dt) {
+    this.group.rotation.y += dt * 0.15;
+  },
+
+  lesson: String.raw`A quarter-wave transformer matches a real load $Z_L$ to a feed line $Z_0$ when its characteristic impedance is $Z_Q=\sqrt{Z_0 Z_L}$ and its length is $\lambda/4$ at the design frequency. At that frequency the input impedance of the section is $Z_Q^2/Z_L=Z_0$, so the reflection coefficient vanishes. Away from $f_0$, the electrical length $\theta=2\pi (f/f_0)(L/\lambda)$ changes and the reflection coefficient becomes $|\Gamma|=\left|\frac{Z_Q^2 e^{j2\theta}-Z_0 Z_L}{Z_Q^2 e^{j2\theta}+Z_0 Z_L}\right|$. The bandwidth shrinks as the impedance ratio $Z_L/Z_0$ grows, because the transformer must produce a larger impedance step. A shorter or longer section than $\lambda/4$ also detunes the match, shifting the minimum of $|\Gamma|$ away from $f_0$.`,
+
+  quiz: [
+    { q: 'What is the quarter-wave matching condition for a real load?', options: ['Z_Q = sqrt(Z_0 Z_L) and L = lambda/4', 'Z_Q = Z_0 + Z_L and L = lambda/2', 'Z_Q = Z_0 Z_L and L = lambda/4', 'Z_Q = sqrt(Z_0/Z_L) and L = lambda/8'], answer: 0 },
+    { q: 'How does bandwidth change as ZL/Z0 increases?', options: ['Bandwidth increases', 'Bandwidth decreases', 'Bandwidth is independent of ZL/Z0', 'Bandwidth becomes infinite'], answer: 1 }
+  ]
+});
+/* === UI CONTROLLER === */
+
+let active = null;
+const listEl = document.getElementById('moduleList');
+const controlsEl = document.getElementById('controls');
+const lessonEl = document.getElementById('lesson');
+const quizEl = document.getElementById('quiz');
+
+function buildControls(mod) {
+  controlsEl.innerHTML = '';
+  for (const c of mod.controls) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const label = document.createElement('label');
+    label.textContent = c.label;
+    wrap.appendChild(label);
+    let input;
+    if (c.type === 'range') {
+      input = document.createElement('input');
+      input.type = 'range';
+      input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value;
+      input.addEventListener('input', () => {
+        mod.state[c.id] = parseFloat(input.value);
+        mod.update();
+      });
+    } else if (c.type === 'select') {
+      input = document.createElement('select');
+      for (const o of c.options) {
+        const opt = document.createElement('option');
+        opt.value = (typeof o === 'object' && o !== null) ? o.value : o;
+        opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
+        input.appendChild(opt);
+      }
+      input.value = c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.value;
+        mod.update();
+      });
+    } else if (c.type === 'check') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.checked;
+        mod.update();
+      });
+    }
+    wrap.appendChild(input);
+    controlsEl.appendChild(wrap);
+  }
+}
+
+function buildQuiz(mod) {
+  quizEl.innerHTML = '';
+  for (const item of mod.quiz) {
+    const q = document.createElement('div');
+    q.className = 'q';
+    q.textContent = item.q;
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    item.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (i === item.answer) b.classList.add('correct');
+        else b.classList.add('wrong');
+      });
+      opts.appendChild(b);
+    });
+    q.appendChild(opts);
+    quizEl.appendChild(q);
+  }
+}
+
+function loadModule(mod) {
+  if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
+  active = mod;
+  controls.target.set(0, 0, 0);
+  if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
+  content.clear();
+  mod.state = mod.state || {};
+  for (const c of mod.controls) {
+    if (!(c.id in mod.state)) {
+      mod.state[c.id] = c.type === 'range' ? parseFloat(c.value) : (c.type === 'check' ? !!c.value : c.value);
+    }
+  }
+  mod.build();
+  mod.update();
+  lessonEl.innerHTML = mod.lesson;
+  renderTex(lessonEl, KATEX_OPTS);
+  buildControls(mod);
+  buildQuiz(mod);
+  listEl.querySelectorAll('li').forEach(li => li.classList.toggle('active', li.dataset.id === mod.id));
+}
+
+for (const mod of modules) {
+  const li = document.createElement('li');
+  li.textContent = mod.title;
+  li.dataset.id = mod.id;
+  li.addEventListener('click', () => loadModule(mod));
+  listEl.appendChild(li);
+}
+if (modules.length) { const _findMod=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");return h?modules.find(m=>m.id===h||(m.title||"").startsWith(h+" ")):null;}; loadModule(_findMod()||modules[0]); window.addEventListener("hashchange",()=>{const _m2=_findMod();if(_m2)loadModule(_m2);}); }
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (active && typeof active.tick === 'function') {
+    try { active.tick(dt); } catch (e) { console.error('tick error:', e); active.tick = null; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+<style>
+  #askGeminiPill {
+    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
+  #askGeminiUnhide {
+    position: fixed; right: 16px; bottom: 16px; z-index: 9999; display: none;
+    align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+    border: 1px solid #5ab0ff; background: #132238; color: #eaf4ff;
+    font: 600 12px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; user-select: none;
+  }
+  #askGeminiUnhide:hover { background: #21426d; }
+  #askGeminiBox {
+    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+    padding: 12px; border-radius: 12px;
+    background: #101927; border: 1px solid #355075; color: #e6eef8;
+    font: 13px/1.45 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  #askGeminiBox .ag-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 6px; }
+  #askGeminiBox .ag-clear,
+  #askGeminiBox .ag-hide {
+    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+  }
+  #askGeminiBox .ag-clear:hover,
+  #askGeminiBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
+  #askGeminiBox .ag-close {
+    background: none; border: none; color: #8fa6c4; font-size: 17px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  #askGeminiBox .ag-quote {
+    font-size: 11.5px; color: #b7c8df; background: #0b121c;
+    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+  }
+  #agThread {
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    max-height: 310px; padding-right: 2px;
+  }
+  #agThread:empty { display: none; }
+  .ag-msg {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+    word-wrap: break-word;
+  }
+  .ag-msg.user {
+    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+  }
+  .ag-msg.model {
+    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+  }
+  .ag-msg.model p { margin: 0 0 6px 0; }
+  .ag-msg.model p:last-child { margin-bottom: 0; }
+  .ag-msg.err {
+    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+  }
+  #askGeminiBox textarea {
+    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+    outline: none; flex-shrink: 0;
+  }
+  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
+  #askGeminiBox .ag-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
+  #askGeminiBox .ag-send {
+    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+</style>
+<button id="askGeminiPill" type="button">✦ Ask Gemini</button>
+<button id="askGeminiUnhide" type="button" title="Unhide Ask Gemini popup">✦ Unhide Gemini</button>
+<div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
+  <div class="ag-head">
+    <span>✦ Ask Gemini (EM Lab)</span>
+    <div class="ag-actions">
+      <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
+      <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
+      <button type="button" class="ag-close" id="agClose" title="Close">×</button>
+    </div>
+  </div>
+  <div class="ag-quote" id="agQuote"></div>
+  <div id="agThread"></div>
+  <textarea id="agInput" placeholder="Ask about this passage… (Enter to send, Shift+Enter for newline)"></textarea>
+  <div class="ag-foot">
+    <span class="ag-hint" id="agHint">Continuous session thread</span>
+    <button type="button" class="ag-send" id="agSend">Ask ✦</button>
+  </div>
+</div>
+<script>
+(() => {
+  const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const pill = document.getElementById('askGeminiPill');
+  const unhideBtn = document.getElementById('askGeminiUnhide');
+  const box = document.getElementById('askGeminiBox');
+  const quoteEl = document.getElementById('agQuote');
+  const threadEl = document.getElementById('agThread');
+  const inputEl = document.getElementById('agInput');
+  const sendBtn = document.getElementById('agSend');
+  const hideBtn = document.getElementById('agHide');
+  const clearBtn = document.getElementById('agClear');
+  const closeBtn = document.getElementById('agClose');
+  const hintEl = document.getElementById('agHint');
+  if (!pill || !box) return;
+
+  let selectedText = '';
+  let lastRect = null;
+  let isHidden = false;
+  const chatHistory = [];
+
+  function getActiveContext() {
+    const sel = document.querySelector('#moduleSelect option:checked');
+    const activeModBtn = document.querySelector('.mod-btn.active');
+    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
+    const secTitle = sel
+      ? sel.textContent.trim()
+      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+
+    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
+    let hudRows = [];
+    if (kvRows.length >= 2) {
+      for (let i = 0; i + 1 < kvRows.length; i += 2) {
+        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
+      }
+    } else {
+      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+    return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
+  }
+
+  function positionNearRect(el, rect, offsetY = 8) {
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 140;
+    const h = el.offsetHeight || 38;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let top = rect.top - h - offsetY;
+    if (top < 12) top = Math.min(window.innerHeight - h - 12, rect.bottom + offsetY);
+    el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function formatReplyHtml(md) {
+    let safe = escapeHtml(md);
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  }
+
+  function appendMessage(role, text, isError = false) {
+    const div = document.createElement('div');
+    div.className = `ag-msg ${isError ? 'err' : role}`;
+    if (role === 'model' && !isError) {
+      div.innerHTML = formatReplyHtml(text);
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(div, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    } else {
+      div.textContent = text;
+    }
+    threadEl.appendChild(div);
+    threadEl.scrollTop = threadEl.scrollHeight;
+    return div;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 2 || !sel.rangeCount) {
+      pill.style.display = 'none';
+      return;
+    }
+    const anchorNode = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode);
+    if (anchorNode && box.contains(anchorNode)) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      pill.style.display = 'none';
+      return;
+    }
+    selectedText = txt;
+    lastRect = rect;
+    pill.textContent = '✦ Ask Gemini';
+    positionNearRect(pill, rect, 8);
+  }
+
+  document.addEventListener('mouseup', () => setTimeout(checkSelection, 10));
+  document.addEventListener('touchend', () => setTimeout(checkSelection, 30));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) setTimeout(checkSelection, 10); });
+
+  pill.addEventListener('mousedown', (e) => e.preventDefault());
+  pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    quoteEl.style.display = selectedText ? 'block' : 'none';
+    quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
+    positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    setTimeout(() => inputEl.focus(), 20);
+  });
+
+  function hideBox() {
+    isHidden = true;
+    box.style.display = 'none';
+    pill.style.display = 'none';
+    if (unhideBtn) unhideBtn.style.display = 'flex';
+  }
+
+  function unhideBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    box.style.display = 'flex';
+    if (!box.style.left || !box.style.top) {
+      positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    }
+    setTimeout(() => inputEl.focus(), 20);
+  }
+
+  function closeBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    box.style.display = 'none';
+    pill.style.display = 'none';
+  }
+
+  if (hideBtn) hideBtn.addEventListener('click', hideBox);
+  if (unhideBtn) unhideBtn.addEventListener('click', unhideBox);
+  closeBtn.addEventListener('click', closeBox);
+  clearBtn.addEventListener('click', () => {
+    chatHistory.length = 0;
+    threadEl.innerHTML = '';
+    hintEl.textContent = 'Thread cleared';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (box.style.display === 'flex' && !box.contains(e.target) && e.target !== pill && e.target !== unhideBtn) {
+      hideBox();
+    }
+  });
+
+  async function submitToGemini() {
+    const extra = inputEl.value.trim();
+    if (!extra && !selectedText) { inputEl.focus(); return; }
+
+    const ctx = getActiveContext();
+    const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
+    const fullTurnText = selectedText
+      ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+
+    appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
+    chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
+
+    selectedText = '';
+    quoteEl.style.display = 'none';
+    inputEl.value = '';
+
+    sendBtn.disabled = true;
+    hintEl.textContent = 'Thinking…';
+    const thinkingEl = appendMessage('model', 'Thinking…');
+
+    try {
+      const resp = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: chatHistory })
+      });
+      const data = await resp.json();
+      thinkingEl.remove();
+
+      if (!resp.ok || data.error) {
+        const errMsg = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        appendMessage('model', `Error: ${errMsg}`, true);
+        chatHistory.pop();
+      } else {
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendMessage('model', reply);
+        hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+      }
+    } catch (err) {
+      thinkingEl.remove();
+      appendMessage('model', `Network error: ${err.message}`, true);
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', submitToGemini);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitToGemini();
+    } else if (e.key === 'Escape') {
+      hideBox();
+    }
+  });
+})();
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+</style>
+<div id="appUpdateBanner" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  if (!meta) return;
+  const CURRENT_VERSION = meta.content.trim();
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hardReloadToVersion(ver) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver);
+    window.location.replace(url.toString());
+  }
+
+  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn.addEventListener('click', () => {
+    dismissed = true;
+    banner.style.display = 'none';
+  });
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (match && match[1].trim() !== CURRENT_VERSION) {
+        latestVersion = match[1].trim();
+        banner.style.display = 'flex';
+      }
+    } catch (_) {
+      // Ignore offline/network blips
+    }
+  }
+
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+})();
+</script>
+</body>
+</html>

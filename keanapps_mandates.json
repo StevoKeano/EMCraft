@@ -1,0 +1,24 @@
+{
+  "mandates": [
+    {
+      "id": "M1",
+      "text": "Refactor `update_cycle_data.py` (currently 1,129 lines) by extracting pure data-transformation, parsing, and series-mapping helpers into cohesive, well-typed functions or a dedicated helper module `cycle_data_helpers.py` without changing CLI flags, output file schemas, or public function signatures.",
+      "required": true
+    },
+    {
+      "id": "M2",
+      "text": "Refactor `build_ch5_antennas.py` (currently 584 lines) to separate HTML/JS module string generation and geometry math helpers from file I/O, ensuring generated EMCraft HTML keeps `#shell`, `#body`, `#sidebar`, `#stage`, `#module-list`, and balanced `<script>` tags intact.",
+      "required": true
+    },
+    {
+      "id": "M3",
+      "text": "Create `tests/test_update_cycle_data.py` and `tests/test_build_ch5_antennas.py` with at least 12 real pytest unit tests covering pure transformation logic, edge cases, error handling, and HTML structure assertions. Mock all network/HTTP requests and write any test outputs exclusively to `tmp_path`.",
+      "required": true
+    },
+    {
+      "id": "M4",
+      "text": "Record refactoring candidates and remaining test coverage gaps for `build_em_ch6.py` (515 lines) and `update_em_ask_gemini.py` (406 lines) in `TODO.md`.",
+      "required": false
+    }
+  ]
+}

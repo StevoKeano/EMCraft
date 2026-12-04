@@ -1,0 +1,50 @@
+1759	function buildControls(mod) {
+1760	  controlsEl.innerHTML = "";
+1761	  if (!mod.state) mod.state = {};
+1762	  (mod.controls || []).forEach(c => {
+1763	    if (!(c.id in mod.state)) mod.state[c.id] = c.value;
+1764	    const row = document.createElement("div");
+1765	    row.className = "ctl";
+1766	    const lab = document.createElement("label");
+1767	    lab.textContent = c.label || c.id;
+1768	    row.appendChild(lab);
+1769	    if (c.type === "select") {
+1770	      const sel = document.createElement("select");
+1771	      sel.dataset.cid = c.id;
+1772	      (c.options || []).forEach(opt => {
+1773	        const val = (opt && typeof opt === "object") ? opt.value : opt;
+1774	        const lbl = (opt && typeof opt === "object") ? (opt.label != null ? opt.label : opt.value) : opt;
+1775	        const o = document.createElement("option");
+1776	        o.value = val; o.textContent = lbl;
+1777	        if (val === mod.state[c.id]) o.selected = true;
+1778	        sel.appendChild(o);
+1779	      });
+1780	      sel.addEventListener("change", () => { mod.state[c.id] = sel.value; if (mod.onControl) mod.onControl(c.id, sel.value); mod.update(); });
+1781	      row.appendChild(sel);
+1782	    } else if (c.type === "check") {
+1783	      const inp = document.createElement("input");
+1784	      inp.type = "checkbox";
+1785	      inp.checked = !!mod.state[c.id];
+1786	      inp.addEventListener("change", () => { mod.state[c.id] = inp.checked; mod.update(); });
+1787	      row.appendChild(inp);
+1788	    } else {
+1789	      const inp = document.createElement("input");
+1790	      inp.type = "range";
+1791	      inp.dataset.cid = c.id;
+1792	      inp.min = c.min ?? 0; inp.max = c.max ?? 1; inp.step = c.step ?? 0.01;
+1793	      inp.value = mod.state[c.id];
+1794	      const val = document.createElement("span");
+1795	      val.className = "val";
+1796	      val.textContent = Number(mod.state[c.id]).toFixed(2);
+1797	      inp.addEventListener("input", () => {
+1798	        mod.state[c.id] = parseFloat(inp.value);
+1799	        val.textContent = Number(mod.state[c.id]).toFixed(2);
+1800	        if (mod.onControl) mod.onControl(c.id, parseFloat(inp.value));
+1801	        mod.update();
+1802	      });
+1803	      row.appendChild(inp);
+1804	      row.appendChild(val);
+1805	    }
+1806	    controlsEl.appendChild(row);
+1807	  });
+1808	}
