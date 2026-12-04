@@ -81,6 +81,7 @@ SERIES_SPEC = {
         ("wb", "FS.AST.PRVT.GD.ZS", -1),
         ("wb", "FS.AST.DOMS.GD.ZS", -1),
         ("wb", "GC.DOD.TOTL.GD.ZS", -1),
+        ("imfweo", "GGXWDG_NGDP", -1),
         ("fred", "T10Y2Y", 1),
         ("fred", "VIXCLS", -1),
     ],
@@ -98,23 +99,31 @@ SERIES_SPEC = {
         ("wb", "GB.XPD.RSDV.GD.ZS", 1),
         ("wb", "IP.PAT.RESD", 1),
     ],
-    "7. Acts of Nature": [("wb", "EN.GHG.CO2.PC.CE.AR5", -1)],
+    "7. Acts of Nature": [
+        ("wb", "EN.GHG.CO2.PC.CE.AR5", -1),
+        ("wb", "EN.ATM.PM25.MC.M3", -1),
+    ],
     "8. Education": [("wb", "SE.SEC.ENRR", 1), ("wb", "SE.TER.ENRR", 1)],
-    "9. Competitiveness & Cost": [("wb", "NE.TRD.GNFS.ZS", 1)],
+    "9. Competitiveness & Cost": [
+        ("wb", "NV.IND.MANF.ZS", 1),
+        ("wb", "NY.GDP.PCAP.PP.KD", 1),
+        ("wb", "BN.CAB.XOKA.GD.ZS", 1),
+    ],
     "10. Economic Output": [
+        ("wb", "NY.GDP.MKTP.PP.KD", 1),
         ("wb", "NY.GDP.MKTP.KD", 1),
         ("wb", "NY.GDP.MKTP.KD.ZG", 1),
         ("fred", "GDP", 1),
     ],
     "11. Share of World Trade": [
-        ("wb", "TG.VAL.TOTL.GD.ZS", 1),
+        ("wbshare", "trade_share", 1),
         ("fred", "B020RE1A156NBEA", 1),
     ],
     "12. Military Strength": [("wb", "MS.MIL.XPND.GD.ZS", 1)],
     "13. Geology & Geography": [
         ("wb", "AG.LND.ARBL.ZS", 1),
         ("wb", "NY.GDP.TOTL.RT.ZS", 1),
-        ("wb", "EG.FEC.RNEW.ZS", 1),
+        ("wb", "ER.H2O.INTR.PC", 1),
     ],
     "14. Resource Allocation": [("wb", "NE.GDI.TOTL.ZS", 1)],
     "15. Infrastructure & Investment": [("wb", "NE.GDI.FTOT.ZS", 1)],
@@ -148,15 +157,31 @@ POOLED_KEYS = {
     ("wb", "GB.XPD.RSDV.GD.ZS"),
     ("wb", "MS.MIL.XPND.GD.ZS"),
     ("wb", "SI.DST.10TH.10"), ("wb", "SI.POV.GINI"), ("eurostat", "ilc_di12"),
-    ("wb", "AG.LND.ARBL.ZS"), ("wb", "NY.GDP.TOTL.RT.ZS"), ("wb", "EG.FEC.RNEW.ZS"),
-    ("wb", "EN.GHG.CO2.PC.CE.AR5"),
+    ("wb", "AG.LND.ARBL.ZS"), ("wb", "NY.GDP.TOTL.RT.ZS"), ("wb", "ER.H2O.INTR.PC"),
+    ("wb", "EN.GHG.CO2.PC.CE.AR5"), ("wb", "EN.ATM.PM25.MC.M3"),
     ("wb", "FS.AST.PRVT.GD.ZS"), ("wb", "FS.AST.DOMS.GD.ZS"),
     ("wb", "GC.DOD.TOTL.GD.ZS"),
+    ("wb", "NV.IND.MANF.ZS"), ("wb", "NY.GDP.PCAP.PP.KD"), ("wb", "BN.CAB.XOKA.GD.ZS"),
+    ("wb", "NY.GDP.MKTP.PP.KD"), ("wb", "NY.GDP.MKTP.KD"), ("wb", "NY.GDP.MKTP.KD.ZG"),
+    ("wb", "SE.SEC.ENRR"), ("wb", "SE.TER.ENRR"),
+    ("wbshare", "trade_share"),
 }
 
-# Minimum per-slice dispersion (sigma) applied to short-window GDELT raw series
-# before their pstdev can produce extreme Z-scores / momentum spikes.
-GD_MIN_SIGMA = {"protest": 1.0, "external": 2.0, "general": 1.2}
+# GDELT raw series kind -> dispersion floor rule. Event counts get a floor of
+# max(pstdev, 0.25*|mean|) (min 0.15); average tone gets a flat 1.0 floor. This
+# stops an 8-30 day window's tiny sample pstdev from inflating Z / momentum.
+GD_SERIES_KIND = {"protest": "event", "external": "event", "general": "tone"}
+
+# Share-of-world-trade is scored against the *global* distribution of trading
+# nations (not just the US/China/EU trio, where the EU aggregate would be the
+# ceiling and drag the US below the peer mean). A representative basket of major
+# trading economies sets the mean/stdev so genuinely large traders (US, China)
+# read positive and the EU bloc reads higher still.
+GLOBAL_TRADE_POOL = [
+    "USA", "CHN", "JPN", "DEU", "FRA", "ITA", "ESP", "NLD", "POL", "GBR",
+    "IND", "KOR", "CAN", "MEX", "RUS", "ARE", "SAU", "BRA", "TUR", "CHE",
+    "BEL", "SWE", "IDN", "THA", "VNM",
+]
 
 
 GDELT_QUERY = {
@@ -254,6 +279,102 @@ def fetch_wb_multi(indicator, iso_list):
         except (ValueError, TypeError):
             continue
         by_year.setdefault(year, []).append(float(entry["value"]))
+    return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
+
+
+def fetch_wb_multi_gdpw(indicator, iso_list):
+    """World Bank series combined across a member-state list weighted by nominal
+    GDP (NY.GDP.MKTP.CD) rather than an unweighted mean, so large high-debt states
+    (France/Italy) are not masked by small low-debt ones."""
+    url = ("https://api.worldbank.org/v2/country/{isos}/indicator/{ind}"
+           "?format=json&date=1980:2026&per_page=3000").format(
+               isos=";".join(iso_list), ind=indicator)
+    data = json.loads(http_get(url, timeout=30))
+    url_g = ("https://api.worldbank.org/v2/country/{isos}/indicator/NY.GDP.MKTP.CD"
+             "?format=json&date=1980:2026&per_page=3000").format(isos=";".join(iso_list))
+    try:
+        data_g = json.loads(http_get(url_g, timeout=30))
+    except (urllib.error.URLError, TimeoutError):
+        data_g = None
+    weight = {}
+    if isinstance(data_g, list) and len(data_g) >= 2 and data_g[1]:
+        for entry in data_g[1]:
+            cc = (entry.get("country") or {}).get("id")
+            if entry.get("value") is None or not cc:
+                continue
+            try:
+                weight[(cc, int(entry["date"]))] = float(entry["value"])
+            except (ValueError, TypeError):
+                continue
+    if not isinstance(data, list) or len(data) < 2 or not data[1]:
+        return []
+    num, den = {}, {}
+    for entry in data[1]:
+        cc = (entry.get("country") or {}).get("id")
+        if entry.get("value") is None or not cc:
+            continue
+        try:
+            year = int(entry["date"])
+            val = float(entry["value"])
+        except (ValueError, TypeError):
+            continue
+        w = weight.get((cc, year), 1.0)
+        if w <= 0:
+            w = 1.0
+        num[year] = num.get(year, 0.0) + val * w
+        den[year] = den.get(year, 0.0) + w
+    return sorted((datetime(y, 6, 30), num[y] / den[y])
+                  for y in num if den[y])
+
+
+_WLD_TRADE = None
+
+
+def _world_trade_totals():
+    """(exports_by_year, imports_by_year) for the WLD aggregate, current US$."""
+    global _WLD_TRADE
+    if _WLD_TRADE is None:
+        _WLD_TRADE = (dict(fetch_wb("TX.VAL.MRCH.CD.WT", "WLD")),
+                      dict(fetch_wb("TM.VAL.MRCH.CD.WT", "WLD")))
+    return _WLD_TRADE
+
+
+def fetch_wb_trade_share(iso):
+    """Merchandise (exports + imports) as a percent of the world total, per year."""
+    tx = dict(fetch_wb("TX.VAL.MRCH.CD.WT", iso))
+    tm = dict(fetch_wb("TM.VAL.MRCH.CD.WT", iso))
+    wtx, wtm = _world_trade_totals()
+    out = []
+    for when in sorted(tx):
+        y = when.year
+        wt = wtx.get(when, 0.0) + wtm.get(when, 0.0)
+        imp = tm.get(when)
+        if wt > 0 and imp is not None:
+            out.append((when, (tx[when] + imp) / wt * 100.0))
+    return out
+
+
+def fetch_imf_weo(indicator, cfg):
+    """Keyless DBnomics IMF WEO series (e.g. GGXWDG_NGDP general government gross
+    debt %GDP). Uses the `WEO:latest` release with the
+    `{iso3}.{subject}.pcent_gdp` series code. The EMU aggregate is absent in WEO,
+    so for the European Union we average the listed member states. Actuals only
+    (period <= current year), since WEO:latest carries multi-year projections."""
+    cy = datetime.now(timezone.utc).year
+    iso = cfg["wb"]
+    codes = cfg.get("wb_members") if (iso == "EMU" and cfg.get("wb_members")) else [iso]
+    unit = "pcent_gdp" if indicator.endswith(("_NGDP", "_NGDPD")) else ""
+    by_year = {}
+    for c in codes:
+        code = "{0}.{1}.{2}".format(c, indicator, unit) if unit else "{0}.{1}".format(c, indicator)
+        try:
+            raw = fetch_dbnomics("IMF", "WEO:latest", code)
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            print("  imfweo {0}: {1}".format(code, str(exc)[:60]), flush=True)
+            continue
+        for when, value in raw:
+            if when.year <= cy and value is not None and math.isfinite(value):
+                by_year.setdefault(when.year, []).append(value)
     return sorted((datetime(y, 6, 30), statistics.mean(v)) for y, v in by_year.items())
 
 
@@ -392,9 +513,16 @@ def resolve_series(provider, sid, cfg, memo=None):
     if provider == "wb":
         series = fetch_wb(sid, cfg["wb"])
         if not series and cfg.get("wb_members"):
-            series = fetch_wb_multi(sid, cfg["wb_members"])
+            series = fetch_wb_multi_gdpw(sid, cfg["wb_members"])
             used_members = bool(series)
         time.sleep(0.3)
+    elif provider == "wbshare":
+        series = fetch_wb_trade_share(cfg["wb"])
+        time.sleep(0.3)
+    elif provider == "imfweo":
+        series = fetch_imf_weo(sid, cfg)
+        used_members = bool(cfg.get("wb_members")) and cfg.get("wb") == "EMU"
+        time.sleep(0.4)
     elif provider == "dbnomics":
         code = (cfg.get("db") or {}).get(sid)
         if code:
@@ -564,13 +692,19 @@ def save_state(path, state):
     os.replace(tmp, path)
 
 
-def zscore(series, sign, baseline=None):
+def zscore(series, sign, baseline=None, smooth=False):
     """Return (z_level, z_delta_12m) for a dated value series, or None.
 
     `baseline` is an optional pooled (mean, stdev) computed from the cross-country
     + historical pool for this series; when given the country's level is scored
     against the peer distribution rather than only its own history. Without it we
-    fall back to single-country historical stats (cyclical flow indicators)."""
+    fall back to single-country historical stats (cyclical flow indicators).
+
+    `smooth` dampens single-year reporting jumps in the momentum term: for annual
+    series the 12m delta compares a trailing 3-year mean against the prior 3-year
+    mean (and caps the per-series contribution), so a one-off statistical revision
+    (e.g. a post-COVID World Bank enrollment correction) cannot fabricate a large
+    delta. The level still uses the latest observation."""
     pts = [(d, v) for d, v in series if v is not None and math.isfinite(v)]
     if len(pts) < 8:
         return None
@@ -588,36 +722,62 @@ def zscore(series, sign, baseline=None):
         return (value - mean) / stdev
 
     z_now = z_at(latest_val)
+    if smooth and len(nums) >= 6:
+        recent = statistics.mean(nums[-3:])
+        prior = statistics.mean(nums[-6:-3])
+        delta = clamp(z_at(recent) - z_at(prior), -0.9, 0.9)
+        return sign * clamp(z_now), sign * delta
     ref_date = latest_date - timedelta(days=365)
     older = [v for d, v in pts if d <= ref_date]
     z_ref = z_at(older[-1]) if older else z_at(nums[-2])
     return sign * clamp(z_now), sign * clamp(z_now - z_ref)
 
 
-def zscore_gdelt(series, sign, min_sigma, reliability_target=60):
+def zscore_gdelt(series, sign, kind, reliability_target=60):
     """Short-window Z for GDELT raw daily counts/tone.
 
-    A tiny sample pstdev over ~8-20 days inflates Z and momentum, so we floor the
-    dispersion at `min_sigma` and shrink the score toward 0 by a reliability
-    weight (n/reliability_target, capped at 1) until 60+ days of history exist."""
+    A tiny sample pstdev over ~8-30 days inflates Z and momentum, so the
+    dispersion is floored before scoring: event counts use max(pstdev,
+    0.25*|mean|) (min 0.15) and average tone uses max(pstdev, 1.0). The score is
+    additionally shrunk toward 0 by a reliability weight (n/reliability_target,
+    capped at 1) until 60+ days of history exist, so daily GDELT noise cannot
+    manufacture ±0.4-0.6 momentum spikes."""
     pts = [(d, v) for d, v in series if v is not None and math.isfinite(v)]
     n = len(pts)
     if n < 8:
         return None
     nums = [v for _, v in pts]
     mean = statistics.mean(nums)
-    stdev = max(statistics.pstdev(nums), min_sigma)
+    if kind == "tone":
+        floor = 1.0
+    else:
+        floor = 0.25 * abs(mean) if mean else 0.15
+    stdev = max(statistics.pstdev(nums), floor)
     latest_date, latest_val = pts[-1]
 
     def z_at(value):
         return (value - mean) / stdev
 
     z_now = z_at(latest_val)
-    ref_date = latest_date - timedelta(days=365)
-    older = [v for d, v in pts if d <= ref_date]
-    z_ref = z_at(older[-1]) if older else z_at(nums[-2])
+    # Momentum compares trailing-3-day means vs the prior 3-day means, not the two
+    # most recent days: raw daily counts swing wildly and would fake ±0.5 spikes.
+    if n >= 6:
+        recent = statistics.mean(nums[-3:])
+        prior = statistics.mean(nums[-6:-3])
+        z_ref = z_at(prior)
+        delta_z = z_at(recent) - z_ref
+    else:
+        ref_date = latest_date - timedelta(days=365)
+        older = [v for d, v in pts if d <= ref_date]
+        z_ref = z_at(older[-1]) if older else z_at(nums[-2])
+        delta_z = z_now - z_ref
     weight = min(1.0, n / float(reliability_target))
-    return sign * clamp(z_now * weight), sign * clamp((z_now - z_ref) * weight)
+    delta = delta_z * weight
+    if n < reliability_target:
+        # Sub-60-day raw history cannot support a 12-month momentum reading, so
+        # bound it (daily GDELT noise must not fabricate ±0.4-0.6 spikes).
+        delta = clamp(delta, -0.24, 0.24)
+    return sign * clamp(z_now * weight), sign * clamp(delta)
 
 
 
@@ -660,6 +820,13 @@ def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None,
             try:
                 if provider == "wb":
                     series, used_members = resolve_series("wb", sid, cfg, memo)
+                    smooth = sid in ("SE.SEC.ENRR", "SE.TER.ENRR")
+                    z = zscore(series, sign, pooled.get((provider, sid)), smooth=smooth)
+                elif provider == "wbshare":
+                    series, _ = resolve_series("wbshare", sid, cfg, memo)
+                    z = zscore(series, sign, pooled.get((provider, sid)))
+                elif provider == "imfweo":
+                    series, _ = resolve_series("imfweo", sid, cfg, memo)
                     z = zscore(series, sign, pooled.get((provider, sid)))
                 elif provider == "fred":
                     if not cfg["fred"]:
@@ -704,7 +871,7 @@ def collect_country(name, cfg, prev_data, notes_out, snap=None, state=None,
                                 del hist[:-150]
                             series = [(datetime.strptime(d, "%Y-%m-%d"), float(v))
                                       for d, v in hist]
-                            z = zscore_gdelt(series, sign, GD_MIN_SIGMA[sid])
+                            z = zscore_gdelt(series, sign, GD_SERIES_KIND[sid])
                             if z is None:
                                 det_ids.append("gdelt-raw:{0}:accum({1}pts)".format(
                                     sid, len(series)))
@@ -851,6 +1018,24 @@ def main():
             sd = statistics.pstdev(vals)
             if sd:
                 pooled[key] = (mean, sd)
+    # Share of world trade: replace the 3-country peer pool (where the EU bloc
+    # aggregate is the ceiling and the US falls below the peer mean) with a
+    # global-trading-nation baseline so large-but-open economies still rank high.
+    if "wbshare" not in DISABLED_PROVIDERS:
+        try:
+            gvals = []
+            for iso in GLOBAL_TRADE_POOL:
+                for _when, val in fetch_wb_trade_share(iso):
+                    if val is not None and math.isfinite(val):
+                        gvals.append(val)
+            if len(gvals) >= 8:
+                pooled[("wbshare", "trade_share")] = (statistics.mean(gvals),
+                                                      statistics.pstdev(gvals))
+                print("trade-share baseline pooled over {0} trading nations".format(
+                    len(GLOBAL_TRADE_POOL)), flush=True)
+        except Exception as exc:
+            print("  trade-share global baseline failed: {0}".format(str(exc)[:70]),
+                  flush=True)
     print("pooled baselines built for {0}/{1} structural series".format(
         len(pooled), len(POOLED_KEYS)))
 

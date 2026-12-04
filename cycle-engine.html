@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026.12.03.161813">
+  <meta name="app-version" content="2026.12.03.191808">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
@@ -861,7 +861,7 @@ const EIGHT_MAP = {
 "4. Economic Output": [9],
 "5. Share of World Trade": [10],
 "6. Military Strength": [11],
-"7. Financial Center": [0, 16],
+"7. Financial Center": [0, 1, 9, 13, 16],
 "8. Reserve Currency": [1]
 };
 
@@ -1021,6 +1021,19 @@ den += w;
 return den ? num / den : 0;
 }
 
+function fixedBlend(arr, pairs) {
+let num = 0, den = 0;
+for (const [i, w] of pairs) {
+num += (arr[i] || 0) * w;
+den += w;
+}
+return den ? num / den : 0;
+}
+
+const EIGHT_FIXED_BLEND = {
+"7. Financial Center": [[1, 0.45], [9, 0.25], [13, 0.15], [0, 0.15]]
+};
+
 function sanitizeWeight(value, fallback = 1.0) {
 const n = Number(value);
 return Number.isFinite(n) ? Math.max(0, Math.min(2.5, n)) : fallback;
@@ -1120,7 +1133,10 @@ function buildFallbackSummary(payload) {
 const p = payload || latestPayload;
 if (!p) return "No cycle state computed yet.";
 const cycles = p.threeBigCycles || {};
-const stressed = Object.entries(cycles).filter(([, v]) => v < -0.5).map(([k, v]) => `${k} (${fmt(v)})`);
+const stressedKeys = Array.isArray(p.stressedCycleKeys)
+? p.stressedCycleKeys
+: Object.entries(cycles).filter(([, v]) => v <= -0.35).map(([k]) => k);
+const stressed = stressedKeys.map(k => `${k} (${fmt(cycles[k] || 0)})`);
 const forces = Object.entries(p.bigFiveForces || {}).sort((a, b) => b[1] - a[1]);
 const strongest = forces[0];
 const weakest = forces[forces.length - 1];
@@ -1130,7 +1146,7 @@ const deltaNote = p.deltaFromPrevious
 
 return [
 `**Subject:** ${p.country} | **Lens:** ${p.weightingLens} | **Overall Composite:** ${fmt(p.overallStanding?.level || 0)} (12M Δ ${fmt(p.overallStanding?.delta12m || 0)})${deltaNote}`,
-`**Stressed Big Cycles (< -0.50):** ${stressed.length ? stressed.join(", ") : "None"} (Tail penalty ${p.tailPenaltyEnabled ? "enabled" : "off"}).`,
+`**Stressed Big Cycles (level ≤ -0.35 or negative composite with core leaf ≤ -1.25):** ${stressed.length ? stressed.join(", ") : "None"} (Tail penalty ${p.tailPenaltyEnabled ? "enabled" : "off"}).`,
 `**Top Big Five Force:** ${strongest ? `${strongest[0]} (${fmt(strongest[1])})` : "N/A"} | **Weakest Big Five Force:** ${weakest ? `${weakest[0]} (${fmt(weakest[1])})` : "N/A"}.`
 ].join("\n\n");
 }
@@ -1282,13 +1298,33 @@ fiveLvl[k] = weightedAvg(level, idxs);
 fiveDlt[k] = weightedAvg(delta, idxs);
 }
 
+const STRESSED_LEVEL_TRIGGER = -0.35;
+const STRESSED_CORE_LEAF_TRIGGER = -1.25;
+
+function coreLeafIndices(threeKey) {
+const fKeys = THREE_MAP[threeKey] || [];
+const idxs = [];
+for (const fk of fKeys) {
+for (const i of FIVE_MAP[fk] || []) {
+if (!idxs.includes(i)) idxs.push(i);
+}
+}
+return idxs;
+}
+
 const threeLvl = {};
 const threeDlt = {};
+const stressedCycleKeys = [];
 let stressedCount = 0;
 for (const [k, fKeys] of Object.entries(THREE_MAP)) {
 let val = fKeys.reduce((acc, fk) => acc + fiveLvl[fk], 0) / fKeys.length;
 let dVal = fKeys.reduce((acc, fk) => acc + fiveDlt[fk], 0) / fKeys.length;
-if (val < -0.5) stressedCount++;
+const coreLeaf = coreLeafIndices(k);
+const deepLeafStress = val < 0 && coreLeaf.some(i => level[i] <= STRESSED_CORE_LEAF_TRIGGER);
+if (val <= STRESSED_LEVEL_TRIGGER || deepLeafStress) {
+stressedCount++;
+stressedCycleKeys.push(k);
+}
 threeLvl[k] = val;
 threeDlt[k] = dVal;
 }
@@ -1351,8 +1387,9 @@ const eightSummary = {};
 const eightEl = document.getElementById("eightPowers");
 if (eightEl) {
 eightEl.innerHTML = Object.entries(EIGHT_MAP).map(([k, idxs]) => {
-const v = weightedAvg(level, idxs);
-const d = weightedAvg(delta, idxs);
+const fixed = EIGHT_FIXED_BLEND[k];
+const v = fixed ? fixedBlend(level, fixed) : weightedAvg(level, idxs);
+const d = fixed ? fixedBlend(delta, fixed) : weightedAvg(delta, idxs);
 eightSummary[k] = { level: Number(v.toFixed(2)), delta12m: Number(d.toFixed(2)) };
 return `<tr>
 <td><strong>${k}</strong></td>
@@ -1421,6 +1458,7 @@ weightingLens: presetObj.label,
 updateSource: lastUpdateSource,
 tailPenaltyEnabled: tailPenalty,
 stressedCyclesCount: stressedCount,
+stressedCycleKeys,
 overallStanding: { level: Number(overallLvl.toFixed(3)), delta12m: Number(overallDlt.toFixed(3)) },
 deltaFromPrevious,
 threeBigCycles: threeLvl,
