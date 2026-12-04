@@ -672,7 +672,7 @@
         }
       }
     </style>
-    <meta name="app-version" content="2026.11.29.175838">
+    <meta name="app-version" content="2026.12.04.172931">
 </head>
   <body>
     <!-- ================= NAV ================= -->
@@ -722,12 +722,15 @@
 
       <div class="path-indicator" id="pathIndicator">./</div>
 
-      <button class="btn" id="rescanBtn" title="Re-scan directory for new apps">
+      <button class="btn" id="rescanBtn" data-command="rescan"
+        title="Re-scan directory for new apps"
+      >
         ↻ Rescan
       </button>
       <button
         class="btn"
         id="viewBtn"
+        data-command="toggle-view"
         aria-pressed="false"
         title="Toggle grid / compact index view"
       >
@@ -736,6 +739,7 @@
       <button
         class="btn"
         id="previewBtn"
+        data-command="toggle-previews"
         aria-pressed="true"
         title="Toggle live iframe previews"
       >
@@ -1327,36 +1331,44 @@
         render();
       });
 
-      $("#viewBtn").addEventListener("click", () => {
-        state.view = state.view === "grid" ? "index" : "grid";
-        $("#viewBtn").setAttribute("aria-pressed", state.view === "index");
-        $("#viewBtn").textContent =
-          state.view === "grid" ? "◫ Index" : "▦ Grid";
-        render();
-      });
+      // Named command handlers, keyed by the data-command attributes the
+      // toolbar buttons carry (keeps declarative markup and JS wiring in sync).
+      const COMMANDS = {
+        "toggle-view": () => {
+          state.view = state.view === "grid" ? "index" : "grid";
+          $("#viewBtn").setAttribute("aria-pressed", state.view === "index");
+          $("#viewBtn").textContent =
+            state.view === "grid" ? "◫ Index" : "▦ Grid";
+          render();
+        },
+        "toggle-previews": () => {
+          state.previews = !state.previews;
+          $("#previewBtn").setAttribute("aria-pressed", state.previews);
+          $("#previewBtn").textContent = state.previews
+            ? "◻ Previews"
+            : "◻ No previews";
+          render();
+        },
+        rescan: async () => {
+          $("#rescanBtn").textContent = "↻ Scanning…";
+          const found = await discoverRuntime();
+          const before = state.apps.length;
+          state.apps = dedupe([...APPS_MANIFEST, ...found]);
+          render();
+          $("#rescanBtn").textContent = "↻ Rescan";
+          const added = state.apps.length - before;
+          toast(
+            added > 0
+              ? `+${added} new app${added === 1 ? "" : "s"} found`
+              : "No new apps found",
+          );
+        },
+      };
 
-      $("#previewBtn").addEventListener("click", () => {
-        state.previews = !state.previews;
-        $("#previewBtn").setAttribute("aria-pressed", state.previews);
-        $("#previewBtn").textContent = state.previews
-          ? "◻ Previews"
-          : "◻ No previews";
-        render();
-      });
-
-      $("#rescanBtn").addEventListener("click", async () => {
-        $("#rescanBtn").textContent = "↻ Scanning…";
-        const found = await discoverRuntime();
-        const before = state.apps.length;
-        state.apps = dedupe([...APPS_MANIFEST, ...found]);
-        render();
-        $("#rescanBtn").textContent = "↻ Rescan";
-        const added = state.apps.length - before;
-        toast(
-          added > 0
-            ? `+${added} new app${added === 1 ? "" : "s"} found`
-            : "No new apps found",
-        );
+      ["#viewBtn", "#previewBtn", "#rescanBtn"].forEach((sel) => {
+        const el = $(sel);
+        const handler = COMMANDS[el.getAttribute("data-command")];
+        if (el && handler) el.addEventListener("click", handler);
       });
 
       /* ---------- 9. Boot ---------- */
