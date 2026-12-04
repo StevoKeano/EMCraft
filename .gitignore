@@ -8,3 +8,7 @@
 vendor/
 __pycache__/
 *.py[cod]
+*.bak
+*.bak-*
+.pytest_cache/
+__pycache__/
