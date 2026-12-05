@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026.12.05.140553">
+  <meta name="app-version" content="2026.12.05.143441">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
@@ -594,6 +594,35 @@ flex: 1;
 min-width: 0;
 font-size: 0.86rem;
 }
+
+/* Country Compare Report Popup */
+.compare-modal { max-width: 1020px; }
+.compare-pickers { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; }
+.compare-pickers label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.88rem; }
+.compare-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.compare-summary .metric-card {
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 10px 12px;
+background: var(--bg);
+}
+.compare-summary .metric-card .muted { margin-top: 2px; }
+#compareTable th.leaf-sort { cursor: pointer; user-select: none; }
+#compareTable th.cmp-group { text-align: center; color: var(--text); font-weight: 700; background: var(--bg); }
+#compareTable .gauge-cell { width: 84px; min-width: 84px; }
+#compareTable td.cmp-win { background: #f0fdf4; }
+.compare-legend { margin: 10px 0 0; }
+@media print {
+body.printing-report > *:not(#compareReportModal) { display: none !important; }
+body.printing-report { background: #fff; }
+body.printing-report #compareReportModal { position: static; display: block; background: transparent; padding: 0; }
+body.printing-report #compareReportModal .modal {
+max-width: 100%; max-height: none; overflow: visible;
+box-shadow: none; border: none; padding: 0;
+}
+body.printing-report .compare-no-print { display: none !important; }
+body.printing-report tr { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -628,6 +657,7 @@ font-size: 0.86rem;
 Apply Tail Penalty
 </label>
 <button id="summaryBtn" type="button">Exec Summary</button>
+<button id="compareBtn" type="button" title="Popup report comparing any two countries across the 18 determinants">Compare Report</button>
 <button id="sourcesBtn" type="button">Data Sources</button>
 <button class="primary" id="exportBtn" type="button">Download JSON</button>
 </div>
@@ -737,6 +767,47 @@ In <em>Principles for Dealing with the Changing World Order</em> and <em>How Cou
 <tbody id="determinantSourcesBody"></tbody>
 </table>
 <p class="muted" style="margin-bottom:0;">Status legend: <span class="src-chip ok">ok</span> = live series returned results &bull; <span class="src-chip stale">stale</span> = older series window used &bull; <span class="src-chip missing">missing</span> = source failed, prior value carried &bull; <span class="src-chip">seed</span> = manual snapshot.</p>
+</div>
+</div>
+
+<div class="modal-backdrop" id="compareReportModal" role="dialog" aria-modal="true" aria-labelledby="compareReportTitle">
+<div class="modal compare-modal">
+<div class="modal-header">
+<h2 id="compareReportTitle">Country Compare Report — 18 Leaf Determinants</h2>
+<div class="compare-no-print" style="display:flex;gap:8px;align-items:center;">
+<button id="printCompareReportBtn" type="button">Print / Save PDF</button>
+<button id="closeCompareBtn" type="button" aria-label="Close compare report">Close</button>
+</div>
+</div>
+<div class="compare-pickers compare-no-print">
+<label>Country A:
+<select id="compareCountryA"></select>
+</label>
+<label>Country B:
+<select id="compareCountryB"></select>
+</label>
+<span class="muted" id="compareReportMeta"></span>
+</div>
+<div class="compare-summary" id="compareSummaryCards"></div>
+<table id="compareTable">
+<thead>
+<tr>
+<th rowspan="2" class="leaf-sort" data-col="0" data-type="text" title="Click to sort">Determinant <span class="sort-ind"></span></th>
+<th colspan="2" class="cmp-group" id="compareGroupA">Country A</th>
+<th colspan="2" class="cmp-group" id="compareGroupB">Country B</th>
+<th rowspan="2" class="leaf-sort" data-col="5" data-type="num" style="text-align:center;" title="Click to sort">Dial Gap (A&minus;B) <span class="sort-ind"></span></th>
+<th rowspan="2" class="leaf-sort" data-col="6" data-type="num" title="Click to sort">Weight <span class="sort-ind"></span></th>
+</tr>
+<tr>
+<th class="leaf-sort" data-col="1" data-type="num" style="text-align:center;" title="Click to sort">Analogue Dial <span class="sort-ind"></span></th>
+<th class="leaf-sort" data-col="2" data-type="num" title="Click to sort">12M &Delta; <span class="sort-ind"></span></th>
+<th class="leaf-sort" data-col="3" data-type="num" style="text-align:center;" title="Click to sort">Analogue Dial <span class="sort-ind"></span></th>
+<th class="leaf-sort" data-col="4" data-type="num" title="Click to sort">12M &Delta; <span class="sort-ind"></span></th>
+</tr>
+</thead>
+<tbody id="compareTableBody"></tbody>
+</table>
+<p class="muted compare-legend">Analogue Dial = level Z-score (&minus;3.0 to +3.0) with 12M momentum dot &bull; 12M &Delta; = momentum &bull; Dial Gap = Dial A &minus; Dial B &bull; Weight = active lens weight (shared by both countries) &bull; tinted dial cell = stronger standing on that determinant &bull; click column headers to sort.</p>
 </div>
 </div>
 
@@ -1070,6 +1141,63 @@ function cls(n) {
 return n >= 0.15 ? "pos" : n <= -0.15 ? "neg" : "";
 }
 
+/* Shared 18 -> 5 -> 3 -> overall rollup computation (used by main render & compare report) */
+function computeRollups(level, delta, tailPenalty) {
+const allIndices = Array.from({ length: 18 }, (_, i) => i);
+
+const fiveLvl = {};
+const fiveDlt = {};
+for (const [k, idxs] of Object.entries(FIVE_MAP)) {
+fiveLvl[k] = weightedAvg(level, idxs);
+fiveDlt[k] = weightedAvg(delta, idxs);
+}
+
+const STRESSED_LEVEL_TRIGGER = -0.35;
+const STRESSED_CORE_LEAF_TRIGGER = -1.25;
+
+function coreLeafIndices(threeKey) {
+const fKeys = THREE_MAP[threeKey] || [];
+const idxs = [];
+for (const fk of fKeys) {
+for (const i of FIVE_MAP[fk] || []) {
+if (!idxs.includes(i)) idxs.push(i);
+}
+}
+return idxs;
+}
+
+const threeLvl = {};
+const threeDlt = {};
+const stressedCycleKeys = [];
+let stressedCount = 0;
+for (const [k, fKeys] of Object.entries(THREE_MAP)) {
+let val = fKeys.reduce((acc, fk) => acc + fiveLvl[fk], 0) / fKeys.length;
+let dVal = fKeys.reduce((acc, fk) => acc + fiveDlt[fk], 0) / fKeys.length;
+const coreLeaf = coreLeafIndices(k);
+const deepLeafStress = val < 0 && coreLeaf.some(i => level[i] <= STRESSED_CORE_LEAF_TRIGGER);
+if (val <= STRESSED_LEVEL_TRIGGER || deepLeafStress) {
+stressedCount++;
+stressedCycleKeys.push(k);
+}
+threeLvl[k] = val;
+threeDlt[k] = dVal;
+}
+const penaltyActive = tailPenalty && stressedCount >= 2;
+if (penaltyActive) {
+for (const k of Object.keys(threeLvl)) {
+if (threeLvl[k] < 0) threeLvl[k] *= 1.15;
+}
+}
+
+let overallLvl = weightedAvg(level, allIndices);
+const overallDlt = weightedAvg(delta, allIndices);
+if (penaltyActive && overallLvl < 0) {
+overallLvl *= 1.15;
+}
+
+return { fiveLvl, fiveDlt, threeLvl, threeDlt, stressedCycleKeys, stressedCount, penaltyActive, overallLvl, overallDlt };
+}
+
 /* Analogue Dial Gauge SVG Generator (-3.0 to +3.0 Z-score + 12M Delta indicator) */
 function renderAnalogueGauge(value, deltaVal = 0, label = "", scale = 1.0) {
 const clamped = Math.max(-3, Math.min(3, Number(value) || 0));
@@ -1287,59 +1415,14 @@ const country = (countryEl && countryEl.value) || Object.keys(BASELINES)[0];
 const tailPenalty = penaltyEl ? !!penaltyEl.checked : true;
 const baseline = BASELINES[country] || Object.values(BASELINES)[0];
 const { level, delta } = baseline;
-const allIndices = Array.from({ length: 18 }, (_, i) => i);
 
 const presetObj = WEIGHT_PRESETS[activePresetKey] || { label: "Custom Slider Weights", description: "User-customized determinant weights." };
 
-const fiveLvl = {};
-const fiveDlt = {};
-for (const [k, idxs] of Object.entries(FIVE_MAP)) {
-fiveLvl[k] = weightedAvg(level, idxs);
-fiveDlt[k] = weightedAvg(delta, idxs);
-}
-
-const STRESSED_LEVEL_TRIGGER = -0.35;
-const STRESSED_CORE_LEAF_TRIGGER = -1.25;
-
-function coreLeafIndices(threeKey) {
-const fKeys = THREE_MAP[threeKey] || [];
-const idxs = [];
-for (const fk of fKeys) {
-for (const i of FIVE_MAP[fk] || []) {
-if (!idxs.includes(i)) idxs.push(i);
-}
-}
-return idxs;
-}
-
-const threeLvl = {};
-const threeDlt = {};
-const stressedCycleKeys = [];
-let stressedCount = 0;
-for (const [k, fKeys] of Object.entries(THREE_MAP)) {
-let val = fKeys.reduce((acc, fk) => acc + fiveLvl[fk], 0) / fKeys.length;
-let dVal = fKeys.reduce((acc, fk) => acc + fiveDlt[fk], 0) / fKeys.length;
-const coreLeaf = coreLeafIndices(k);
-const deepLeafStress = val < 0 && coreLeaf.some(i => level[i] <= STRESSED_CORE_LEAF_TRIGGER);
-if (val <= STRESSED_LEVEL_TRIGGER || deepLeafStress) {
-stressedCount++;
-stressedCycleKeys.push(k);
-}
-threeLvl[k] = val;
-threeDlt[k] = dVal;
-}
-const penaltyActive = tailPenalty && stressedCount >= 2;
-if (penaltyActive) {
-for (const k of Object.keys(threeLvl)) {
-if (threeLvl[k] < 0) threeLvl[k] *= 1.15;
-}
-}
-
-let overallLvl = weightedAvg(level, allIndices);
-const overallDlt = weightedAvg(delta, allIndices);
-if (penaltyActive && overallLvl < 0) {
-overallLvl *= 1.15;
-}
+const {
+fiveLvl, fiveDlt, threeLvl, threeDlt,
+stressedCycleKeys, stressedCount, penaltyActive,
+overallLvl, overallDlt
+} = computeRollups(level, delta, tailPenalty);
 
 const overallCardEl = document.getElementById("overallCountryCard");
 if (overallCardEl) {
@@ -2033,16 +2116,8 @@ hideGeminiPopover();
 </script>
 
 <script>
-/* Sortable: 18 Leaf Determinants & Weights table */
+/* Sortable: any table with th.leaf-sort headers (18-leaf table & compare report) */
 (function(){
-  function leafTable(){
-    const h2s = Array.from(document.querySelectorAll("h2"));
-    const h = h2s.find(e => /Leaf Determinants/i.test(e.textContent));
-    if(!h) return null;
-    let t = h.nextElementSibling;
-    while(t && t.tagName !== "TABLE") t = t.nextElementSibling;
-    return t;
-  }
   function cellNum(td){
     if(!td) return NaN;
     if(td.hasAttribute("data-sort")){ const v=parseFloat(td.getAttribute("data-sort")); if(!isNaN(v)) return v; }
@@ -2070,9 +2145,7 @@ hideGeminiPopover();
     const th = table.querySelector('th.leaf-sort[data-col="'+col+'"] .sort-ind');
     if(th) th.textContent = dir>0 ? "\u25B2" : "\u25BC";
   }
-  function wire(){
-    const table = leafTable();
-    if(!table) return;
+  function wireTable(table){
     table.querySelectorAll("th.leaf-sort").forEach(th=>{
       if(th.dataset.wired) return;
       th.dataset.wired="1";
@@ -2087,10 +2160,133 @@ hideGeminiPopover();
       });
     });
   }
-  // wire now and after dynamic renders
-  wire();
-  const mo = new MutationObserver(()=>wire());
-  document.addEventListener("DOMContentLoaded", ()=>{ wire(); const t=leafTable(); if(t) mo.observe(t.querySelector("tbody")||t,{childList:true,subtree:true}); });
+  window.wireSortableTables = function(root){
+    const scope = root || document;
+    const tables = scope.tagName === "TABLE" ? [scope] : Array.from(scope.querySelectorAll("table"));
+    tables.forEach(wireTable);
+  };
+  // wire existing tables now and after DOM ready (late-added tables call wireSortableTables themselves)
+  window.wireSortableTables(document);
+  document.addEventListener("DOMContentLoaded", ()=>window.wireSortableTables(document));
+})();
+</script>
+
+<script>
+/* Country Compare Report Popup — sortable dial / 12M delta / weight comparison of any two countries */
+(function(){
+  const compareBtn = document.getElementById("compareBtn");
+  const modal = document.getElementById("compareReportModal");
+  const selA = document.getElementById("compareCountryA");
+  const selB = document.getElementById("compareCountryB");
+  const tableEl = document.getElementById("compareTable");
+  const bodyEl = document.getElementById("compareTableBody");
+  const cardsEl = document.getElementById("compareSummaryCards");
+  const metaEl = document.getElementById("compareReportMeta");
+  const groupA = document.getElementById("compareGroupA");
+  const groupB = document.getElementById("compareGroupB");
+  const printBtn = document.getElementById("printCompareReportBtn");
+  if (!compareBtn || !modal || !selA || !selB || !bodyEl) return;
+
+  let chosenA = "China";
+  let chosenB = "European Union";
+
+  function populateSelects(){
+    const names = Object.keys(BASELINES);
+    if (!names.includes(chosenA)) chosenA = names.includes("China") ? "China" : (names[0] || "");
+    if (!names.includes(chosenB)) chosenB = names.includes("European Union") ? "European Union" : (names[1] || names[0] || "");
+    selA.innerHTML = "";
+    selB.innerHTML = "";
+    names.forEach(n => {
+      const oa = document.createElement("option");
+      oa.value = n; oa.textContent = n;
+      selA.appendChild(oa);
+      const ob = document.createElement("option");
+      ob.value = n; ob.textContent = n;
+      selB.appendChild(ob);
+    });
+    selA.value = chosenA;
+    selB.value = chosenB;
+  }
+
+  function standingOf(country){
+    const b = BASELINES[country];
+    if (!b) return null;
+    const penaltyEl = document.getElementById("penaltyToggle");
+    const tailPenalty = penaltyEl ? !!penaltyEl.checked : true;
+    return { country, level: b.level, delta: b.delta, roll: computeRollups(b.level, b.delta, tailPenalty) };
+  }
+
+  function renderReport(){
+    const A = standingOf(selA.value), B = standingOf(selB.value);
+    if (!A || !B) return;
+
+    if (groupA) groupA.textContent = `${A.country} — Overall ${fmt(A.roll.overallLvl)}`;
+    if (groupB) groupB.textContent = `${B.country} — Overall ${fmt(B.roll.overallLvl)}`;
+
+    if (cardsEl) {
+      cardsEl.innerHTML = [A, B].map(s => `
+<div class="metric-card">
+<div class="metric-title">${escapeHtml(s.country)}</div>
+<div class="metric-gauge">${renderAnalogueGauge(s.roll.overallLvl, s.roll.overallDlt, `${s.country} Overall`, 1.15)}</div>
+<div class="muted">Overall Composite: <strong class="${cls(s.roll.overallLvl)}">${fmt(s.roll.overallLvl)}</strong> &bull; 12M &Delta;: <strong class="${cls(s.roll.overallDlt)}">${fmt(s.roll.overallDlt)}</strong></div>
+<div class="muted">${s.roll.stressedCount}/3 Big Cycles Stressed${s.roll.penaltyActive ? " (1.15× Penalty)" : ""}${s.roll.stressedCycleKeys.length ? ` — ${escapeHtml(s.roll.stressedCycleKeys.join(", "))}` : ""}</div>
+</div>`).join("");
+    }
+
+    bodyEl.innerHTML = LEAVES.map((name, i) => {
+      const la = A.level[i], da = A.delta[i];
+      const lb = B.level[i], db = B.delta[i];
+      const gap = la - lb;
+      const winA = la > lb, winB = lb > la;
+      return `
+<tr>
+<td>${name}</td>
+<td class="gauge-cell${winA ? " cmp-win" : ""}" data-sort="${la}">${renderAnalogueGauge(la, da, `${name} — ${A.country}`, 0.86)}</td>
+<td class="${cls(da)}" data-sort="${da}">${fmt(da)}</td>
+<td class="gauge-cell${winB ? " cmp-win" : ""}" data-sort="${lb}">${renderAnalogueGauge(lb, db, `${name} — ${B.country}`, 0.86)}</td>
+<td class="${cls(db)}" data-sort="${db}">${fmt(db)}</td>
+<td class="${cls(gap)}" data-sort="${gap.toFixed(3)}" style="text-align:center;">${fmt(gap)}</td>
+<td data-sort="${weights[i]}">${weights[i].toFixed(1)}</td>
+</tr>`;
+    }).join("");
+
+    tableEl.querySelectorAll("th.leaf-sort").forEach(th => {
+      th.dataset.dir = "0";
+      const ind = th.querySelector(".sort-ind");
+      if (ind) ind.textContent = "";
+    });
+    window.wireSortableTables && window.wireSortableTables(modal);
+
+    const lens = WEIGHT_PRESETS[activePresetKey] ? WEIGHT_PRESETS[activePresetKey].label : "Custom Slider Weights";
+    const stampRaw = latestDataMeta && (latestDataMeta.fetchedAt || latestDataMeta.updated);
+    const stamp = stampRaw ? new Date(stampRaw).toLocaleString() : "baked-in defaults";
+    if (metaEl) metaEl.textContent = `${A.country} vs ${B.country} • ${lens} • Data: ${stamp} • Generated ${new Date().toLocaleString()}`;
+  }
+
+  function openReport(){
+    populateSelects();
+    renderReport();
+    modal.classList.add("open");
+  }
+
+  function closeReport(){
+    modal.classList.remove("open");
+  }
+
+  compareBtn.addEventListener("click", openReport);
+  selA.addEventListener("change", () => { chosenA = selA.value; renderReport(); });
+  selB.addEventListener("change", () => { chosenB = selB.value; renderReport(); });
+  document.getElementById("closeCompareBtn")?.addEventListener("click", closeReport);
+  modal.addEventListener("click", e => { if (e.target === modal) closeReport(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && modal.classList.contains("open")) closeReport();
+  });
+  printBtn?.addEventListener("click", () => {
+    document.body.classList.add("printing-report");
+    const cleanup = () => document.body.classList.remove("printing-report");
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+  });
 })();
 </script>
 </body>
