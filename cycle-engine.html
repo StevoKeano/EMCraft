@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026.12.03.191808">
+  <meta name="app-version" content="2026.12.05.140553">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E" />
 <title>Big Cycle Engine — 18 / 8 / 5 / 3 Determinants</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
@@ -767,7 +767,7 @@ In <em>Principles for Dealing with the Changing World Order</em> and <em>How Cou
 <div class="card">
 <h2>18 Leaf Determinants &amp; Weights</h2>
 <table>
-<thead><tr><th>Determinant</th><th style="text-align:center;">Analogue Dial</th><th>12M &Delta;</th><th>Weight</th></tr></thead>
+<thead><tr><th class="leaf-sort" data-col="0" data-type="text" style="cursor:pointer;user-select:none;" title="Click to sort">Determinant <span class="sort-ind"></span></th><th class="leaf-sort" data-col="1" data-type="num" style="text-align:center;cursor:pointer;user-select:none;" title="Click to sort">Analogue Dial <span class="sort-ind"></span></th><th class="leaf-sort" data-col="2" data-type="num" style="cursor:pointer;user-select:none;" title="Click to sort">12M &Delta; <span class="sort-ind"></span></th><th class="leaf-sort" data-col="3" data-type="num" style="cursor:pointer;user-select:none;" title="Click to sort">Weight <span class="sort-ind"></span></th></tr></thead>
 <tbody id="eighteenLeaves"></tbody>
 </table>
 </div>
@@ -1412,9 +1412,9 @@ if (leavesEl) {
 leavesEl.innerHTML = LEAVES.map((name, i) => `
 <tr>
 <td>${name}</td>
-<td class="gauge-cell">${renderAnalogueGauge(level[i], delta[i], name)}</td>
-<td class="${cls(delta[i])}">${fmt(delta[i])}</td>
-<td class="weight-cell">
+<td class="gauge-cell" data-sort="${level[i]}">${renderAnalogueGauge(level[i], delta[i], name)}</td>
+<td class="${cls(delta[i])}" data-sort="${delta[i]}">${fmt(delta[i])}</td>
+<td class="weight-cell" data-sort="${weights[i]}">
 <input type="range" min="0" max="2.5" step="0.1" value="${weights[i]}" data-idx="${i}" class="w-slider" />
 <span class="muted">${weights[i].toFixed(1)}</span>
 </td>
@@ -2029,6 +2029,68 @@ hideGeminiPopover();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForUpdate();
   });
+})();
+</script>
+
+<script>
+/* Sortable: 18 Leaf Determinants & Weights table */
+(function(){
+  function leafTable(){
+    const h2s = Array.from(document.querySelectorAll("h2"));
+    const h = h2s.find(e => /Leaf Determinants/i.test(e.textContent));
+    if(!h) return null;
+    let t = h.nextElementSibling;
+    while(t && t.tagName !== "TABLE") t = t.nextElementSibling;
+    return t;
+  }
+  function cellNum(td){
+    if(!td) return NaN;
+    if(td.hasAttribute("data-sort")){ const v=parseFloat(td.getAttribute("data-sort")); if(!isNaN(v)) return v; }
+    const el = td.querySelector("[data-value]");
+    if(el){ const v=parseFloat(el.getAttribute("data-value")); if(!isNaN(v)) return v; }
+    const m = td.textContent.replace(/[^0-9.\-]/g," ").trim().split(/\s+/)[0];
+    const v = parseFloat(m);
+    return isNaN(v) ? NaN : v;
+  }
+  function applySort(table, col, type, dir){
+    const tbody = table.querySelector("tbody");
+    if(!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    rows.sort((a,b)=>{
+      const ca=a.children[col], cb=b.children[col];
+      if(type==="num"){
+        let va=cellNum(ca), vb=cellNum(cb);
+        if(isNaN(va)) va=-Infinity; if(isNaN(vb)) vb=-Infinity;
+        return dir*(va-vb);
+      }
+      return dir*ca.textContent.trim().localeCompare(cb.textContent.trim(), undefined, {numeric:true});
+    });
+    rows.forEach(r=>tbody.appendChild(r));
+    table.querySelectorAll("th.leaf-sort .sort-ind").forEach(s=>s.textContent="");
+    const th = table.querySelector('th.leaf-sort[data-col="'+col+'"] .sort-ind');
+    if(th) th.textContent = dir>0 ? "\u25B2" : "\u25BC";
+  }
+  function wire(){
+    const table = leafTable();
+    if(!table) return;
+    table.querySelectorAll("th.leaf-sort").forEach(th=>{
+      if(th.dataset.wired) return;
+      th.dataset.wired="1";
+      th.addEventListener("click", ()=>{
+        const col=parseInt(th.dataset.col,10);
+        const type=th.dataset.type||"text";
+        const cur=parseInt(th.dataset.dir||"0",10);
+        const dir = cur===1 ? -1 : 1;
+        table.querySelectorAll("th.leaf-sort").forEach(o=>o.dataset.dir="0");
+        th.dataset.dir=String(dir);
+        applySort(table, col, type, dir);
+      });
+    });
+  }
+  // wire now and after dynamic renders
+  wire();
+  const mo = new MutationObserver(()=>wire());
+  document.addEventListener("DOMContentLoaded", ()=>{ wire(); const t=leafTable(); if(t) mo.observe(t.querySelector("tbody")||t,{childList:true,subtree:true}); });
 })();
 </script>
 </body>
