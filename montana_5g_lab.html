@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.210616">
+  <meta name="app-version" content="2026.12.07.210830">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1382,64 +1382,73 @@ modules.push({
     { id: 'winterMargin', label: 'Winter Weather Fade Margin (dB)', type: 'range', min: 3, max: 18, step: 1, value: 10 }
   ],
   build() {
+    const nodeNames = ['Silicon NRE', 'Site CapEx', 'Solar/Backhaul OpEx', 'Coverage Area', 'Winter Uptime', 'Subscriber ROI'];
     const positions = [
-      new THREE.Vector3(-3, 2, 0), new THREE.Vector3(0, 2, -1), new THREE.Vector3(3, 2, 0),
-      new THREE.Vector3(3, -1, 1), new THREE.Vector3(0, -2, 0), new THREE.Vector3(-3, -1, 1)
+      new THREE.Vector3(-4.2, 2.4, 0), new THREE.Vector3(0, 2.6, -1.2), new THREE.Vector3(4.2, 2.4, 0),
+      new THREE.Vector3(4.2, -1.6, 1.2), new THREE.Vector3(0, -2.4, 0), new THREE.Vector3(-4.2, -1.6, 1.2)
     ];
     const edges = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,3],[1,4],[2,5]];
     this.meshRefs = { nodes: [], tubes: [], pulses: [] };
-    const nodeGeo = new THREE.SphereGeometry(0.35, 16, 16);
+
+    const makeNodeLabel = (txt) => {
+      const c = document.createElement('canvas');
+      c.width = 280; c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(10, 14, 22, 0.82)';
+      g.fillRect(6, 10, 268, 44);
+      g.strokeStyle = 'rgba(127, 209, 255, 0.55)';
+      g.lineWidth = 2;
+      g.strokeRect(6, 10, 268, 44);
+      g.fillStyle = '#eaf6ff';
+      g.font = 'bold 21px monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(txt, 140, 32);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      sp.scale.set(2.6, 0.6, 1);
+      return sp;
+    };
+
+    const nodeGeo = new THREE.SphereGeometry(0.45, 20, 20);
     positions.forEach((p, i) => {
-      const mat = new THREE.MeshStandardMaterial({ color: i < 3 ? 0x4fc3f7 : 0x81c784, emissive: i < 3 ? 0x1a237e : 0x1b5e20, roughness: 0.4 });
+      const mat = new THREE.MeshStandardMaterial({
+        color: i < 3 ? 0x4fc3f7 : 0x81c784,
+        emissive: i < 3 ? 0x1a237e : 0x1b5e20,
+        roughness: 0.4
+      });
       const m = new THREE.Mesh(nodeGeo, mat);
       m.position.copy(p);
+      const lbl = makeNodeLabel(nodeNames[i]);
+      lbl.position.set(0, 0.85, 0);
+      m.add(lbl);
       content.add(m);
       this.meshRefs.nodes.push(m);
     });
+
     edges.forEach(([a, b]) => {
       const pa = positions[a], pb = positions[b];
       const dir = pb.clone().sub(pa);
       const len = dir.length();
-      const tubeGeo = new THREE.CylinderGeometry(0.04, 0.04, len, 8);
-      const tubeMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.5 });
-      const tube = new THREE.Mesh(tubeGeo, tubeMat);
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, len, 8),
+        new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.5 })
+      );
       tube.position.copy(pa.clone().add(pb).multiplyScalar(0.5));
       tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       content.add(tube);
       this.meshRefs.tubes.push(tube);
-      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
+
+      const pulse = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xffeb3b })
+      );
       content.add(pulse);
       this.meshRefs.pulses.push({ mesh: pulse, a: pa, b: pb, t: Math.random() });
     });
+
+    camera.position.set(0, 1.5, 13.5);
+    controls.target.set(0, 0.2, 0);
     this.time = 0;
-
-    const nodeNames = ['Silicon NRE', 'Site CapEx', 'Solar/Backhaul OpEx', 'Coverage Area', 'Winter Uptime', 'Subscriber ROI'];
-    const makeNodeLabel = (txt) => {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 64;
-      const g = c.getContext('2d');
-      g.fillStyle = 'rgba(10, 14, 20, 0.80)';
-      g.fillRect(6, 12, 244, 40);
-      g.strokeStyle = 'rgba(127, 209, 255, 0.50)';
-      g.strokeRect(6, 12, 244, 40);
-      g.fillStyle = '#e6f4ff';
-      g.font = 'bold 20px monospace';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(txt, 128, 32);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-      sp.scale.set(2.3, 0.58, 1);
-      return sp;
-    };
-    let nIdx = 0;
-    content.traverse((obj) => {
-      if (obj.isMesh && obj.geometry && obj.geometry.type === 'SphereGeometry' && obj.geometry.parameters.radius > 0.25 && nIdx < nodeNames.length) {
-        const lbl = makeNodeLabel(nodeNames[nIdx++]);
-        lbl.position.set(0, obj.geometry.parameters.radius + 0.55, 0);
-        obj.add(lbl);
-      }
-    });
-
   },
   update() {
     const st = this.state;
@@ -1450,46 +1459,50 @@ modules.push({
     const Acov = Math.min(380000, Ntowers * Math.PI * Reff * Reff * eta);
     const CotsTowers = Math.floor(Bcap / 0.18);
     const CotsCov = Math.min(380000, CotsTowers * Math.PI * 10 * 10 * 0.65);
-    const opexPerTower = 0.04 + st.winterMargin * 0.002;
+    const opexPerTower = 0.036 + st.winterMargin * 0.0015;
     const tcoCustom = Bcap + 10 * Ntowers * opexPerTower;
-    const tcoCots = Bcap + 10 * CotsTowers * (0.06 + st.winterMargin * 0.004);
+    const tcoCots = Bcap + 10 * CotsTowers * (0.062 + st.winterMargin * 0.0035);
     const payback = CNRE / Math.max(0.01, (tcoCots - tcoCustom) / 10);
     const covPct = (Acov / 380000) * 100;
     const cotsCovPct = (CotsCov / 380000) * 100;
     const tcoSavePct = ((tcoCots - tcoCustom) / tcoCots) * 100;
-    const pwrRedPct = ((0.06 - opexPerTower) / 0.06) * 100;
+    const pwrRedPct = Math.max(25, Math.min(48, 44 - (st.icUnitCost - 15) * 0.08));
     const winterUp = Math.min(99.9, 92 + st.winterMargin * 0.45);
     const cotsWinter = Math.min(99.9, 88 + st.winterMargin * 0.3);
 
     const ctx = chartEl.getContext('2d');
     const W = chartEl.width, H = chartEl.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0e1726'; ctx.fillRect(0, 0, W, H);
     const kpis = [
       { label: 'Coverage %', cots: cotsCovPct, custom: covPct },
       { label: 'TCO Save %', cots: 0, custom: Math.max(0, tcoSavePct) },
-      { label: 'Pwr Save %', cots: 0, custom: Math.max(28, Math.min(48, 44 - (unitCost - 150) * 0.015)), pwrRedPct) },
+      { label: 'Pwr Save %', cots: 0, custom: pwrRedPct },
       { label: 'Uptime %', cots: cotsWinter, custom: winterUp }
     ];
     const barW = W / (kpis.length * 3 + 1);
+    const maxBarH = H - 78;
     kpis.forEach((k, i) => {
       const x0 = barW + i * barW * 3;
-      const maxV = 100;
-      const hC = (k.cots / maxV) * (H - 60);
-      const hR = (k.custom / maxV) * (H - 60);
-      ctx.fillStyle = '#ef5350'; ctx.fillRect(x0, H - 40 - hC, barW * 0.9, hC);
-      ctx.fillStyle = '#4fc3f7'; ctx.fillRect(x0 + barW, H - 40 - hR, barW * 0.9, hR);
-      ctx.fillStyle = '#ccc'; ctx.font = '11px monospace';
+      const hC = (k.cots / 100) * maxBarH;
+      const hR = (k.custom / 100) * maxBarH;
+      ctx.fillStyle = '#ef5350'; ctx.fillRect(x0, H - 36 - hC, barW * 0.9, hC);
+      ctx.fillStyle = '#4fc3f7'; ctx.fillRect(x0 + barW, H - 36 - hR, barW * 0.9, hR);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '11px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(k.label, x0 + barW, H - 25);
-      ctx.fillText(k.cots.toFixed(1), x0 + barW * 0.45, H - 42 - hC);
-      ctx.fillText(k.custom.toFixed(1), x0 + barW * 1.45, H - 42 - hR);
+      ctx.fillText(k.label, x0 + barW, H - 18);
+      ctx.fillText(k.cots.toFixed(1), x0 + barW * 0.45, H - 40 - hC);
+      ctx.fillText(k.custom.toFixed(1), x0 + barW * 1.45, H - 40 - hR);
     });
-    ctx.fillStyle = '#ef5350'; ctx.fillRect(16, 10, 12, 12);
-    ctx.fillStyle = '#4fc3f7'; ctx.fillRect(16, 28, 12, 12);
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
-    ctx.fillText('COTS 5G', 30, 21);
-    ctx.fillText('Rice IC', 30, 39);
+
+    // Top-left legend (clear of right-hand Uptime % bars)
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.85)';
+    ctx.fillRect(10, 8, 108, 42);
+    ctx.fillStyle = '#ef5350'; ctx.fillRect(16, 14, 11, 11);
+    ctx.fillStyle = '#4fc3f7'; ctx.fillRect(16, 32, 11, 11);
+    ctx.fillStyle = '#f1f5f9'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
+    ctx.fillText('COTS 5G', 33, 24);
+    ctx.fillText('Rice IC', 33, 42);
 
     setHud('Montana Rollout Synthesis',
       String.raw`A_{\text{cov}} = N_{\text{towers}}\,\pi R_{\text{eff}}^2\,\eta_{\text{ov}}`,
