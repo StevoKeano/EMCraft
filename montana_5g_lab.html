@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.203616">
+  <meta name="app-version" content="2026.12.07.204417">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1189,14 +1189,14 @@ modules.push({
     const loopGain = K * tauSec;
     const stabilityMargin = (Math.PI / 2 - loopGain) / (Math.PI / 2);
 
-    // Stateful delayed-feedback queue integration: dQ/dt = lambdaIn - mu_delayed
-    const delaySteps = Math.max(1, Math.min(this.qHistory.length - 1, Math.round(tauSec / 0.03)));
+    // Analytical equilibrium + delayed-feedback perturbation (damped when K*tau < pi/2, unstable when K*tau > pi/2)
+    const rho = lambdaIn / Math.max(muBH, 1);
+    const eqQ = rho >= 0.98 ? 195 : Math.max(3, (rho / (1 - rho)) * 14);
+    const delaySteps = Math.max(1, Math.min(this.qHistory.length - 1, Math.round(tauSec / 0.025)));
     const qDelayed = this.qHistory[delaySteps];
-    const eqQ = Math.max(4, (lambdaIn / Math.max(muBH - lambdaIn, 8)) * 18);
-    const ctrlResponse = 1 + 1.8 * (qDelayed - eqQ) / 35;
-    const effectiveService = muBH * Math.max(0.15, Math.min(1.6, ctrlResponse));
-    const netRate = (lambdaIn - effectiveService) * 0.45;
-    this.Q = Math.max(2, Math.min(200, this.Q + netRate * dtStep * 6));
+    const gain = (loopGain / (Math.PI / 2)) * 1.05; // crosses unity at K*tau = pi/2
+    const restoring = -0.35 * (this.Q - eqQ) - gain * 0.65 * (qDelayed - eqQ);
+    this.Q = Math.max(2, Math.min(200, this.Q + restoring * dtStep * 4.5));
     this.qHistory.unshift(this.Q);
     this.qHistory.pop();
 
@@ -1247,7 +1247,7 @@ modules.push({
 
     const effLambda = Math.min(lambdaIn, muBH);
     const W = H * 6 + (Q / Math.max(effLambda, 1)) * 120;
-    const throughput = Math.min(lambdaIn, effectiveService);
+    const throughput = Math.min(lambdaIn, muBH);
 
     this.throughputHistory.push(throughput);
     this.latencyHistory.push(W);
