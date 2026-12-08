@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.190924">
+  <meta name="app-version" content="2026.12.07.192818">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -280,7 +280,7 @@ function renderHelp() {
 
   const book = helpMode === 'teen' ? TEEN_GUIDES : PLAIN_GUIDES;
   const titleCol = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
-  const renderOne = (g, isExtra = false) => `
+  const renderOne = (g, isExtra = false) => !g ? '<div class="hsec">No guide entry for this module yet.</div>' : `
     <div class="${isExtra ? 'all-item' : ''}">
       <h3 style="color:${titleCol};">${g.title}</h3>
       <div class="hsec"><b>The Big Idea:</b> ${g.idea}</div>
@@ -316,6 +316,82 @@ if (helpAllBtn) {
     helpShowAll = !helpShowAll;
     renderHelp();
   });
+}
+
+let active = null;
+const selectEl = document.getElementById('moduleSelect');
+const controlsEl = document.getElementById('controls');
+const lessonEl = document.getElementById('lesson');
+const quizEl = document.getElementById('quiz');
+
+function buildControls(mod) {
+  controlsEl.innerHTML = '';
+  for (const c of mod.controls) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const label = document.createElement('label');
+    label.textContent = c.label;
+    wrap.appendChild(label);
+    let input;
+    if (c.type === 'range') {
+      input = document.createElement('input');
+      input.type = 'range';
+      input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value;
+      input.addEventListener('input', () => {
+        mod.state[c.id] = parseFloat(input.value);
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    } else if (c.type === 'select') {
+      input = document.createElement('select');
+      for (const o of c.options) {
+        const opt = document.createElement('option');
+        opt.value = (typeof o === 'object' && o !== null) ? o.value : o;
+        opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
+        input.appendChild(opt);
+      }
+      input.value = c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.value;
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    } else if (c.type === 'check') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.checked;
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    }
+    wrap.appendChild(input);
+    controlsEl.appendChild(wrap);
+  }
+}
+
+function buildQuiz(mod) {
+  quizEl.innerHTML = '';
+  for (const item of mod.quiz) {
+    const q = document.createElement('div');
+    q.className = 'q';
+    q.textContent = item.q;
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    item.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (i === item.answer) b.classList.add('correct');
+        else b.classList.add('wrong');
+      });
+      opts.appendChild(b);
+    });
+    q.appendChild(opts);
+    quizEl.appendChild(q);
+  }
+  renderTex(quizEl, KATEX_OPTS);
 }
 
 function loadModule(mod) {
@@ -1249,6 +1325,7 @@ if (controlsContainer) {
 }
 
 window.addEventListener('resize', resize);
+resize();
 
 let last = performance.now();
 function animate(now) {
