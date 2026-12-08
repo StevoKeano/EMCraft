@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.202937">
+  <meta name="app-version" content="2026.12.07.203427">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1065,33 +1065,50 @@ modules.push({
   build() {
     this.meshRefs = {};
     this.time = 0;
+    this.Q = 18;
+    this.qHistory = new Array(60).fill(18);
     this.queueState = [];
     this.throughputHistory = [];
     this.latencyHistory = [];
-    this.maxHistory = 200;
+    this.maxHistory = 180;
 
-    const gatewayGeo = new THREE.SphereGeometry(1.2, 32, 32);
-    const gatewayMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00aa88, emissiveIntensity: 0.6 });
-    const gateway = new THREE.Mesh(gatewayGeo, gatewayMat);
-    gateway.position.set(-8, 0, 0);
+    // Fiber POP -> Gateway trunk
+    const fiber = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.6, 10), new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0x663300 }));
+    fiber.position.set(-10.5, -0.7, 0);
+    content.add(fiber);
+
+    const gwPos = new THREE.Vector3(-8, 0, 0);
+    const fiberTop = new THREE.Vector3(-10.5, 0.4, 0);
+    const trunkDir = new THREE.Vector3().subVectors(gwPos, fiberTop);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, trunkDir.length(), 8), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
+    trunk.position.copy(fiberTop).addScaledVector(trunkDir, 0.5);
+    trunk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), trunkDir.clone().normalize());
+    content.add(trunk);
+
+    const gateway = new THREE.Mesh(
+      new THREE.SphereGeometry(1.05, 32, 32),
+      new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00aa88, emissiveIntensity: 0.55 })
+    );
+    gateway.position.copy(gwPos);
     content.add(gateway);
     this.meshRefs.gateway = gateway;
 
-    const gatewayLabel = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00ffcc }));
-    gatewayLabel.position.set(-8, 2.0, 0);
-    content.add(gatewayLabel);
-
-    const towerGeo = new THREE.SphereGeometry(0.7, 24, 24);
+    const towerGeo = new THREE.SphereGeometry(0.65, 24, 24);
+    const subGeo = new THREE.SphereGeometry(0.32, 16, 16);
     this.meshRefs.towers = [];
     this.meshRefs.towerMats = [];
     this.meshRefs.links = [];
+    this.meshRefs.subscribers = [];
+    this.meshRefs.subMats = [];
+    this.meshRefs.subLinks = [];
+    this.meshRefs.meshLinks = [];
 
     for (let i = 0; i < 6; i++) {
       const mat = new THREE.MeshStandardMaterial({ color: 0x44ff88, emissive: 0x22aa44, emissiveIntensity: 0.4 });
       const tower = new THREE.Mesh(towerGeo, mat);
-      const x = -6 + (i + 1) * 2.5;
-      const y = Math.sin(i * 0.8) * 1.5 + 0.5;
-      const z = Math.cos(i * 1.2) * 1.0;
+      const x = -5.5 + (i + 1) * 2.4;
+      const y = Math.sin(i * 0.85) * 1.3 + 0.6;
+      const z = Math.cos(i * 1.15) * 1.1;
       tower.position.set(x, y, z);
       tower.visible = false;
       content.add(tower);
@@ -1099,49 +1116,62 @@ modules.push({
       this.meshRefs.towerMats.push(mat);
       this.queueState.push(0);
 
-      const linkGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 8);
-      const linkMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.7 });
-      const link = new THREE.Mesh(linkGeo, linkMat);
+      // Primary chain backhaul link
+      const link = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 1, 8),
+        new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.8 })
+      );
       link.visible = false;
       content.add(link);
       this.meshRefs.links.push(link);
-    }
 
-    const subGeo = new THREE.SphereGeometry(0.35, 16, 16);
-    this.meshRefs.subscribers = [];
-    this.meshRefs.subMats = [];
-    for (let i = 0; i < 6; i++) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x8888ff, emissive: 0x4444aa, emissiveIntensity: 0.3 });
-      const sub = new THREE.Mesh(subGeo, mat);
-      const x = -6 + (i + 1) * 2.5 + 1.5;
-      const y = Math.sin(i * 0.8) * 1.5 + 0.5 - 1.5;
-      const z = Math.cos(i * 1.2) * 1.0 + 1.5;
-      sub.position.set(x, y, z);
+      // Subscriber cluster + RAN access link to serving tower
+      const subMat = new THREE.MeshStandardMaterial({ color: 0x8899ff, emissive: 0x334499, emissiveIntensity: 0.35 });
+      const sub = new THREE.Mesh(subGeo, subMat);
+      sub.position.set(x + 0.7, y - 1.7, z + 1.2);
       sub.visible = false;
       content.add(sub);
       this.meshRefs.subscribers.push(sub);
-      this.meshRefs.subMats.push(mat);
+      this.meshRefs.subMats.push(subMat);
+
+      const sDir = new THREE.Vector3().subVectors(sub.position, tower.position);
+      const sLink = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, sDir.length(), 6),
+        new THREE.MeshBasicMaterial({ color: 0x8899ff, transparent: true, opacity: 0.45 })
+      );
+      sLink.position.copy(tower.position).addScaledVector(sDir, 0.5);
+      sLink.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), sDir.clone().normalize());
+      sLink.visible = false;
+      content.add(sLink);
+      this.meshRefs.subLinks.push(sLink);
     }
 
-    const groundGeo = new THREE.PlaneGeometry(30, 20);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a2a1a, roughness: 0.9, metalness: 0.1 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
+    // Cross-mesh bypass links (activated by Self-Backhaul Mesh Ratio)
+    const meshPairs = [[-1, 1], [0, 2], [1, 3], [2, 4], [3, 5]]; // -1 = gateway
+    for (const [a, b] of meshPairs) {
+      const pa = a === -1 ? gwPos : this.meshRefs.towers[a].position;
+      const pb = this.meshRefs.towers[b].position;
+      const dVec = new THREE.Vector3().subVectors(pb, pa);
+      const mLink = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.028, 0.028, dVec.length(), 6),
+        new THREE.MeshBasicMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.35 })
+      );
+      mLink.position.copy(pa).addScaledVector(dVec, 0.5);
+      mLink.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dVec.clone().normalize());
+      mLink.visible = false;
+      content.add(mLink);
+      this.meshRefs.meshLinks.push({ mesh: mLink, maxHop: b });
+    }
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 20),
+      new THREE.MeshStandardMaterial({ color: 0x15221a, roughness: 0.9, metalness: 0.1 })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -2.5;
     content.add(ground);
-
-    const fiberGeo = new THREE.CylinderGeometry(0.06, 0.06, 4, 8);
-    const fiberMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
-    const fiber = new THREE.Mesh(fiberGeo, fiberMat);
-    fiber.position.set(-10.5, 0, 0);
-    content.add(fiber);
-
-    const fiberLabel = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
-    fiberLabel.position.set(-10.5, 2.5, 0);
-    content.add(fiberLabel);
-
   },
-  update() {
+  update(dtStep = 0.08) {
     const st = this.state;
     const H = st.hopCount;
     const m = st.meshRatio;
@@ -1153,26 +1183,37 @@ modules.push({
     const lambdaIn = U * 2.5;
     const muBH = Cbh;
 
-    const K = lambdaIn / Math.max(muBH, 1);
+    // Feedback loop gain K * tau (critical threshold at pi/2)
+    const K = (lambdaIn / Math.max(muBH, 1)) * 9.5;
     const tauSec = tau / 1000;
     const loopGain = K * tauSec;
     const stabilityMargin = (Math.PI / 2 - loopGain) / (Math.PI / 2);
 
+    // Stateful delayed-feedback queue integration: dQ/dt = lambdaIn - mu_delayed
+    const delaySteps = Math.max(1, Math.min(this.qHistory.length - 1, Math.round(tauSec / 0.03)));
+    const qDelayed = this.qHistory[delaySteps];
+    const eqQ = Math.max(4, (lambdaIn / Math.max(muBH - lambdaIn, 8)) * 18);
+    const ctrlResponse = 1 + 1.8 * (qDelayed - eqQ) / 35;
+    const effectiveService = muBH * Math.max(0.15, Math.min(1.6, ctrlResponse));
+    const netRate = (lambdaIn - effectiveService) * 0.45;
+    this.Q = Math.max(2, Math.min(200, this.Q + netRate * dtStep * 6));
+    this.qHistory.unshift(this.Q);
+    this.qHistory.pop();
+
+    const Q = this.Q;
     const bottleneckIdx = Math.min(H - 1, 5);
-    const Q = Math.max(0, (lambdaIn - muBH) * tauSec * 10 + Math.sin(this.time * 2 * Math.PI * Math.min(loopGain, 2)) * loopGain * 50);
     this.queueState[bottleneckIdx] = Q;
 
     for (let i = 0; i < H; i++) {
-      const hopLoad = (i === bottleneckIdx) ? Q : Q * 0.3 * (1 - i / H);
+      const hopLoad = (i === bottleneckIdx) ? Q : Q * (0.35 + 0.45 * (i / H));
       this.queueState[i] = hopLoad;
       const norm = Math.min(hopLoad / 150, 1.0);
-      const r = Math.min(1, norm * 2);
-      const g = Math.max(0, 1 - norm * 1.5);
-      const b = Math.max(0, 0.3 - norm * 0.5);
+      const r = Math.min(1, norm * 1.9);
+      const g = Math.max(0, 1 - norm * 1.35);
+      const b = Math.max(0, 0.35 - norm * 0.45);
       this.meshRefs.towerMats[i].color.setRGB(r, g, b);
-      this.meshRefs.towerMats[i].emissive.setRGB(r * 0.5, g * 0.5, b * 0.3);
-      const scale = 1 + norm * 0.8;
-      this.meshRefs.towers[i].scale.setScalar(scale);
+      this.meshRefs.towerMats[i].emissive.setRGB(r * 0.5, g * 0.45, b * 0.25);
+      this.meshRefs.towers[i].scale.setScalar(1 + norm * 0.75);
       this.meshRefs.towers[i].visible = true;
 
       const prevPos = (i === 0) ? this.meshRefs.gateway.position : this.meshRefs.towers[i - 1].position;
@@ -1185,23 +1226,28 @@ modules.push({
       this.meshRefs.links[i].lookAt(currPos);
       this.meshRefs.links[i].rotateX(Math.PI / 2);
       this.meshRefs.links[i].visible = true;
-      const linkNorm = Math.min(hopLoad / 150, 1.0);
-      this.meshRefs.links[i].material.color.setRGB(0.5 + linkNorm * 0.5, 0.8 - linkNorm * 0.5, 1.0 - linkNorm * 0.7);
-      this.meshRefs.links[i].material.opacity = 0.5 + linkNorm * 0.4;
+      this.meshRefs.links[i].material.color.setRGB(0.4 + norm * 0.6, 0.85 - norm * 0.55, 1.0 - norm * 0.75);
 
       this.meshRefs.subscribers[i].visible = true;
-      const subNorm = Math.min(hopLoad / 150, 1.0);
-      this.meshRefs.subMats[i].color.setRGB(0.5 + subNorm * 0.5, 0.5 - subNorm * 0.3, 1.0 - subNorm * 0.5);
+      this.meshRefs.subLinks[i].visible = true;
+      this.meshRefs.subMats[i].color.setRGB(0.45 + norm * 0.55, 0.55 - norm * 0.35, 1.0 - norm * 0.5);
     }
 
     for (let i = H; i < 6; i++) {
       this.meshRefs.towers[i].visible = false;
       this.meshRefs.links[i].visible = false;
       this.meshRefs.subscribers[i].visible = false;
+      this.meshRefs.subLinks[i].visible = false;
     }
 
-    const W = (Q / Math.max(lambdaIn, 1)) * 1000;
-    const throughput = Math.min(lambdaIn, muBH) * (1 - 0.3 * Math.max(0, stabilityMargin < 0 ? 1 : 0));
+    for (const ml of this.meshRefs.meshLinks) {
+      ml.mesh.visible = (m > 0.05) && (ml.maxHop < H);
+      ml.mesh.material.opacity = 0.15 + m * 0.55;
+    }
+
+    const effLambda = Math.min(lambdaIn, muBH);
+    const W = H * 6 + (Q / Math.max(effLambda, 1)) * 120;
+    const throughput = Math.min(lambdaIn, effectiveService);
 
     this.throughputHistory.push(throughput);
     this.latencyHistory.push(W);
@@ -1221,20 +1267,21 @@ modules.push({
     for (let gy = 0; gy < 5; gy++) {
       const yy = (gy + 1) * h / 6;
       ctx.beginPath();
-      ctx.moveTo(40, yy);
-      ctx.lineTo(w - 10, yy);
+      ctx.moveTo(42, yy);
+      ctx.lineTo(w - 12, yy);
       ctx.stroke();
     }
 
-    const maxT = Math.max(...this.throughputHistory, 1);
-    const maxL = Math.max(...this.latencyHistory, 1);
+    // Fixed physical scales: Throughput 0..220 Mbps, Latency 0..600 ms
+    const maxT = 220;
+    const maxL = 600;
 
     ctx.strokeStyle = '#44ff88';
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < this.throughputHistory.length; i++) {
-      const x = 40 + (i / this.maxHistory) * (w - 50);
-      const y = h - 30 - (this.throughputHistory[i] / maxT) * (h - 60);
+      const x = 42 + (i / this.maxHistory) * (w - 54);
+      const y = h - 28 - Math.min(1, this.throughputHistory[i] / maxT) * (h - 56);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -1243,29 +1290,33 @@ modules.push({
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let i = 0; i < this.latencyHistory.length; i++) {
-      const x = 40 + (i / this.maxHistory) * (w - 50);
-      const y = h - 30 - (this.latencyHistory[i] / maxL) * (h - 60);
+      const x = 42 + (i / this.maxHistory) * (w - 54);
+      const y = h - 28 - Math.min(1, this.latencyHistory[i] / maxL) * (h - 56);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
 
     ctx.fillStyle = '#44ff88';
     ctx.font = '11px monospace';
-    ctx.fillText('Throughput (Mbps)', 50, 18);
+    ctx.fillText('Throughput (0–220 Mbps)', 46, 18);
     ctx.fillStyle = '#ff6644';
-    ctx.fillText('Latency (ms)', 180, 18);
+    ctx.fillText('Latency (0–600 ms)', 210, 18);
 
     if (stabilityMargin < 0) {
       ctx.fillStyle = '#ff4444';
       ctx.font = 'bold 12px monospace';
-      ctx.fillText('⚠ BUFFERBLOAT OSCILLATION', w / 2 - 100, h - 8);
+      ctx.fillText('⚠ BUFFERBLOAT INSTABILITY (Kτ > π/2)', w / 2 - 125, h - 8);
+    } else if (lambdaIn > muBH) {
+      ctx.fillStyle = '#ffaa00';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('▲ BACKHAUL OVERLOAD (λ_in > C_bh)', w / 2 - 110, h - 8);
+    } else {
+      ctx.fillStyle = '#667788';
+      ctx.font = '10px monospace';
+      ctx.fillText('Time →', w - 56, h - 8);
     }
 
-    ctx.fillStyle = '#667788';
-    ctx.font = '10px monospace';
-    ctx.fillText('Time →', w - 60, h - 8);
-
-    const utilPct = Math.min(100, (Q / 150) * 100);
+    const utilPct = Math.min(100, (Q / 200) * 100);
     setHud('Backhaul Constraint & Lag',
       String.raw`W = \frac{Q}{\lambda_{\text{eff}}}, \quad K\tau < \frac{\pi}{2}`,
       [
@@ -1280,47 +1331,11 @@ modules.push({
     this.time += dt;
     this._tickAccum = (this._tickAccum || 0) + dt;
     if (this._tickAccum >= 0.08) {
+      const step = this._tickAccum;
       this._tickAccum = 0;
-      this.update();
+      this.update(step);
     }
-  },
-  lesson: String.raw`<p><strong>Theory of Constraints in Multi-Hop Backhaul:</strong> In rural Montana deployments, a single fiber POP feeds a chain of wireless relay towers serving scattered subscriber clusters. The effective backhaul capacity degrades linearly with hop count: $C_{\text{bh}} = C_0(1 - 0.14(H-1))(1 + 0.35m)$, where $m$ is the mesh self-backhaul ratio providing spatial diversity.</p>
-<p><strong>Queue Dynamics &amp; Bufferbloat:</strong> Queue evolution follows $\dot{Q}(t) = \lambda_{\text{in}}(t) - \mu_{\text{bh}}(t - \tau)$, where $\tau$ is the routing/scheduler control lag. By Little's Law, $W = Q/\lambda_{\text{eff}}$. When the loop gain $K\tau > \pi/2$, the feedback system becomes unstable-queues oscillate violently (bufferbloat), causing latency spikes that degrade real-time applications even though average throughput appears adequate.</p>
-<p><strong>Systems Insight:</strong> Upgrading RAN access (e.g., 5G NR at the edge) without relieving the multi-hop backhaul bottleneck or reducing control-plane latency simply shifts the constraint. The bottleneck hop accumulates queue backlog, and the scheduler's delayed response creates a positive feedback loop. Mitigations include: (1) reducing hop count via fiber extension, (2) increasing mesh ratio $m$ for spatial reuse, (3) deploying local caching to reduce $\lambda_{\text{in}}$, and (4) reducing $\tau$ through faster routing protocols or predictive scheduling.</p>`,
-  quiz: [
-    {
-      q: 'Why does increasing RAN access bandwidth without upgrading backhaul worsen latency?',
-      options: [
-        'It increases λ_in at the bottleneck, building queue Q and raising W = Q/λ_eff',
-        'It reduces the number of hops H, decreasing capacity',
-        'It increases the mesh ratio m, which always reduces capacity',
-        'It decreases the control lag τ, destabilizing the system'
-      ],
-      answer: 0
-    },
-    {
-      q: 'Bufferbloat oscillations occur when:',
-      options: [
-        'The loop gain Kτ exceeds π/2, making the feedback system unstable',
-        'Queue utilization is below 50%',
-        'The mesh ratio m equals zero',
-        'Hop count H equals one'
-      ],
-      answer: 0
-    },
-    {
-      q: 'Which intervention most directly reduces the stability margin violation Kτ > π/2?',
-      options: [
-        'Reducing routing/scheduler lag τ or reducing arrival rate λ_in via caching',
-        'Increasing hop count H to add more relay capacity',
-        'Decreasing mesh ratio m to simplify routing',
-        'Increasing user density to improve statistical multiplexing'
-      ],
-      answer: 0
-    }
-  ]
-});
-modules.push({
+  },modules.push({
   id: 'capstone_montana_rollout',
   title: '6. Capstone: Montana Rollout Trade-Space',
   controls: [
