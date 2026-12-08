@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.192818">
+  <meta name="app-version" content="2026.12.07.194347">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -116,11 +116,11 @@
 <div id="app">
   <aside id="sidebar">
     <h1>Technical Systems Analysis: Rural Montana 5G & Custom RF Silicon</h1>
-    <div class="sub"><!-- APP_SUBTITLE --><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/template_shell.html" target="_blank" rel="noopener noreferrer" title="View template_shell.html commit history on GitHub" aria-label="View template_shell.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
+    <div class="sub">Systems Engineering &amp; RF Co-Design Lab <a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/montana_5g_lab.html" target="_blank" rel="noopener noreferrer" title="View montana_5g_lab.html commit history on GitHub" aria-label="View montana_5g_lab.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
     <div class="help-bar" style="flex-wrap:wrap;">
       <button id="helpToggleBtn" class="help-btn" type="button">? Plain-English Guide</button>
       <button id="teenToggleBtn" class="help-btn" type="button" style="color:#ffd166; border-color:#5c4b1e;">🎓 Teen / Student Guide</button>
-      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 8 Sections</button>
+      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 6 Sections</button>
     </div>
     <div id="helpPanel"></div>
     <select id="moduleSelect" aria-label="Select interactive module"></select>
@@ -241,17 +241,84 @@ function setHud(titleStr, latexEqStr, rows) {
   }
 }
 
-function gcd(a, b) { a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b)); while (b) { const t = b; b = a % b; a = t; } return a; }
 const modules = [];
 
-// <!-- MODULES_HERE -->
-
 const PLAIN_GUIDES = {
-  // <!-- PLAIN_GUIDES_HERE -->
+  goodhart_output_outcome: {
+    title: "1. Output vs. Outcome (Goodhart's Law)",
+    idea: "Measuring success by peak urban speed encourages building dense city towers instead of covering wide rural Montana.",
+    view3d: "A 3D surface showing how true rural coverage (height & cyan color) collapses as KPI gaming and proxy weight rise.",
+    tryIt: "Push 'Spec Gaming' toward 1.0 and watch the blue Proxy curve climb on the chart while red Rural Outcome drops."
+  },
+  sast_assumption_surface: {
+    title: "2. SAST: Challenging Urban 5G Assumptions",
+    idea: "Urban 5G assumes short cells, cheap fiber, and dense customers—assumptions that break down across rural Montana.",
+    view3d: "Six floating spheres representing core assumptions; height above the red threshold plane measures vulnerability.",
+    tryIt: "Increase 'Terrain / Foliage Loss' to 25 dB, then raise 'Rice IC Link Advantage' to pull critical spheres back down."
+  },
+  ackoff_dissolution_tiers: {
+    title: "3. Ackoff's 4 Tiers: Absolve to Dissolve",
+    idea: "Subsidizing or tuning standard towers only patches symptoms; custom low-power RF silicon dissolves the bottleneck.",
+    view3d: "A potential-energy landscape where the gold system state rolls into deeper, more stable wells under Dissolve.",
+    tryIt: "Toggle 'Ackoff Intervention Tier' from Resolve to Dissolve and compare the 10-year relapse trajectories."
+  },
+  rf_link_budget_terrain: {
+    title: "4. RF Link Budget & 3D Montana Terrain",
+    idea: "Lower receiver noise figure and higher power-amplifier efficiency extend cell range while cutting off-grid solar draw.",
+    view3d: "A Montana ridge terrain mesh, relay mast, main/sidelobe radiation cones, and animated outbound RF field vectors.",
+    tryIt: "Drop 'Rice IC Noise Figure' from 5.0 dB to 1.6 dB and compare the cyan Rice IC SNR curve against grey COTS."
+  },
+  backhaul_bottlenecks: {
+    title: "5. Network Topology, Delays & Bottlenecks",
+    idea: "Fast edge radios still stall if multi-hop wireless backhaul queues build up under high scheduler lag.",
+    view3d: "A fiber gateway feeding up to 6 relay towers; spheres swell and shift from green to red as queue backlog grows.",
+    tryIt: "Raise 'Wireless Relay Hops' to 6 and 'Routing Lag' to 220 ms to trigger bufferbloat oscillations on the chart."
+  },
+  capstone_montana_rollout: {
+    title: "6. Capstone: Montana Rollout Trade-Space",
+    idea: "Upfront custom-silicon NRE pays back over 10 years by slashing per-site power, backhaul, and tower count.",
+    view3d: "A 6-node socio-technical feedback network with animated pulses linking NRE, CapEx, OpEx, coverage, and ROI.",
+    tryIt: "Adjust 'Deployment CapEx Budget' and 'Custom IC NRE' to see where Rice IC overtakes COTS 5G in coverage and TCO."
+  }
 };
 
 const TEEN_GUIDES = {
-  // <!-- TEEN_GUIDES_HERE -->
+  goodhart_output_outcome: {
+    title: "1. Why Chasing the Wrong Score Backfires",
+    idea: "If you grade a network only on top speed in town, builders will ignore ranchers and small towns miles away.",
+    view3d: "The yellow ball rides a 3D hill of real coverage—sliding into the red valley whenever 'gaming' goes up.",
+    tryIt: "Slide 'Spec Gaming' to max and watch the two chart lines split apart."
+  },
+  sast_assumption_surface: {
+    title: "2. Stress-Testing Hidden Assumptions",
+    idea: "A plan built for New York City fails in Montana mountains unless you test every hidden assumption first.",
+    view3d: "Each colored ball is one assumption; the higher it floats above the red floor, the riskier it is.",
+    tryIt: "Crank up 'Fiber Backhaul ($k/km)' and use the 'Rice IC' slider to rescue the plan."
+  },
+  ackoff_dissolution_tiers: {
+    title: "3. Patching vs. Redesigning the Game",
+    idea: "Turning up the volume on old gear is 'Solving'; inventing a better radio chip is 'Dissolving' the problem.",
+    view3d: "Watch the glowing marble settle into a deep green bowl when you pick '4. Dissolve'.",
+    tryIt: "Switch between tiers and turn up 'Weather / OPEX Shock' to see which design holds steady."
+  },
+  rf_link_budget_terrain: {
+    title: "4. Reaching Farther Across Mountain Ridges",
+    idea: "Quieter receivers hear faint signals from farther away, and efficient amplifiers run on smaller solar panels.",
+    view3d: "A 3D mountain valley with a cell tower, blue signal beam, and moving radio-wave arrows.",
+    tryIt: "Increase 'Phased Array Elements N' to focus the beam and boost edge range."
+  },
+  backhaul_bottlenecks: {
+    title: "5. Traffic Jams on Relay Towers",
+    idea: "Even a fast tower slows to a crawl if its wireless link back to the main fiber line gets clogged.",
+    view3d: "Towers turn red and puff up like traffic jams when data arrives faster than hops can forward it.",
+    tryIt: "Add more 'Wireless Relay Hops' and watch latency spike on the bottom-right graph."
+  },
+  capstone_montana_rollout: {
+    title: "6. Putting Chips, Towers, and Budgets Together",
+    idea: "Spending money upfront to design a custom chip saves far more money later on towers, batteries, and repairs.",
+    view3d: "Six connected nodes showing how chip costs, solar power, and winter weather ripple through the whole rollout.",
+    tryIt: "Compare the red COTS bars against the blue Rice IC bars as you vary the budget."
+  }
 };
 
 let helpMode = null; // null | 'plain' | 'teen'
@@ -739,7 +806,7 @@ modules.push({
   lesson: String.raw`<p>Russell Ackoff distinguished four intervention modes: <b>Absolution</b> (ignore the problem), <b>Resolution</b> (patch symptoms with more COTS towers), <b>Solution</b> (optimize existing parameters like tilt/power), and <b>Dissolution</b> (redesign the system boundary itself). In rural Montana connectivity, Resolution and Solution oscillate around shallow local minima in the potential landscape $U(x,y)$ with relapse rate $\lambda \propto d/(1+0.3r)$ - weather shocks and OPEX creep erode gains. Dissolution via custom Rice University RF/mixed-signal ICs reshapes the potential well, shifting the global attractor to $(x^*,y^*)\to(0.94,0.90)$: near-complete coverage with economic sustainability. The key insight: parameter tuning (Solve) cannot escape the architecture's basin; only boundary redesign (Dissolve) creates a new attractor.</p>`,
   quiz: [
     { q: 'Which Ackoff tier reshapes the potential landscape rather than optimizing within it?', options: ['Absolution','Resolution','Solution','Dissolution'], answer: 3 },
-    { q: 'The relapse rate λ for Resolution/Solution scales with disturbance d and redesign depth r as:', options: ['λ = d·(1+0.3r)','λ = d/(1+0.3r)','λ = d·String.raw`,`λ = d/(1−0.3r)'], answer: 1 },
+    { q: 'The relapse rate λ for Resolution/Solution scales with disturbance d and redesign depth r as:', options: ['λ = d·(1+0.3r)','λ = d/(1+0.3r)','λ = d·(1−0.3r)','λ = d/(1−0.3r)'], answer: 1 },
     { q: 'Custom Rice ICs achieve dissolution by:', options: ['Adding more COTS towers','Tuning antenna tilt','Redesigning the hardware boundary with mixed-signal silicon','Subsidizing OPEX'], answer: 2 }
   ]
 });
@@ -803,6 +870,7 @@ modules.push({
       arrows.push({ origin: new THREE.Vector3(Math.sin(angle) * r, 18, Math.cos(angle) * r), dir: new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)), len: 3 });
     }
     this.meshRefs.arrowGroup = addArrowField(arrows, 0x7fd1ff);
+    content.add(this.meshRefs.arrowGroup);
   },
   update() {
     const st = this.state;
@@ -1190,7 +1258,7 @@ modules.push({
   },
   update() {
     const st = this.state;
-    const Bcap = st.towerBudget, CNRE = st.nreCapex, Csite = 0.12;
+    const Bcap = st.towerBudget, CNRE = st.nreCapex, Csite = 0.10 + (st.icUnitCost / 1000);
     const Ntowers = Math.max(0, Math.floor((Bcap - CNRE) / Csite));
     const Reff = 12 + st.winterMargin * 0.4;
     const eta = 0.72;
