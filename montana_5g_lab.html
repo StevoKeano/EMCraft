@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.201255">
+  <meta name="app-version" content="2026.12.07.202005">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -728,15 +728,21 @@ modules.push({
     const strat = st.strategy || 'dissolve';
     const d = st.disturbance || 0.4;
     const r = st.redesignDepth || 0.85;
+    if (this._lastStrat !== strat) {
+      this._lastStrat = strat;
+      this.pos.set(-1.6, 0, -1.4);
+      this.vel.set(0.3, 0, 0.2);
+      this.trailPts = [];
+    }
     const N = 48, S = 6;
     const geo = this.meshRefs.plane.geometry;
     const pos = geo.attributes.position;
     const cols = this.meshRefs.colors;
     this.evalU = (x, z, stName, red) => {
-      if (stName === 'absolve') return 0.35*(x*x+z*z) + 0.2;
-      if (stName === 'resolve') return 0.28*(x*x+z*z) - 0.55*Math.exp(-((x-0.5)*(x-0.5)+(z-0.5)*(z-0.5))) + 0.16*Math.sin(3*x)*Math.sin(3*z);
-      if (stName === 'solve') return 0.24*(x*x+z*z) - 0.75*Math.exp(-((x-0.7)*(x-0.7)+(z-0.6)*(z-0.6))) + 0.10*Math.sin(4*x);
-      return 0.18*(x*x+z*z) - (0.95+0.45*red)*Math.exp(-((x-1.2)*(x-1.2)+(z-1.1)*(z-1.1)));
+      if (stName === 'absolve') return 0.12*(x*x+z*z) + 0.35 + 0.18*Math.sin(2.5*x)*Math.cos(2.5*z);
+      if (stName === 'resolve') return 0.14*(x*x+z*z) - 0.35*Math.exp(-((x-0.3)*(x-0.3)+(z-0.3)*(z-0.3))) + 0.26*Math.sin(3.2*x)*Math.sin(3.2*z);
+      if (stName === 'solve') return 0.16*(x*x+z*z) - 0.65*Math.exp(-((x-0.7)*(x-0.7)+(z-0.6)*(z-0.6))) + 0.16*Math.sin(3.8*x);
+      return 0.18*(x*x+z*z) - (1.15+0.65*red)*Math.exp(-0.75*((x-1.2)*(x-1.2)+(z-1.1)*(z-1.1)));
     };
     for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
       const idx = i * (N+1) + j;
@@ -802,28 +808,37 @@ modules.push({
   },
   tick(dt) {
     this.t += dt;
-    if (!this.meshRefs?.particle) return;
+    if (!this.meshRefs?.particle || !this.evalU) return;
     const st = this.state;
     const strat = st.strategy || 'dissolve';
     const d = st.disturbance || 0.4;
     const r = st.redesignDepth || 0.85;
-    const attractor = strat === 'dissolve' ? new THREE.Vector3(1.2*(0.5+0.5*r), 0, 1.1*(0.5+0.5*r)) :
-      strat === 'solve' ? new THREE.Vector3(0.7, 0, 0.6) :
-      strat === 'resolve' ? new THREE.Vector3(0.5, 0, 0.5) : new THREE.Vector3(0, 0, 0);
-    const lambda = d / (1 + 0.3 * r);
-    const noise = new THREE.Vector3((Math.random()-0.5)*lambda*0.18, 0, (Math.random()-0.5)*lambda*0.18);
-    const grad = this.pos.clone().sub(attractor).multiplyScalar(0.08);
-    this.vel.add(grad.negate().add(noise)).multiplyScalar(0.90);
-    this.pos.add(this.vel);
-    this.pos.x = Math.max(-2.85, Math.min(2.85, this.pos.x));
-    this.pos.z = Math.max(-2.85, Math.min(2.85, this.pos.z));
-    const surfY = this.evalU ? this.evalU(this.pos.x, this.pos.z, strat, r) * 1.4 : 0;
+    const eps = 0.04;
+    const x = this.pos.x, z = this.pos.z;
+    const dUdx = (this.evalU(x + eps, z, strat, r) - this.evalU(x - eps, z, strat, r)) / (2 * eps);
+    const dUdz = (this.evalU(x, z + eps, strat, r) - this.evalU(x, z - eps, strat, r)) / (2 * eps);
+    const sigma = (strat === 'dissolve') ? (d * 0.55 / (1 + 0.8 * r)) : (d * 1.35);
+    const sqDt = Math.sqrt(Math.max(dt, 0.005));
+    const fx = -1.8 * dUdx + (Math.random() - 0.5) * 2.4 * sigma / sqDt * dt;
+    const fz = -1.8 * dUdz + (Math.random() - 0.5) * 2.4 * sigma / sqDt * dt;
+    const damp = Math.exp(-2.6 * dt);
+    this.vel.x = (this.vel.x + fx * dt) * damp;
+    this.vel.z = (this.vel.z + fz * dt) * damp;
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    if (Math.abs(this.pos.x) > 2.85) { this.pos.x = Math.sign(this.pos.x) * 2.85; this.vel.x *= -0.5; }
+    if (Math.abs(this.pos.z) > 2.85) { this.pos.z = Math.sign(this.pos.z) * 2.85; this.vel.z *= -0.5; }
+    const surfY = this.evalU(this.pos.x, this.pos.z, strat, r) * 1.4;
     this.pos.y = surfY + 0.14;
     this.meshRefs.particle.position.copy(this.pos);
-    this.trailPts.unshift(this.pos.clone());
-    if (this.trailPts.length > 120) this.trailPts.pop();
+    this._trailTimer = (this._trailTimer || 0) + dt;
+    if (this._trailTimer >= 0.045) {
+      this._trailTimer = 0;
+      this.trailPts.unshift(new THREE.Vector3(this.pos.x, surfY + 0.07, this.pos.z));
+      if (this.trailPts.length > 120) this.trailPts.pop();
+    }
     this.meshRefs.trail.forEach((s, i) => {
-      if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y -= 0.06; s.visible = true; }
+      if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.visible = true; }
       else s.visible = false;
     });
   },
