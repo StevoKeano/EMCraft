@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.204417">
+  <meta name="app-version" content="2026.12.07.205954">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1440,8 +1440,8 @@ modules.push({
     const kpis = [
       { label: 'Coverage %', cots: cotsCovPct, custom: covPct },
       { label: 'TCO Save %', cots: 0, custom: Math.max(0, tcoSavePct) },
-      { label: 'Pwr/Site Red %', cots: 0, custom: Math.max(0, pwrRedPct) },
-      { label: 'Winter Uptime %', cots: cotsWinter, custom: winterUp }
+      { label: 'Pwr Save %', cots: 0, custom: Math.max(0, pwrRedPct) },
+      { label: 'Uptime %', cots: cotsWinter, custom: winterUp }
     ];
     const barW = W / (kpis.length * 3 + 1);
     kpis.forEach((k, i) => {
