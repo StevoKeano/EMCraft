@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.203427">
+  <meta name="app-version" content="2026.12.07.203616">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1335,7 +1335,44 @@ modules.push({
       this._tickAccum = 0;
       this.update(step);
     }
-  },modules.push({
+  },
+  lesson: String.raw`<p><strong>Theory of Constraints in Multi-Hop Backhaul:</strong> In rural Montana deployments, a single fiber POP feeds a chain of wireless relay towers serving scattered subscriber clusters. The effective backhaul capacity degrades linearly with hop count: $C_{\text{bh}} = C_0(1 - 0.14(H-1))(1 + 0.35m)$, where $m$ is the mesh self-backhaul ratio providing spatial diversity.</p>
+<p><strong>Queue Dynamics &amp; Bufferbloat:</strong> Queue evolution follows $\dot{Q}(t) = \lambda_{\text{in}}(t) - \mu_{\text{bh}}(t - \tau)$, where $\tau$ is the routing/scheduler control lag. By Little's Law, $W = Q/\lambda_{\text{eff}}$. When the loop gain $K\tau > \pi/2$, the feedback system becomes unstable-queues oscillate violently (bufferbloat), causing latency spikes that degrade real-time applications even though average throughput appears adequate.</p>
+<p><strong>Systems Insight:</strong> Upgrading RAN access (e.g., 5G NR at the edge) without relieving the multi-hop backhaul bottleneck or reducing control-plane latency simply shifts the constraint. The bottleneck hop accumulates queue backlog, and the scheduler's delayed response creates a positive feedback loop. Mitigations include: (1) reducing hop count via fiber extension, (2) increasing mesh ratio $m$ for spatial reuse, (3) deploying local caching to reduce $\lambda_{\text{in}}$, and (4) reducing $\tau$ through faster routing protocols or predictive scheduling.</p>`,
+  quiz: [
+    {
+      q: 'Why does increasing RAN access bandwidth without upgrading backhaul worsen latency?',
+      options: [
+        'It increases λ_in at the bottleneck, building queue Q and raising W = Q/λ_eff',
+        'It reduces the number of hops H, decreasing capacity',
+        'It increases the mesh ratio m, which always reduces capacity',
+        'It decreases the control lag τ, destabilizing the system'
+      ],
+      answer: 0
+    },
+    {
+      q: 'Bufferbloat oscillations occur when:',
+      options: [
+        'The loop gain Kτ exceeds π/2, making the feedback system unstable',
+        'Queue utilization is below 50%',
+        'The mesh ratio m equals zero',
+        'Hop count H equals one'
+      ],
+      answer: 0
+    },
+    {
+      q: 'Which intervention most directly reduces the stability margin violation Kτ > π/2?',
+      options: [
+        'Reducing routing/scheduler lag τ or reducing arrival rate λ_in via caching',
+        'Increasing hop count H to add more relay capacity',
+        'Decreasing mesh ratio m to simplify routing',
+        'Increasing user density to improve statistical multiplexing'
+      ],
+      answer: 0
+    }
+  ]
+});
+modules.push({
   id: 'capstone_montana_rollout',
   title: '6. Capstone: Montana Rollout Trade-Space',
   controls: [
