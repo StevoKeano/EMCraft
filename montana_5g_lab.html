@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Technical Systems Analysis: Rural Montana 5G & Custom RF Silicon</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2b; --ink:#e6edf7; --muted:#8fa3bf; --accent:#7fd1ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display:grid; grid-template-columns: 340px 1fr; height:100%; }
+  #sidebar { background:var(--panel); border-right:1px solid #1e2a3d; padding:14px; overflow:auto; }
+  #sidebar h1 { font-size:16px; margin:0 0 4px; }
+  #sidebar .sub { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .help-bar { display:flex; gap:6px; margin-bottom:12px; }
+  .help-btn { background:#16233a; color:var(--accent); border:1px solid #2b4466; border-radius:6px;
+              padding:5px 10px; font-size:12px; cursor:pointer; font-weight:600; }
+  .help-btn:hover { background:#1e3150; border-color:var(--accent); }
+  #helpPanel { display:none; background:#0b1322; border:1px solid var(--accent); border-radius:8px;
+               padding:10px 12px; margin-bottom:12px; font-size:12px; line-height:1.5; color:#d7e3f4; }
+  #helpPanel.open { display:block; }
+  #helpPanel h3 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  #helpPanel .hsec { margin-bottom:8px; }
+  #helpPanel .hsec b { color:#ffd166; }
+  #helpPanel .all-item { border-top:1px solid #1e2a3d; padding-top:8px; margin-top:8px; }
+  #moduleSelect { width:100%; background:#16233a; color:var(--ink); border:1px solid var(--accent);
+                  border-radius:8px; padding:8px 10px; font-size:13px; font-weight:600;
+                  margin-bottom:12px; cursor:pointer; outline:none; }
+  #moduleSelect:hover { background:#1b2c47; }
+  #controls { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .ctrl { display:flex; flex-direction:column; gap:4px; font-size:12px; }
+  .ctrl label { color:var(--muted); }
+  .ctrl input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  #sliderTip { position:fixed; pointer-events:none; display:none; z-index:9999;
+               background:#0b1322; color:var(--accent); border:1px solid var(--accent);
+               border-radius:6px; padding:2px 7px; font-size:12px; font-weight:700;
+               font-family:monospace; box-shadow:0 4px 12px rgba(0,0,0,0.45);
+               transform:translate(-50%, -135%); white-space:nowrap; }
+  .ctrl select, .ctrl input[type=text] { background:#0e1726; color:var(--ink);
+        border:1px solid #24344d; border-radius:6px; padding:4px 6px; }
+  #hud { background:#0e1726; border:1px solid #24344d; border-radius:8px; padding:10px; margin-bottom:12px; }
+  #hudTitle { font-weight:600; font-size:13px; margin-bottom:6px; }
+  #hudEq { font-size:13px; margin-bottom:8px; }
+  #hudRows { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; }
+  #hudRows .k { color:var(--muted); }
+  #lesson { font-size:12px; line-height:1.5; color:#c9d6e8; margin-bottom:12px; }
+  #quiz { font-size:12px; }
+  #quiz .q { margin-bottom:8px; }
+  #quiz .opts { display:flex; flex-direction:column; gap:4px; }
+  #quiz button { background:#16233a; color:var(--ink); border:1px solid #24344d;
+                 border-radius:6px; padding:6px 8px; text-align:left; cursor:pointer;
+                 font-family:inherit; font-size:12px; line-height:1.4; }
+  #quiz button.correct { border-color:#3ddc84; }
+  #quiz button.wrong { border-color:#ff6b6b; }
+  #stage { position:relative; }
+  #stage > canvas:not(#chart) { width:100%; height:100%; display:block; touch-action:none; outline:none; }
+  #chart { position:absolute; right:12px; bottom:12px; width:320px; height:200px;
+           background:#0e1726; border:1px solid #24344d; border-radius:8px; }
+  #chartLabel { position:absolute; right:12px; bottom:216px; font-size:11px; color:var(--muted); }
+  .home-circle-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid var(--accent, #7fd1ff); color: var(--accent, #7fd1ff);
+    text-decoration: none; line-height: 1; flex-shrink: 0; vertical-align: middle;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .home-circle-link:hover {
+    background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
+  }
+</style>
+  <meta name="app-version" content="2026.12.07.190924">
+<style id="emcraftCircleIconsStyle">
+  a.info-circle-link, a.home-circle-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid var(--accent, #7fd1ff) !important;
+    color: var(--accent, #7fd1ff) !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+    margin-left: 6px !important;
+    box-sizing: border-box !important;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  a.info-circle-link {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    font-style: italic !important;
+    font-family: Georgia, serif !important;
+  }
+  a.info-circle-link:hover, a.home-circle-link:hover {
+    background: var(--accent, #7fd1ff) !important;
+    color: #0b1220 !important;
+    transform: scale(1.08);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1>Technical Systems Analysis: Rural Montana 5G & Custom RF Silicon</h1>
+    <div class="sub"><!-- APP_SUBTITLE --><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/template_shell.html" target="_blank" rel="noopener noreferrer" title="View template_shell.html commit history on GitHub" aria-label="View template_shell.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
+    <div class="help-bar" style="flex-wrap:wrap;">
+      <button id="helpToggleBtn" class="help-btn" type="button">? Plain-English Guide</button>
+      <button id="teenToggleBtn" class="help-btn" type="button" style="color:#ffd166; border-color:#5c4b1e;">🎓 Teen / Student Guide</button>
+      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 8 Sections</button>
+    </div>
+    <div id="helpPanel"></div>
+    <select id="moduleSelect" aria-label="Select interactive module"></select>
+    <div id="controls"></div>
+    <div id="hud">
+      <div id="hudTitle"></div>
+      <div id="hudEq"></div>
+      <div id="hudRows"></div>
+    </div>
+    <div id="lesson"></div>
+    <div id="quiz"></div>
+  </aside>
+  <main id="stage">
+    <canvas id="chart" width="640" height="400"></canvas>
+    <div id="chartLabel">2D analytical plot</div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(6, 5, 8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.8;
+controls.maxDistance = 80;
+controls.enableZoom = false;
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const dir = Math.sign(e.deltaY);
+  if (!dir) return;
+  const offset = camera.position.clone().sub(controls.target);
+  const dist = Math.max(controls.minDistance, Math.min(controls.maxDistance, offset.length() * (dir > 0 ? 1.12 : 0.89)));
+  offset.setLength(dist);
+  camera.position.copy(controls.target).add(offset);
+}, { passive: false });
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.9);
+key.position.set(6, 10, 6);
+scene.add(key);
+
+const content = new THREE.Group();
+scene.add(content);
+
+const chartEl = document.getElementById('chart');
+const chartCtx = chartEl.getContext('2d');
+
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color });
+  const nextVecs = [];
+  function rebuild(vecs) {
+    while (group.children.length) {
+      const c = group.children.pop();
+      c.geometry?.dispose?.();
+      group.remove(c);
+    }
+    for (const v of vecs) {
+      const len = v.len ?? v.dir.length();
+      const dir = v.dir.clone().normalize();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len, 6), mat);
+      shaft.position.copy(v.origin).addScaledVector(dir, len / 2);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), mat);
+      head.position.copy(v.origin).addScaledVector(dir, len);
+      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(shaft, head);
+    }
+  }
+  rebuild(vectors);
+  group.setVectors = (vecs) => { nextVecs.length = 0; nextVecs.push(...vecs); rebuild(vecs); };
+  return group;
+}
+
+function renderTex(el, opts) {
+  if (window.renderMathInElement) window.renderMathInElement(el, opts);
+}
+const KATEX_OPTS = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '$', right: '$', display: false },
+    { left: '\\(', right: '\\)', display: false },
+    { left: '\\[', right: '\\]', display: true }
+  ],
+  throwOnError: false,
+  strict: false
+};
+
+function setHud(titleStr, latexEqStr, rows) {
+  document.getElementById('hudTitle').textContent = titleStr;
+  const eq = document.getElementById('hudEq');
+  const trimmedEq = (latexEqStr || '').trim();
+  eq.innerHTML = (trimmedEq && !trimmedEq.startsWith('$') && !trimmedEq.startsWith('\\(') && !trimmedEq.startsWith('\\['))
+    ? `$${trimmedEq}$`
+    : trimmedEq;
+  renderTex(eq, KATEX_OPTS);
+  const rowsEl = document.getElementById('hudRows');
+  rowsEl.innerHTML = '';
+  for (const r of rows) {
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = r.k;
+    const v = document.createElement('div'); v.textContent = r.v;
+    rowsEl.appendChild(k); rowsEl.appendChild(v);
+  }
+}
+
+function gcd(a, b) { a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b)); while (b) { const t = b; b = a % b; a = t; } return a; }
+const modules = [];
+
+// <!-- MODULES_HERE -->
+
+const PLAIN_GUIDES = {
+  // <!-- PLAIN_GUIDES_HERE -->
+};
+
+const TEEN_GUIDES = {
+  // <!-- TEEN_GUIDES_HERE -->
+};
+
+let helpMode = null; // null | 'plain' | 'teen'
+let helpShowAll = false;
+const helpPanelEl = document.getElementById('helpPanel');
+const helpToggleBtn = document.getElementById('helpToggleBtn');
+const teenToggleBtn = document.getElementById('teenToggleBtn');
+const helpAllBtn = document.getElementById('helpAllBtn');
+
+function renderHelp() {
+  if (!helpPanelEl) return;
+  const isOpen = helpMode !== null;
+  helpPanelEl.classList.toggle('open', isOpen);
+  helpPanelEl.style.borderColor = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
+  if (helpAllBtn) {
+    helpAllBtn.style.display = isOpen ? 'inline-block' : 'none';
+    helpAllBtn.textContent = helpShowAll ? 'Current Section Only' : 'Show All Sections';
+  }
+  if (helpToggleBtn) {
+    helpToggleBtn.textContent = helpMode === 'plain' ? '✕ Close Guide' : '? Plain-English Guide';
+  }
+  if (teenToggleBtn) {
+    teenToggleBtn.textContent = helpMode === 'teen' ? '✕ Close Teen Guide' : '🎓 Teen / Student Guide';
+  }
+  if (!isOpen) return;
+
+  const book = helpMode === 'teen' ? TEEN_GUIDES : PLAIN_GUIDES;
+  const titleCol = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
+  const renderOne = (g, isExtra = false) => `
+    <div class="${isExtra ? 'all-item' : ''}">
+      <h3 style="color:${titleCol};">${g.title}</h3>
+      <div class="hsec"><b>The Big Idea:</b> ${g.idea}</div>
+      <div class="hsec"><b>What You See in 3D:</b> ${g.view3d}</div>
+      <div class="hsec" style="${g.qa ? '' : 'margin-bottom:0;'}"><b>Try This:</b> ${g.tryIt}</div>
+      ${g.qa ? `<div class="hsec" style="margin-bottom:0; color:#b9d4f2;">${g.qa}</div>` : ''}
+    </div>`;
+
+  if (helpShowAll) {
+    helpPanelEl.innerHTML = Object.values(book).map((g, i) => renderOne(g, i > 0)).join('');
+  } else {
+    const g = (active && book[active.id]) || Object.values(book)[0];
+    helpPanelEl.innerHTML = renderOne(g, false);
+  }
+}
+
+if (helpToggleBtn) {
+  helpToggleBtn.addEventListener('click', () => {
+    helpMode = (helpMode === 'plain') ? null : 'plain';
+    if (!helpMode) helpShowAll = false;
+    renderHelp();
+  });
+}
+if (teenToggleBtn) {
+  teenToggleBtn.addEventListener('click', () => {
+    helpMode = (helpMode === 'teen') ? null : 'teen';
+    if (!helpMode) helpShowAll = false;
+    renderHelp();
+  });
+}
+if (helpAllBtn) {
+  helpAllBtn.addEventListener('click', () => {
+    helpShowAll = !helpShowAll;
+    renderHelp();
+  });
+}
+
+function loadModule(mod) {
+  if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
+  active = mod;
+  renderHelp();
+  controls.target.set(0, 0, 0);
+  if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
+  content.clear();
+  mod.state = mod.state || {};
+  for (const c of mod.controls) {
+    if (!(c.id in mod.state)) {
+      mod.state[c.id] = c.type === 'range' ? parseFloat(c.value) : (c.type === 'check' ? !!c.value : c.value);
+    }
+  }
+  mod.build();
+  mod.update();
+  lessonEl.innerHTML = mod.lesson;
+  renderTex(lessonEl, KATEX_OPTS);
+  buildControls(mod);
+  buildQuiz(mod);
+  if (selectEl) selectEl.value = mod.id;
+}
+
+modules.push({
+  id: 'goodhart_output_outcome',
+  title: '1. Output vs. Outcome (Goodhart\'s Law)',
+  controls: [
+    { id: 'proxyWeight', label: 'Peak Mbps Proxy Weight', type: 'range', min: 0.1, max: 1.0, step: 0.05, value: 0.75 },
+    { id: 'gamingRate', label: 'Spec Gaming / Dense Bias', type: 'range', min: 0.0, max: 1.0, step: 0.05, value: 0.45 },
+    { id: 'auditDelay', label: 'Feedback Delay (quarters)', type: 'range', min: 1, max: 12, step: 1, value: 4 },
+    { id: 'showBaseline', label: 'Show Uncorrected Proxy Overlay', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const N = 28, size = 10;
+    const geo = new THREE.PlaneGeometry(size, size, N-1, N-1);
+    geo.rotateX(-Math.PI/2);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 });
+    const surf = new THREE.Mesh(geo, mat);
+    const colors = new Float32Array(N*N*3);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    content.add(surf);
+    this.meshRefs.surf = surf;
+    this.meshRefs.geo = geo;
+    this.meshRefs.colors = colors;
+    const wireGeo = new THREE.PlaneGeometry(size, size, N-1, N-1);
+    wireGeo.rotateX(-Math.PI/2);
+    const wire = new THREE.Mesh(wireGeo, new THREE.MeshBasicMaterial({ wireframe: true, color: 0x44ff88, transparent: true, opacity: 0.35 }));
+    content.add(wire);
+    this.meshRefs.wire = wire;
+    this.meshRefs.wireGeo = wireGeo;
+    const sph = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffdd44, emissive: 0xffaa00, emissiveIntensity: 1.5 }));
+    content.add(sph);
+    this.meshRefs.sph = sph;
+    const light = new THREE.PointLight(0xffdd44, 2, 5);
+    sph.add(light);
+    this.Amax = 120; this.alpha = 2.5; this.R0 = 80; this.tau = 6;
+  },
+  update() {
+    const st = this.state;
+    const wp = st.proxyWeight, g = st.gamingRate, delay = st.auditDelay;
+    const N = 28, size = 10;
+    const pos = this.meshRefs.geo.attributes.position;
+    const col = this.meshRefs.colors;
+    const wpos = this.meshRefs.wireGeo.attributes.position;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const idx = i * N + j;
+        const x = (j / (N-1)) * 1.0;
+        const z = (i / (N-1)) * 1.0;
+        const O = this.Amax * Math.exp(-this.alpha * z * z * x) * (1 - 0.35 * x);
+        const y = O / this.Amax * 4 - 2;
+        pos.setY(idx, y);
+        wpos.setY(idx, y);
+        const t = Math.max(0, Math.min(1, O / this.Amax));
+        col[idx*3] = 1 - t; col[idx*3+1] = t * 0.85; col[idx*3+2] = t;
+      }
+    }
+    pos.needsUpdate = true;
+    this.meshRefs.geo.attributes.color.needsUpdate = true;
+    wpos.needsUpdate = true;
+    this.meshRefs.wire.visible = st.showBaseline;
+    const cx = (wp - 0.5) * size, cz = (g - 0.5) * size;
+    const cy = this.Amax * Math.exp(-this.alpha * g * g * wp) * (1 - 0.35 * wp) / this.Amax * 4 - 2;
+    this.meshRefs.sph.position.set(cx, cy + 0.3, cz);
+    const T = 20, ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0a0e1a'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1a2a3a'; ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(40, H-30-i*(H-60)/10); ctx.lineTo(W-20, H-30-i*(H-60)/10); ctx.stroke(); }
+    const M = [], O = [];
+    for (let t = 0; t <= T; t++) {
+      M.push(this.R0 * (1 + wp * (1 - Math.exp(-t / this.tau))) + g * t * 12);
+      const Obase = this.Amax * (1 - 0.15 * t / T) * (1 - 0.35 * wp) * Math.exp(-this.alpha * g * g * wp);
+      O.push(Math.max(0, Obase));
+    }
+    const maxM = Math.max(...M), maxO = Math.max(...O);
+    ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - M[t]/maxM*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+    ctx.stroke();
+    ctx.strokeStyle = '#ff4466'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - O[t]/maxO*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+    ctx.stroke();
+    ctx.fillStyle = '#00ccff'; ctx.font = '11px monospace'; ctx.fillText('M(t) Proxy', 50, 20);
+    ctx.fillStyle = '#ff4466'; ctx.fillText('O(t) Outcome', 150, 20);
+    ctx.fillStyle = '#888'; ctx.fillText('Quarters', W/2-20, H-8);
+    const Mnow = M[T], Onow = O[T];
+    const div = ((Mnow - Onow) / Math.max(Mnow, 1)) * 100;
+    const tco = 12 + 8 * g * wp + 3 * delay;
+    setHud('Goodhart Divergence', 'O(t) = A_{\\max} e^{-\\alpha g^2 w_p}(1 - 0.35 w_p)', [
+      { k: 'Proxy Output', v: Mnow.toFixed(1) + ' Mbps' },
+      { k: 'Rural Coverage', v: (Onow/10).toFixed(2) + ' k km²' },
+      { k: 'Divergence Gap', v: div.toFixed(1) + '%' },
+      { k: 'TCO Penalty', v: '$' + tco.toFixed(1) + 'M' }
+    ]);
+  },
+  tick(dt) {
+    if (this.meshRefs.sph) this.meshRefs.sph.rotation.y += dt * 2;
+  },
+  lesson: String.raw`<p><strong>Goodhart's Law:</strong> "When a measure becomes a target, it ceases to be a good measure." In rural Montana 5G, optimizing <em>Peak Urban Link Throughput</em> $R_{\text{peak}}$ as a KPI incentivizes dense urban small-cells over wide-area macro towers that actually serve dispersed rural populations.</p><p>The proxy $M(t)$ rises monotonically with gaming rate $g$, but true coverage $O(t)$ collapses as $\exp(-\alpha g^2 w_p)$ because capital flows to high-density zones. The <strong>audit delay</strong> (feedback lag) lets the divergence compound before correction.</p><p><strong>Limiting cases:</strong> $w_p \to 0$: pure outcome optimization, no gaming incentive. $g \to 0$: honest reporting, proxy tracks outcome. $g \to 1, w_p \to 1$: maximum Goodhart collapse.</p>`,
+  quiz: [
+    { q: 'Why does optimizing Peak Urban Throughput hurt rural Montana coverage?', options: ['Rural users have worse phones', 'Capital flows to dense cells where peak Mbps is easiest to achieve', '5G cannot propagate in rural areas', 'Rural users do not need broadband'], answer: 1 },
+    { q: 'What does the audit delay parameter represent?', options: ['Network latency', 'Time before KPI gaming is detected and corrected', 'Tower construction time', 'Spectrum licensing delay'], answer: 1 },
+    { q: 'As gaming rate g→1 and proxy weight wp→1, what happens to true coverage O(t)?', options: ['It increases linearly', 'It collapses exponentially toward zero', 'It stays constant', 'It oscillates'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'sast_assumption_surface',
+  title: '2. SAST: Challenging Urban 5G Assumptions',
+  controls: [
+    { id: 'cellRadius', label: 'Target Cell Radius (km)', type: 'range', min: 2, max: 45, step: 1, value: 28 },
+    { id: 'terrainLoss', label: 'Terrain / Foliage Loss (dB)', type: 'range', min: 0, max: 30, step: 1, value: 14 },
+    { id: 'backhaulCost', label: 'Fiber Backhaul ($k/km)', type: 'range', min: 5, max: 80, step: 5, value: 45 },
+    { id: 'riceIcGain', label: 'Rice IC Link Advantage (dB)', type: 'range', min: 0, max: 12, step: 0.5, value: 7.5 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const names = ['Urban Cell Radius', 'Line-of-Sight', 'Cheap Fiber Backhaul', 'Grid Power Density', 'COTS PA Efficiency', 'Dense User ARPU'];
+    const baseC = [0.85, 0.7, 0.6, 0.75, 0.65, 0.8];
+    const baseI = [0.9, 0.75, 0.85, 0.6, 0.7, 0.95];
+    const colors = [0x4fc3f7, 0x81c784, 0xffb74d, 0xe57373, 0xba68c8, 0xfff176];
+    this.assumptions = names.map((n, i) => ({ name: n, C: baseC[i], I: baseI[i], color: colors[i] }));
+    // Grid axes
+    const gridGeo = new THREE.BufferGeometry();
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      pts.push(t * 10 - 5, 0, -5, t * 10 - 5, 0, 5);
+      pts.push(-5, 0, t * 10 - 5, 5, 0, t * 10 - 5);
+    }
+    gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color: 0x334455, transparent: true, opacity: 0.4 }));
+    content.add(grid);
+    // Threshold plane at Y=0
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: 0xff4444, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
+    plane.rotation.x = -Math.PI / 2;
+    content.add(plane);
+    // Spheres + stems
+    this.spheres = [];
+    this.stems = [];
+    this.assumptions.forEach((a, i) => {
+      const sph = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), new THREE.MeshStandardMaterial({ color: a.color, emissive: a.color, emissiveIntensity: 0.3 }));
+      content.add(sph);
+      this.spheres.push(sph);
+      const stemGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 8);
+      const stem = new THREE.Mesh(stemGeo, new THREE.MeshBasicMaterial({ color: a.color, transparent: true, opacity: 0.6 }));
+      content.add(stem);
+      this.stems.push(stem);
+    });
+    const light = new THREE.PointLight(0xffffff, 1.2, 50);
+    light.position.set(5, 8, 5);
+    content.add(light);
+    content.add(new THREE.AmbientLight(0x404060, 0.8));
+  },
+  update() {
+    const st = this.state;
+    const R = st.cellRadius, TL = st.terrainLoss, BC = st.backhaulCost, RG = st.riceIcGain;
+    const sensitivity = (TL / 30) * 0.5 + (BC / 80) * 0.3 + (R > 30 ? 0.2 : 0);
+    let Vi_sum = 0, critical = 0;
+    this.assumptions.forEach((a, i) => {
+      const Si = sensitivity * (i === 0 ? 1.2 : i === 1 ? 1.0 : i === 2 ? 1.4 : i === 3 ? 0.8 : i === 4 ? 0.9 : 1.1);
+      const Ci = a.C - (RG / 12) * 0.15 * (i === 4 ? 2 : 1);
+      const Vi = (1 - Math.max(0, Math.min(1, Ci))) * a.I * Si;
+      Vi_sum += Vi;
+      if (Vi > 0.4) critical++;
+      const x = Ci * 10 - 5;
+      const z = a.I * 10 - 5;
+      const y = Vi * 5;
+      this.spheres[i].position.set(x, y, z);
+      this.stems[i].position.set(x, y / 2, z);
+      this.stems[i].scale.y = Math.max(0.01, y);
+    });
+    const F = 100 - Vi_sum * 100 + 3.2 * RG;
+    const breakeven = R * (1 - RG / 12) * (1 - TL / 60);
+    setHud('SAST Assumption Matrix', 'V_i = (1 - C_i)\\,I_i\\,S_i', [
+      { k: 'Net Feasibility Score', v: F.toFixed(1) },
+      { k: 'Critical Unverified Assumptions', v: critical.toString() },
+      { k: 'Rice IC Margin Gain', v: RG.toFixed(1) + ' dB' },
+      { k: 'Breakeven Radius', v: Math.max(0, breakeven).toFixed(1) + ' km' }
+    ]);
+    // Tornado chart
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px monospace';
+    ctx.fillText('ΔTCO / ΔCoverage Sensitivity (Rice IC Mitigation)', 10, 16);
+    const barH = 22, gap = 6, startY = 30;
+    const labels = ['Cell Radius', 'LoS', 'Fiber Cost', 'Grid Power', 'PA Eff.', 'ARPU'];
+    const maxDelta = 100;
+    this.assumptions.forEach((a, i) => {
+      const Si = sensitivity * (i === 0 ? 1.2 : i === 2 ? 1.4 : 1.0);
+      const tcoDelta = (1 - a.C) * a.I * Si * maxDelta;
+      const mitigated = tcoDelta * (1 - RG / 12);
+      const y = startY + i * (barH + gap);
+      const cx = W / 2;
+      ctx.fillStyle = '#ff6b6b'; ctx.fillRect(cx, y, tcoDelta, barH);
+      ctx.fillStyle = '#4fc3f7'; ctx.fillRect(cx, y, mitigated, barH);
+      ctx.fillStyle = '#c9d1d9'; ctx.font = '10px monospace';
+      ctx.fillText(labels[i], 5, y + 14);
+    });
+    ctx.strokeStyle = '#30363d'; ctx.beginPath(); ctx.moveTo(W / 2, startY); ctx.lineTo(W / 2, startY + 6 * (barH + gap)); ctx.stroke();
+  },
+  tick(dt) {
+    this.spheres.forEach((s, i) => { s.rotation.y += dt * 0.5; });
+  },
+  lesson: String.raw`<p><strong>Strategic Assumption Surfacing and Testing (SAST)</strong> (Mason & Mitroff, 1973) forces explicit debate over hidden planning assumptions. Applied to rural 5G:</p>
+<ul><li><strong>Surfacing:</strong> 3GPP urban models assume 2-5 km cells, cheap fiber, dense ARPU. Montana terrain (foliage loss 14-30 dB) and sparse backhaul ($45-80k/km) violate these.</li><li><strong>Testing:</strong> The Vulnerability Index $V_i = (1-C_i)\,I_i\,S_i$ quantifies risk. High $I_i$ (strategic importance) combined with low $C_i$ (certainty) and high $S_i$ (terrain sensitivity) yields critical assumptions.</li><li><strong>Synthesis:</strong> Custom Rice University RF/mixed-signal ICs provide $\Delta G_{\text{Rice}}$ link margin (up to 12 dB), reducing $V_i$ for PA efficiency and LoS assumptions, shifting the feasibility score $F = 100 - \sum V_i + 3.2\,\Delta G_{\text{Rice}}$ above breakeven.</li></ul>
+<p>Limiting case: at $R=45$ km, $TL=30$ dB, $BC=80$ k/km, $RG=0$, all six assumptions become critical ($F<0$). At $RG=12$ dB, $F$ recovers by ~38 points.</p>`,
+  quiz: [
+    { q: 'In SAST, which factor most increases vulnerability of the "Cheap Fiber Backhaul" assumption in rural Montana?', options: ['High certainty C_i', 'High strategic importance I_i and high terrain sensitivity S_i', 'Low strategic importance', 'Zero sensitivity'], answer: 1 },
+    { q: 'A Rice IC gain of 12 dB changes the feasibility score F by approximately:', options: ['+12 points', '+38.4 points', '+3.2 points', 'No change'], answer: 1 },
+    { q: 'The SAST threshold plane at Y=0 represents:', options: ['Zero cell radius', 'The boundary where assumption vulnerability becomes critical (net feasibility crosses zero)', 'Maximum terrain loss', 'Minimum ARPU'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'ackoff_dissolution_tiers',
+  title: '3. Ackoff\'s 4 Tiers: Absolve to Dissolve',
+  controls: [
+    { id: 'strategy', label: 'Ackoff Intervention Tier', type: 'select', options: [{value:'absolve',label:'1. Absolve (Ignore Gap)'},{value:'resolve',label:'2. Resolve (Subsidize COTS Towers)'},{value:'solve',label:'3. Solve (Tune Tilt & Power)'},{value:'dissolve',label:'4. Dissolve (Custom Rice IC)'}], value: 'dissolve' },
+    { id: 'disturbance', label: 'Weather / OPEX Shock', type: 'range', min: 0.1, max: 1.0, step: 0.05, value: 0.4 },
+    { id: 'redesignDepth', label: 'Silicon Redesign Depth', type: 'range', min: 0.0, max: 1.0, step: 0.05, value: 0.85 },
+    { id: 'compareAll', label: 'Overlay All 4 Trajectories', type: 'check', value: true }
+  ],
+  build() {
+    this.meshRefs = {};
+    const N = 48, S = 6;
+    const geo = new THREE.PlaneGeometry(S, S, N, N);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, wireframe: false, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 });
+    const plane = new THREE.Mesh(geo, mat);
+    plane.rotation.x = -Math.PI / 2;
+    content.add(plane);
+    this.meshRefs.plane = plane;
+    this.meshRefs.colors = new Float32Array((N+1)*(N+1)*3);
+    geo.setAttribute('color', new THREE.BufferAttribute(this.meshRefs.colors, 3));
+    const pGeo = new THREE.SphereGeometry(0.12, 16, 16);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+    const particle = new THREE.Mesh(pGeo, pMat);
+    content.add(particle);
+    this.meshRefs.particle = particle;
+    this.meshRefs.trail = [];
+    for (let i = 0; i < 120; i++) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: 1 - i/120 }));
+      content.add(s); this.meshRefs.trail.push(s);
+    }
+    this.t = 0; this.pos = new THREE.Vector3(0, 0, 0); this.vel = new THREE.Vector3(0, 0, 0);
+    this.trailPts = [];
+  },
+  update() {
+    const st = this.state;
+    const strat = st.strategy || 'dissolve';
+    const d = st.disturbance || 0.4;
+    const r = st.redesignDepth || 0.85;
+    const N = 48, S = 6;
+    const geo = this.meshRefs.plane.geometry;
+    const pos = geo.attributes.position;
+    const cols = this.meshRefs.colors;
+    const tierIdx = ['absolve','resolve','solve','dissolve'].indexOf(strat);
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const idx = i * (N+1) + j;
+      const x = (j / N - 0.5) * S, y = (i / N - 0.5) * S;
+      let U = 0.3 * (x*x + y*y) - 0.5 * Math.exp(-((x-1)*(x-1)+(y-1)*(y-1)));
+      if (strat === 'absolve') U = 0.5*(x*x+y*y) + 0.3;
+      else if (strat === 'resolve') U = 0.4*(x*x+y*y) - 0.6*Math.exp(-((x-0.5)*(x-0.5)+(y-0.5)*(y-0.5))) + 0.2*Math.sin(3*x)*Math.sin(3*y);
+      else if (strat === 'solve') U = 0.35*(x*x+y*y) - 0.7*Math.exp(-((x-0.7)*(x-0.7)+(y-0.6)*(y-0.6))) + 0.15*Math.sin(4*x);
+      else U = 0.2*(x*x+y*y) - (0.8+0.4*r)*Math.exp(-((x-1.2)*(x-1.2)+(y-1.1)*(y-1.1)));
+      pos.setZ(idx, -U * 2);
+      const h = Math.max(0, Math.min(1, (U + 1) / 3));
+      cols[idx*3] = 0.1 + h*0.7; cols[idx*3+1] = 0.3 + (1-h)*0.5; cols[idx*3+2] = 0.9 - h*0.6;
+    }
+    pos.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    const attractor = strat === 'dissolve' ? new THREE.Vector3(1.2*(0.5+0.5*r), 0, 1.1*(0.5+0.5*r)) :
+      strat === 'solve' ? new THREE.Vector3(0.7, 0, 0.6) :
+      strat === 'resolve' ? new THREE.Vector3(0.5, 0, 0.5) : new THREE.Vector3(0, 0, 0);
+    const lambda = d / (1 + 0.3 * r);
+    const noise = new THREE.Vector3((Math.random()-0.5)*lambda*0.3, 0, (Math.random()-0.5)*lambda*0.3);
+    const grad = this.pos.clone().sub(attractor).multiplyScalar(0.05);
+    this.vel.add(grad.negate().add(noise)).multiplyScalar(0.92);
+    this.pos.add(this.vel);
+    this.pos.y = 0.15;
+    this.meshRefs.particle.position.copy(this.pos);
+    this.trailPts.unshift(this.pos.clone());
+    if (this.trailPts.length > 120) this.trailPts.pop();
+    this.meshRefs.trail.forEach((s, i) => { if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y = 0.1; s.visible = true; } else s.visible = false; });
+    const cov = strat === 'dissolve' ? 0.94*(0.5+0.5*r) : strat === 'solve' ? 0.72 : strat === 'resolve' ? 0.65 : 0.3;
+    const relapse = strat === 'dissolve' ? 0.05*(1-r) : strat === 'solve' ? 0.35 : strat === 'resolve' ? 0.55 : 0.9;
+    const capEff = strat === 'dissolve' ? 0.88 : strat === 'solve' ? 0.6 : strat === 'resolve' ? 0.35 : 0.1;
+    setHud('Ackoff System Redesign', '\\dot{\\mathbf{x}} = -\\nabla U_{\\text{arch}}(\\mathbf{x}) + \\boldsymbol{\\xi}(t)', [
+      { k: 'Active Tier', v: strat.charAt(0).toUpperCase() + strat.slice(1) },
+      { k: 'Steady-State Coverage', v: (cov*100).toFixed(1) + '%' },
+      { k: '10-Yr Relapse Risk', v: (relapse*100).toFixed(1) + '%' },
+      { k: 'Capital Efficiency', v: (capEff*100).toFixed(1) + '%' }
+    ]);
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#333'; ctx.beginPath(); ctx.moveTo(40, H-30); ctx.lineTo(W-10, H-30); ctx.moveTo(40, 10); ctx.lineTo(40, H-30); ctx.stroke();
+    ctx.fillStyle = '#aaa'; ctx.font = '11px monospace'; ctx.fillText('Year', W/2-15, H-10); ctx.fillText('Coverage', 5, 20);
+    const tiers = ['absolve','resolve','solve','dissolve'];
+    const colors = ['#ff4444','#ffaa00','#44aaff','#44ff88'];
+    const years = 10;
+    tiers.forEach((t, ti) => {
+      if (!st.compareAll && t !== strat) return;
+      ctx.strokeStyle = colors[ti]; ctx.lineWidth = t === strat ? 3 : 1.5;
+      ctx.beginPath();
+      for (let yr = 0; yr <= years; yr++) {
+        let cov2;
+        if (t === 'absolve') cov2 = 0.3 - 0.02*yr;
+        else if (t === 'resolve') cov2 = 0.65 - 0.04*yr + 0.02*Math.sin(yr*1.5);
+        else if (t === 'solve') cov2 = 0.72 - 0.025*yr + 0.015*Math.sin(yr*2);
+        else cov2 = 0.94*(0.5+0.5*r) - 0.005*yr;
+        cov2 = Math.max(0, Math.min(1, cov2 - d*0.05*yr*(t==='dissolve'?0.2:1)));
+        const px = 40 + (yr/years)*(W-50), py = H-30 - cov2*(H-50);
+        yr === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#fff'; ctx.font = '10px monospace';
+    tiers.forEach((t, ti) => { ctx.fillStyle = colors[ti]; ctx.fillText(t, 50 + ti*80, 20); });
+  },
+  tick(dt) { this.t += dt; },
+  lesson: String.raw`<p>Russell Ackoff distinguished four intervention modes: <b>Absolution</b> (ignore the problem), <b>Resolution</b> (patch symptoms with more COTS towers), <b>Solution</b> (optimize existing parameters like tilt/power), and <b>Dissolution</b> (redesign the system boundary itself). In rural Montana connectivity, Resolution and Solution oscillate around shallow local minima in the potential landscape $U(x,y)$ with relapse rate $\lambda \propto d/(1+0.3r)$ - weather shocks and OPEX creep erode gains. Dissolution via custom Rice University RF/mixed-signal ICs reshapes the potential well, shifting the global attractor to $(x^*,y^*)\to(0.94,0.90)$: near-complete coverage with economic sustainability. The key insight: parameter tuning (Solve) cannot escape the architecture's basin; only boundary redesign (Dissolve) creates a new attractor.</p>`,
+  quiz: [
+    { q: 'Which Ackoff tier reshapes the potential landscape rather than optimizing within it?', options: ['Absolution','Resolution','Solution','Dissolution'], answer: 3 },
+    { q: 'The relapse rate λ for Resolution/Solution scales with disturbance d and redesign depth r as:', options: ['λ = d·(1+0.3r)','λ = d/(1+0.3r)','λ = d·String.raw`,`λ = d/(1−0.3r)'], answer: 1 },
+    { q: 'Custom Rice ICs achieve dissolution by:', options: ['Adding more COTS towers','Tuning antenna tilt','Redesigning the hardware boundary with mixed-signal silicon','Subsidizing OPEX'], answer: 2 }
+  ]
+});
+modules.push({
+  id: 'rf_link_budget_terrain',
+  title: '4. RF Link Budget & 3D Montana Terrain',
+  controls: [
+    { id: 'freqGhz', label: 'Carrier Frequency (GHz)', type: 'range', min: 0.6, max: 3.5, step: 0.1, value: 0.7 },
+    { id: 'icNf', label: 'Rice IC Noise Figure (dB)', type: 'range', min: 1.2, max: 6.0, step: 0.2, value: 1.8 },
+    { id: 'paEff', label: 'PA Drain Efficiency (%)', type: 'range', min: 25, max: 65, step: 1, value: 54 },
+    { id: 'arrayN', label: 'Phased Array Elements N', type: 'range', min: 1, max: 64, step: 1, value: 16 }
+  ],
+  build() {
+    this.meshRefs = {};
+    const geo = new THREE.PlaneGeometry(120, 120, 80, 80);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const h = 12*Math.sin(x*0.08)*Math.cos(y*0.06) + 8*Math.sin(x*0.15+1)*Math.sin(y*0.12) + 4*Math.cos(x*0.3)*Math.sin(y*0.25);
+      pos.setZ(i, h);
+    }
+    geo.computeVertexNormals();
+    const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x4a7c3f, flatShading: true, roughness: 0.9 }));
+    terrain.rotation.x = -Math.PI / 2;
+    terrain.position.y = -5;
+    content.add(terrain);
+    this.meshRefs.terrain = terrain;
+
+    const tower = new THREE.Group();
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.3, 14, 8), new THREE.MeshStandardMaterial({ color: 0x888888 }));
+    mast.position.y = 7;
+    tower.add(mast);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 8, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0xcccccc, side: THREE.DoubleSide }));
+    dish.position.y = 13; dish.rotation.x = Math.PI / 4;
+    tower.add(dish);
+    tower.position.set(0, 7, 0);
+    content.add(tower);
+    this.meshRefs.tower = tower;
+
+    const lobeMat = new THREE.MeshBasicMaterial({ color: 0x00ccff, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+    const lobe = new THREE.Mesh(new THREE.ConeGeometry(3, 18, 16, 1, true), lobeMat);
+    lobe.position.set(0, 20, 0); lobe.rotation.x = Math.PI / 2;
+    content.add(lobe);
+    this.meshRefs.lobe = lobe;
+
+    const sideMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.12, side: THREE.DoubleSide });
+    const sideLobes = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const sl = new THREE.Mesh(new THREE.ConeGeometry(1.2, 8, 8, 1, true), sideMat);
+      sl.rotation.x = Math.PI / 2; sl.rotation.y = (i / 6) * Math.PI * 2;
+      sl.position.set(Math.sin(i * Math.PI / 3) * 4, 20, Math.cos(i * Math.PI / 3) * 4);
+      sideLobes.add(sl);
+    }
+    content.add(sideLobes);
+    this.meshRefs.sideLobes = sideLobes;
+
+    const arrows = [];
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2;
+      const r = 8 + (i % 3) * 4;
+      arrows.push({ origin: new THREE.Vector3(Math.sin(angle) * r, 18, Math.cos(angle) * r), dir: new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)), len: 3 });
+    }
+    this.meshRefs.arrowGroup = addArrowField(arrows, 0x7fd1ff);
+  },
+  update() {
+    const st = this.state;
+    const f = st.freqGhz, nf = st.icNf, eff = st.paEff / 100, N = st.arrayN;
+    const B = 20e6, Ptx = 43;
+    const Garr = 10 * Math.log10(N);
+    const noiseFloor = -174 + 10 * Math.log10(B) + nf;
+    const dcPower = Ptx / eff;
+    const beamWidth = 70 / Math.sqrt(N);
+    const lobeScale = 1 + N / 32;
+    this.meshRefs.lobe.scale.set(1 / lobeScale, lobeScale, 1 / lobeScale);
+    this.meshRefs.sideLobes.visible = N > 4;
+    this.meshRefs.sideLobes.scale.set(1 / lobeScale, 1, 1 / lobeScale);
+
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+    const dMin = 1, dMax = 50, snrMin = -10, snrMax = 40;
+    const toX = d => 40 + (d - dMin) / (dMax - dMin) * (W - 60);
+    const toY = s => H - 30 - (s - snrMin) / (snrMax - snrMin) * (H - 50);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+    for (let s = snrMin; s <= snrMax; s += 10) { ctx.beginPath(); ctx.moveTo(40, toY(s)); ctx.lineTo(W - 20, toY(s)); ctx.stroke(); }
+    ctx.strokeStyle = '#ff4444'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(40, toY(10)); ctx.lineTo(W - 20, toY(10)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ff4444'; ctx.font = '11px monospace'; ctx.fillText('10 dB QoS', W - 80, toY(10) - 4);
+
+    const calcSNR = (d, nfVal) => {
+      const Lp = 32.45 + 20 * Math.log10(f * 1000) + 20 * Math.log10(d) + 3 * Math.log10(d);
+      const nf2 = -174 + 10 * Math.log10(B) + nfVal;
+      return Ptx + Garr - Lp - nf2;
+    };
+    const drawCurve = (nfVal, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+      for (let d = dMin; d <= dMax; d += 0.5) {
+        const s = calcSNR(d, nfVal);
+        if (d === dMin) ctx.moveTo(toX(d), toY(s)); else ctx.lineTo(toX(d), toY(s));
+      }
+      ctx.stroke();
+    };
+    drawCurve(5.0, '#888888');
+    drawCurve(nf, '#00ccff');
+    ctx.fillStyle = '#00ccff'; ctx.fillText('Rice IC', W - 100, 20);
+    ctx.fillStyle = '#888888'; ctx.fillText('COTS', W - 100, 34);
+
+    let maxRange = dMin;
+    for (let d = dMin; d <= dMax; d += 0.1) { if (calcSNR(d, nf) >= 10) maxRange = d; }
+    const edgeSNR = calcSNR(maxRange, nf);
+    const edgeCap = B * Math.log2(1 + Math.pow(10, edgeSNR / 10)) / 1e6;
+
+    setHud('Montana RF Link Budget',
+      String.raw`\text{SNR}(d) = \text{EIRP} - L_p(d) - (-174 + 10\log_{10} B + NF)`,
+      [{ k: 'Max Reliable Range', v: maxRange.toFixed(1) + ' km' },
+       { k: 'Noise Floor', v: noiseFloor.toFixed(1) + ' dBm' },
+       { k: 'DC Power Draw', v: dcPower.toFixed(1) + ' W' },
+       { k: 'Edge Capacity', v: edgeCap.toFixed(1) + ' Mbps' }]);
+  },
+  tick(dt) {
+    if (this.meshRefs.arrowGroup) {
+      const t = performance.now() * 0.001;
+      const vecs = [];
+      for (let i = 0; i < 20; i++) {
+        const angle = (i / 20) * Math.PI * 2 + t * 0.3;
+        const r = 8 + (i % 3) * 4 + Math.sin(t + i) * 1.5;
+        vecs.push({ origin: new THREE.Vector3(Math.sin(angle) * r, 18, Math.cos(angle) * r), dir: new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)), len: 2.5 + Math.sin(t * 2 + i) * 0.5 });
+      }
+      this.meshRefs.arrowGroup.setVectors(vecs);
+    }
+  },
+  lesson: String.raw`<p>The RF link budget for rural Montana cells is dominated by the noise floor and terrain diffraction. The Rice IC approach reduces NF from ~5 dB (COTS) to ~1.8 dB, gaining ~3.2 dB SNR - equivalent to doubling range in free-space. Combined with 54% PA efficiency (vs 32% COTS), DC power drops from 134 W to 80 W, enabling solar+battery off-grid deployment. Array gain $G_{\text{arr}}=10\log_{10}N$ provides up to 18 dB with 64 elements, narrowing beams to $\sim 9°$ and suppressing sidelobes. The Shannon limit $C=B\log_2(1+\text{SNR})$ shows that each 3 dB SNR gain roughly doubles spectral efficiency at high SNR.</p>`,
+  quiz: [
+    { q: 'Reducing NF from 5 dB to 1.8 dB improves SNR by approximately:', options: ['3.2 dB', '6.8 dB', '1.8 dB', '5.0 dB'], answer: 0 },
+    { q: 'Doubling array elements from 16 to 32 increases gain by:', options: ['3 dB', '6 dB', '16 dB', '1 dB'], answer: 0 },
+    { q: 'Higher PA efficiency primarily reduces:', options: ['DC power consumption', 'Antenna gain', 'Noise figure', 'Path loss'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'backhaul_bottlenecks',
+  title: '5. Network Topology, Delays & Bottlenecks',
+  controls: [
+    { id: 'hopCount', label: 'Wireless Relay Hops', type: 'range', min: 1, max: 6, step: 1, value: 4 },
+    { id: 'meshRatio', label: 'Self-Backhaul Mesh Ratio', type: 'range', min: 0.0, max: 1.0, step: 0.05, value: 0.5 },
+    { id: 'userDensity', label: 'Active Users / 100 km²', type: 'range', min: 1, max: 30, step: 1, value: 8 },
+    { id: 'controlLag', label: 'Routing / Scheduler Lag (ms)', type: 'range', min: 10, max: 250, step: 10, value: 90 }
+  ],
+  build() {
+    this.meshRefs = {};
+    this.time = 0;
+    this.queueState = [];
+    this.throughputHistory = [];
+    this.latencyHistory = [];
+    this.maxHistory = 200;
+
+    const gatewayGeo = new THREE.SphereGeometry(1.2, 32, 32);
+    const gatewayMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00aa88, emissiveIntensity: 0.6 });
+    const gateway = new THREE.Mesh(gatewayGeo, gatewayMat);
+    gateway.position.set(-8, 0, 0);
+    content.add(gateway);
+    this.meshRefs.gateway = gateway;
+
+    const gatewayLabel = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00ffcc }));
+    gatewayLabel.position.set(-8, 2.0, 0);
+    content.add(gatewayLabel);
+
+    const towerGeo = new THREE.SphereGeometry(0.7, 24, 24);
+    this.meshRefs.towers = [];
+    this.meshRefs.towerMats = [];
+    this.meshRefs.links = [];
+
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x44ff88, emissive: 0x22aa44, emissiveIntensity: 0.4 });
+      const tower = new THREE.Mesh(towerGeo, mat);
+      const x = -6 + (i + 1) * 2.5;
+      const y = Math.sin(i * 0.8) * 1.5 + 0.5;
+      const z = Math.cos(i * 1.2) * 1.0;
+      tower.position.set(x, y, z);
+      tower.visible = false;
+      content.add(tower);
+      this.meshRefs.towers.push(tower);
+      this.meshRefs.towerMats.push(mat);
+      this.queueState.push(0);
+
+      const linkGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 8);
+      const linkMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.7 });
+      const link = new THREE.Mesh(linkGeo, linkMat);
+      link.visible = false;
+      content.add(link);
+      this.meshRefs.links.push(link);
+    }
+
+    const subGeo = new THREE.SphereGeometry(0.35, 16, 16);
+    this.meshRefs.subscribers = [];
+    this.meshRefs.subMats = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x8888ff, emissive: 0x4444aa, emissiveIntensity: 0.3 });
+      const sub = new THREE.Mesh(subGeo, mat);
+      const x = -6 + (i + 1) * 2.5 + 1.5;
+      const y = Math.sin(i * 0.8) * 1.5 + 0.5 - 1.5;
+      const z = Math.cos(i * 1.2) * 1.0 + 1.5;
+      sub.position.set(x, y, z);
+      sub.visible = false;
+      content.add(sub);
+      this.meshRefs.subscribers.push(sub);
+      this.meshRefs.subMats.push(mat);
+    }
+
+    const groundGeo = new THREE.PlaneGeometry(30, 20);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a2a1a, roughness: 0.9, metalness: 0.1 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -2.5;
+    content.add(ground);
+
+    const fiberGeo = new THREE.CylinderGeometry(0.06, 0.06, 4, 8);
+    const fiberMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+    const fiber = new THREE.Mesh(fiberGeo, fiberMat);
+    fiber.position.set(-10.5, 0, 0);
+    content.add(fiber);
+
+    const fiberLabel = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
+    fiberLabel.position.set(-10.5, 2.5, 0);
+    content.add(fiberLabel);
+
+    const light = new THREE.PointLight(0xffffff, 1.5, 50);
+    light.position.set(0, 8, 5);
+    content.add(light);
+    const ambient = new THREE.AmbientLight(0x334455, 0.8);
+    content.add(ambient);
+  },
+  update() {
+    const st = this.state;
+    const H = st.hopCount;
+    const m = st.meshRatio;
+    const U = st.userDensity;
+    const tau = st.controlLag;
+
+    const C0 = 200;
+    const Cbh = C0 * (1 - 0.14 * (H - 1)) * (1 + 0.35 * m);
+    const lambdaIn = U * 2.5;
+    const muBH = Cbh;
+
+    const K = lambdaIn / Math.max(muBH, 1);
+    const tauSec = tau / 1000;
+    const loopGain = K * tauSec;
+    const stabilityMargin = (Math.PI / 2 - loopGain) / (Math.PI / 2);
+
+    const bottleneckIdx = Math.min(H - 1, 5);
+    const Q = Math.max(0, (lambdaIn - muBH) * tauSec * 10 + Math.sin(this.time * 2 * Math.PI * Math.min(loopGain, 2)) * loopGain * 50);
+    this.queueState[bottleneckIdx] = Q;
+
+    for (let i = 0; i < H; i++) {
+      const hopLoad = (i === bottleneckIdx) ? Q : Q * 0.3 * (1 - i / H);
+      this.queueState[i] = hopLoad;
+      const norm = Math.min(hopLoad / 150, 1.0);
+      const r = Math.min(1, norm * 2);
+      const g = Math.max(0, 1 - norm * 1.5);
+      const b = Math.max(0, 0.3 - norm * 0.5);
+      this.meshRefs.towerMats[i].color.setRGB(r, g, b);
+      this.meshRefs.towerMats[i].emissive.setRGB(r * 0.5, g * 0.5, b * 0.3);
+      const scale = 1 + norm * 0.8;
+      this.meshRefs.towers[i].scale.setScalar(scale);
+      this.meshRefs.towers[i].visible = true;
+
+      const prevPos = (i === 0) ? this.meshRefs.gateway.position : this.meshRefs.towers[i - 1].position;
+      const currPos = this.meshRefs.towers[i].position;
+      const dir = new THREE.Vector3().subVectors(currPos, prevPos);
+      const len = dir.length();
+      const mid = new THREE.Vector3().addVectors(prevPos, currPos).multiplyScalar(0.5);
+      this.meshRefs.links[i].position.copy(mid);
+      this.meshRefs.links[i].scale.set(1, len, 1);
+      this.meshRefs.links[i].lookAt(currPos);
+      this.meshRefs.links[i].rotateX(Math.PI / 2);
+      this.meshRefs.links[i].visible = true;
+      const linkNorm = Math.min(hopLoad / 150, 1.0);
+      this.meshRefs.links[i].material.color.setRGB(0.5 + linkNorm * 0.5, 0.8 - linkNorm * 0.5, 1.0 - linkNorm * 0.7);
+      this.meshRefs.links[i].material.opacity = 0.5 + linkNorm * 0.4;
+
+      this.meshRefs.subscribers[i].visible = true;
+      const subNorm = Math.min(hopLoad / 150, 1.0);
+      this.meshRefs.subMats[i].color.setRGB(0.5 + subNorm * 0.5, 0.5 - subNorm * 0.3, 1.0 - subNorm * 0.5);
+    }
+
+    for (let i = H; i < 6; i++) {
+      this.meshRefs.towers[i].visible = false;
+      this.meshRefs.links[i].visible = false;
+      this.meshRefs.subscribers[i].visible = false;
+    }
+
+    const W = (Q / Math.max(lambdaIn, 1)) * 1000;
+    const throughput = Math.min(lambdaIn, muBH) * (1 - 0.3 * Math.max(0, stabilityMargin < 0 ? 1 : 0));
+
+    this.throughputHistory.push(throughput);
+    this.latencyHistory.push(W);
+    if (this.throughputHistory.length > this.maxHistory) {
+      this.throughputHistory.shift();
+      this.latencyHistory.shift();
+    }
+
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width;
+    const h = chartEl.height;
+    ctx.fillStyle = '#0a0e14';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#1a2a3a';
+    ctx.lineWidth = 1;
+    for (let gy = 0; gy < 5; gy++) {
+      const yy = (gy + 1) * h / 6;
+      ctx.beginPath();
+      ctx.moveTo(40, yy);
+      ctx.lineTo(w - 10, yy);
+      ctx.stroke();
+    }
+
+    const maxT = Math.max(...this.throughputHistory, 1);
+    const maxL = Math.max(...this.latencyHistory, 1);
+
+    ctx.strokeStyle = '#44ff88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < this.throughputHistory.length; i++) {
+      const x = 40 + (i / this.maxHistory) * (w - 50);
+      const y = h - 30 - (this.throughputHistory[i] / maxT) * (h - 60);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ff6644';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < this.latencyHistory.length; i++) {
+      const x = 40 + (i / this.maxHistory) * (w - 50);
+      const y = h - 30 - (this.latencyHistory[i] / maxL) * (h - 60);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#44ff88';
+    ctx.font = '11px monospace';
+    ctx.fillText('Throughput (Mbps)', 50, 18);
+    ctx.fillStyle = '#ff6644';
+    ctx.fillText('Latency (ms)', 180, 18);
+
+    if (stabilityMargin < 0) {
+      ctx.fillStyle = '#ff4444';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('⚠ BUFFERBLOAT OSCILLATION', w / 2 - 100, h - 8);
+    }
+
+    ctx.fillStyle = '#667788';
+    ctx.font = '10px monospace';
+    ctx.fillText('Time →', w - 60, h - 8);
+
+    const utilPct = Math.min(100, (Q / 150) * 100);
+    setHud('Backhaul Constraint & Lag',
+      String.raw`W = \frac{Q}{\lambda_{\text{eff}}}, \quad K\tau < \frac{\pi}{2}`,
+      [
+        { k: 'Bottleneck Capacity', v: Cbh.toFixed(1) + ' Mbps' },
+        { k: 'End-to-End Latency', v: W.toFixed(1) + ' ms' },
+        { k: 'Queue Utilization', v: utilPct.toFixed(1) + ' %' },
+        { k: 'Stability Margin', v: (stabilityMargin * 100).toFixed(1) + ' %' }
+      ]
+    );
+  },
+  tick(dt) {
+    this.time += dt;
+  },
+  lesson: String.raw`<p><strong>Theory of Constraints in Multi-Hop Backhaul:</strong> In rural Montana deployments, a single fiber POP feeds a chain of wireless relay towers serving scattered subscriber clusters. The effective backhaul capacity degrades linearly with hop count: $C_{\text{bh}} = C_0(1 - 0.14(H-1))(1 + 0.35m)$, where $m$ is the mesh self-backhaul ratio providing spatial diversity.</p>
+<p><strong>Queue Dynamics &amp; Bufferbloat:</strong> Queue evolution follows $\dot{Q}(t) = \lambda_{\text{in}}(t) - \mu_{\text{bh}}(t - \tau)$, where $\tau$ is the routing/scheduler control lag. By Little's Law, $W = Q/\lambda_{\text{eff}}$. When the loop gain $K\tau > \pi/2$, the feedback system becomes unstable-queues oscillate violently (bufferbloat), causing latency spikes that degrade real-time applications even though average throughput appears adequate.</p>
+<p><strong>Systems Insight:</strong> Upgrading RAN access (e.g., 5G NR at the edge) without relieving the multi-hop backhaul bottleneck or reducing control-plane latency simply shifts the constraint. The bottleneck hop accumulates queue backlog, and the scheduler's delayed response creates a positive feedback loop. Mitigations include: (1) reducing hop count via fiber extension, (2) increasing mesh ratio $m$ for spatial reuse, (3) deploying local caching to reduce $\lambda_{\text{in}}$, and (4) reducing $\tau$ through faster routing protocols or predictive scheduling.</p>`,
+  quiz: [
+    {
+      q: 'Why does increasing RAN access bandwidth without upgrading backhaul worsen latency?',
+      options: [
+        'It increases λ_in at the bottleneck, building queue Q and raising W = Q/λ_eff',
+        'It reduces the number of hops H, decreasing capacity',
+        'It increases the mesh ratio m, which always reduces capacity',
+        'It decreases the control lag τ, destabilizing the system'
+      ],
+      answer: 0
+    },
+    {
+      q: 'Bufferbloat oscillations occur when:',
+      options: [
+        'The loop gain Kτ exceeds π/2, making the feedback system unstable',
+        'Queue utilization is below 50%',
+        'The mesh ratio m equals zero',
+        'Hop count H equals one'
+      ],
+      answer: 0
+    },
+    {
+      q: 'Which intervention most directly reduces the stability margin violation Kτ > π/2?',
+      options: [
+        'Reducing routing/scheduler lag τ or reducing arrival rate λ_in via caching',
+        'Increasing hop count H to add more relay capacity',
+        'Decreasing mesh ratio m to simplify routing',
+        'Increasing user density to improve statistical multiplexing'
+      ],
+      answer: 0
+    }
+  ]
+});
+modules.push({
+  id: 'capstone_montana_rollout',
+  title: '6. Capstone: Montana Rollout Trade-Space',
+  controls: [
+    { id: 'nreCapex', label: 'Custom IC NRE CapEx ($M)', type: 'range', min: 2, max: 25, step: 1, value: 8 },
+    { id: 'icUnitCost', label: 'Rice IC Unit Cost ($)', type: 'range', min: 15, max: 150, step: 5, value: 45 },
+    { id: 'towerBudget', label: 'Deployment CapEx Budget ($M)', type: 'range', min: 20, max: 200, step: 5, value: 85 },
+    { id: 'winterMargin', label: 'Winter Weather Fade Margin (dB)', type: 'range', min: 3, max: 18, step: 1, value: 10 }
+  ],
+  build() {
+    const nodeLabels = ['Silicon NRE','Site CapEx','Solar/Backhaul OpEx','Geographic Coverage','Winter Availability','Subscriber ROI'];
+    const positions = [
+      new THREE.Vector3(-3, 2, 0), new THREE.Vector3(0, 2, -1), new THREE.Vector3(3, 2, 0),
+      new THREE.Vector3(3, -1, 1), new THREE.Vector3(0, -2, 0), new THREE.Vector3(-3, -1, 1)
+    ];
+    const edges = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,3],[1,4],[2,5]];
+    this.meshRefs = { nodes: [], tubes: [], pulses: [] };
+    const nodeGeo = new THREE.SphereGeometry(0.35, 16, 16);
+    positions.forEach((p, i) => {
+      const mat = new THREE.MeshStandardMaterial({ color: i < 3 ? 0x4fc3f7 : 0x81c784, emissive: i < 3 ? 0x1a237e : 0x1b5e20, roughness: 0.4 });
+      const m = new THREE.Mesh(nodeGeo, mat);
+      m.position.copy(p);
+      content.add(m);
+      this.meshRefs.nodes.push(m);
+    });
+    edges.forEach(([a, b]) => {
+      const pa = positions[a], pb = positions[b];
+      const dir = pb.clone().sub(pa);
+      const len = dir.length();
+      const tubeGeo = new THREE.CylinderGeometry(0.04, 0.04, len, 8);
+      const tubeMat = new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.5 });
+      const tube = new THREE.Mesh(tubeGeo, tubeMat);
+      tube.position.copy(pa.clone().add(pb).multiplyScalar(0.5));
+      tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      content.add(tube);
+      this.meshRefs.tubes.push(tube);
+      const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffeb3b }));
+      content.add(pulse);
+      this.meshRefs.pulses.push({ mesh: pulse, a: pa, b: pb, t: Math.random() });
+    });
+    this.time = 0;
+  },
+  update() {
+    const st = this.state;
+    const Bcap = st.towerBudget, CNRE = st.nreCapex, Csite = 0.12;
+    const Ntowers = Math.max(0, Math.floor((Bcap - CNRE) / Csite));
+    const Reff = 12 + st.winterMargin * 0.4;
+    const eta = 0.72;
+    const Acov = Math.min(380000, Ntowers * Math.PI * Reff * Reff * eta);
+    const CotsTowers = Math.floor(Bcap / 0.18);
+    const CotsCov = Math.min(380000, CotsTowers * Math.PI * 10 * 10 * 0.65);
+    const opexPerTower = 0.04 + st.winterMargin * 0.002;
+    const tcoCustom = Bcap + 10 * Ntowers * opexPerTower;
+    const tcoCots = Bcap + 10 * CotsTowers * (0.06 + st.winterMargin * 0.004);
+    const payback = CNRE / Math.max(0.01, (tcoCots - tcoCustom) / 10);
+    const covPct = (Acov / 380000) * 100;
+    const cotsCovPct = (CotsCov / 380000) * 100;
+    const tcoSavePct = ((tcoCots - tcoCustom) / tcoCots) * 100;
+    const pwrRedPct = ((0.06 - opexPerTower) / 0.06) * 100;
+    const winterUp = Math.min(99.9, 92 + st.winterMargin * 0.45);
+    const cotsWinter = Math.min(99.9, 88 + st.winterMargin * 0.3);
+
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
+    const kpis = [
+      { label: 'Coverage %', cots: cotsCovPct, custom: covPct },
+      { label: 'TCO Save %', cots: 0, custom: Math.max(0, tcoSavePct) },
+      { label: 'Pwr/Site Red %', cots: 0, custom: Math.max(0, pwrRedPct) },
+      { label: 'Winter Uptime %', cots: cotsWinter, custom: winterUp }
+    ];
+    const barW = W / (kpis.length * 3 + 1);
+    kpis.forEach((k, i) => {
+      const x0 = barW + i * barW * 3;
+      const maxV = 100;
+      const hC = (k.cots / maxV) * (H - 60);
+      const hR = (k.custom / maxV) * (H - 60);
+      ctx.fillStyle = '#ef5350'; ctx.fillRect(x0, H - 40 - hC, barW * 0.9, hC);
+      ctx.fillStyle = '#4fc3f7'; ctx.fillRect(x0 + barW, H - 40 - hR, barW * 0.9, hR);
+      ctx.fillStyle = '#ccc'; ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(k.label, x0 + barW, H - 25);
+      ctx.fillText(k.cots.toFixed(1), x0 + barW * 0.45, H - 42 - hC);
+      ctx.fillText(k.custom.toFixed(1), x0 + barW * 1.45, H - 42 - hR);
+    });
+    ctx.fillStyle = '#ef5350'; ctx.fillRect(W - 120, 10, 12, 12);
+    ctx.fillStyle = '#4fc3f7'; ctx.fillRect(W - 120, 28, 12, 12);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText('COTS 5G', W - 102, 21);
+    ctx.fillText('Rice IC', W - 102, 39);
+
+    setHud('Montana Rollout Synthesis',
+      String.raw`A_{\text{cov}} = N_{\text{towers}}\,\pi R_{\text{eff}}^2\,\eta_{\text{ov}}`,
+      [{ k: 'Covered Area', v: (Acov / 1000).toFixed(1) + ' k km²' },
+       { k: 'Towers Required', v: Ntowers.toString() },
+       { k: '10-Yr TCO', v: '$' + tcoCustom.toFixed(1) + 'M' },
+       { k: 'NRE Payback', v: payback.toFixed(1) + ' yrs' }]);
+  },
+  tick(dt) {
+    this.time += dt;
+    this.meshRefs.pulses.forEach(p => {
+      p.t = (p.t + dt * 0.4) % 1;
+      p.mesh.position.lerpVectors(p.a, p.b, p.t);
+    });
+    this.meshRefs.nodes.forEach((n, i) => {
+      n.position.y += Math.sin(this.time * 2 + i) * 0.001;
+    });
+  },
+  lesson: String.raw`<p><strong>Systems Synthesis:</strong> This capstone integrates Soft Systems Methodology (SAST), Ackoff's Problem Dissolution, and RF silicon co-design into a unified checklist:</p>
+<ul><li><strong>Problem Dissolution:</strong> Rather than solving "how to deploy more towers," dissolve the problem by reducing per-site power via custom ICs, making fewer towers viable.</li>
+<li><strong>SAST Stakeholder Map:</strong> Silicon NRE cost is a one-time sunk investment; OpEx savings accrue to operators and rural subscribers simultaneously.</li>
+<li><strong>RF Co-Design:</strong> Rice IC architecture reduces $P_{DC}$ per site by ~40%, enabling solar-only backhaul and extending winter link margin through lower thermal noise floor.</li>
+<li><strong>Limiting Case:</strong> As $N_{RE} \to 0$, custom IC dominates; as $N_{RE} \to 25\text{M}$, COTS wins unless tower count exceeds ~200 sites.</li></ul>`,
+  quiz: [
+    { q: 'In Ackoff\'s framework, "dissolving" the Montana coverage problem means:', options: ['Adding more towers to cover all area', 'Reducing per-site cost/power so fewer towers suffice', 'Ignoring winter fade margin', 'Increasing NRE budget indefinitely'], answer: 1 },
+    { q: 'If NRE = $25M and budget = $30M, how many towers can be deployed at $0.12M/site?', options: ['41', '42', '50', '250'], answer: 0 },
+    { q: 'Higher winter fade margin primarily improves:', options: ['NRE payback time', 'Geographic coverage radius and uptime', 'Silicon yield', 'Tower CapEx per site'], answer: 1 }
+  ]
+});
+/* === UI CONTROLLER === */
+for (const mod of modules) {
+  const opt = document.createElement('option');
+  opt.value = mod.id;
+  opt.textContent = mod.title;
+  selectEl.appendChild(opt);
+}
+selectEl.addEventListener('change', () => {
+  const mod = modules.find(m => m.id === selectEl.value);
+  if (mod) loadModule(mod);
+});
+if (modules.length) { const _findMod=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");return h?modules.find(m=>m.id===h||(m.title||"").startsWith(h+" ")):null;}; loadModule(_findMod()||modules[0]); window.addEventListener("hashchange",()=>{const _m2=_findMod();if(_m2)loadModule(_m2);}); }
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  if (chartEl) {
+    const cw = Math.round((chartEl.clientWidth || 320) * Math.min(window.devicePixelRatio || 1, 2));
+    const ch = Math.round((chartEl.clientHeight || 200) * Math.min(window.devicePixelRatio || 1, 2));
+    if (cw > 0 && ch > 0 && (chartEl.width !== cw || chartEl.height !== ch)) {
+      chartEl.width = cw;
+      chartEl.height = ch;
+    }
+  }
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+const sliderTip = document.getElementById('sliderTip');
+const controlsContainer = document.getElementById('controls');
+function showSliderTip(inp, clientX) {
+  if (!sliderTip || !inp || inp.type !== 'range') return;
+  const r = inp.getBoundingClientRect();
+  const min = parseFloat(inp.min || '0');
+  const max = parseFloat(inp.max || '100');
+  const val = parseFloat(inp.value);
+  const ratio = max > min ? (val - min) / (max - min) : 0;
+  const thumbX = r.left + 8 + ratio * Math.max(0, r.width - 16);
+  const x = Number.isFinite(clientX) ? Math.max(r.left, Math.min(r.right, clientX)) : thumbX;
+  sliderTip.textContent = inp.value;
+  sliderTip.style.left = `${x}px`;
+  sliderTip.style.top = `${r.top}px`;
+  sliderTip.style.display = 'block';
+}
+if (controlsContainer) {
+  controlsContainer.addEventListener('pointermove', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp) showSliderTip(inp, e.clientX);
+  });
+  controlsContainer.addEventListener('input', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp) showSliderTip(inp);
+  });
+  controlsContainer.addEventListener('pointerout', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp && sliderTip) sliderTip.style.display = 'none';
+  });
+}
+
+window.addEventListener('resize', resize);
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (active && typeof active.tick === 'function') {
+    try { active.tick(dt); } catch (e) { console.error('tick error:', e); active.tick = null; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+window.addEventListener('load', () => {
+  if (active) {
+    renderTex(document.getElementById('hudEq'), KATEX_OPTS);
+    renderTex(lessonEl, KATEX_OPTS);
+    renderTex(quizEl, KATEX_OPTS);
+  }
+});
+requestAnimationFrame(animate);
+</script>
+<div id="sliderTip"></div>
+<style>
+  #askGeminiPill {
+    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
+  #askGeminiUnhide {
+    position: fixed; right: 16px; bottom: 16px; z-index: 9999; display: none;
+    align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+    border: 1px solid #5ab0ff; background: #132238; color: #eaf4ff;
+    font: 600 12px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; user-select: none;
+  }
+  #askGeminiUnhide:hover { background: #21426d; }
+  #askGeminiBox {
+    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+    padding: 12px; border-radius: 12px;
+    background: #101927; border: 1px solid #355075; color: #e6eef8;
+    font: 13px/1.45 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  #askGeminiBox .ag-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 6px; }
+  #askGeminiBox .ag-clear,
+  #askGeminiBox .ag-hide {
+    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+  }
+  #askGeminiBox .ag-clear:hover,
+  #askGeminiBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
+  #askGeminiBox .ag-close {
+    background: none; border: none; color: #8fa6c4; font-size: 17px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  #askGeminiBox .ag-quote {
+    font-size: 11.5px; color: #b7c8df; background: #0b121c;
+    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+  }
+  #agThread {
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    max-height: 310px; padding-right: 2px;
+  }
+  #agThread:empty { display: none; }
+  .ag-msg {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+    word-wrap: break-word;
+  }
+  .ag-msg.user {
+    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+  }
+  .ag-msg.model {
+    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+  }
+  .ag-msg.model p { margin: 0 0 6px 0; }
+  .ag-msg.model p:last-child { margin-bottom: 0; }
+  .ag-msg.err {
+    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+  }
+  #askGeminiBox textarea {
+    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+    outline: none; flex-shrink: 0;
+  }
+  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
+  #askGeminiBox .ag-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
+  #askGeminiBox .ag-send {
+    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+</style>
+<button id="askGeminiPill" type="button">✦ Ask Gemini</button>
+<button id="askGeminiUnhide" type="button" title="Unhide Ask Gemini popup">✦ Unhide Gemini</button>
+<div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
+  <div class="ag-head">
+    <span>✦ Ask Gemini (EM Lab)</span>
+    <div class="ag-actions">
+      <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
+      <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
+      <button type="button" class="ag-close" id="agClose" title="Close">×</button>
+    </div>
+  </div>
+  <div class="ag-quote" id="agQuote"></div>
+  <div id="agThread"></div>
+  <textarea id="agInput" placeholder="Ask about this passage… (Enter to send, Shift+Enter for newline)"></textarea>
+  <div class="ag-foot">
+    <span class="ag-hint" id="agHint">Continuous session thread</span>
+    <button type="button" class="ag-send" id="agSend">Ask ✦</button>
+  </div>
+</div>
+<script>
+(() => {
+  const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const pill = document.getElementById('askGeminiPill');
+  const unhideBtn = document.getElementById('askGeminiUnhide');
+  const box = document.getElementById('askGeminiBox');
+  const quoteEl = document.getElementById('agQuote');
+  const threadEl = document.getElementById('agThread');
+  const inputEl = document.getElementById('agInput');
+  const sendBtn = document.getElementById('agSend');
+  const hideBtn = document.getElementById('agHide');
+  const clearBtn = document.getElementById('agClear');
+  const closeBtn = document.getElementById('agClose');
+  const hintEl = document.getElementById('agHint');
+  if (!pill || !box) return;
+
+  let selectedText = '';
+  let lastRect = null;
+  let isHidden = false;
+  const chatHistory = [];
+
+  function getActiveContext() {
+    const sel = document.querySelector('#moduleSelect option:checked');
+    const activeModBtn = document.querySelector('.mod-btn.active');
+    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
+    const secTitle = sel
+      ? sel.textContent.trim()
+      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+
+    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
+    let hudRows = [];
+    if (kvRows.length >= 2) {
+      for (let i = 0; i + 1 < kvRows.length; i += 2) {
+        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
+      }
+    } else {
+      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+    return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
+  }
+
+  function positionNearRect(el, rect, offsetY = 8) {
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 140;
+    const h = el.offsetHeight || 38;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let top = rect.top - h - offsetY;
+    if (top < 12) top = Math.min(window.innerHeight - h - 12, rect.bottom + offsetY);
+    el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function formatReplyHtml(md) {
+    let safe = escapeHtml(md);
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  }
+
+  function appendMessage(role, text, isError = false) {
+    const div = document.createElement('div');
+    div.className = `ag-msg ${isError ? 'err' : role}`;
+    if (role === 'model' && !isError) {
+      div.innerHTML = formatReplyHtml(text);
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(div, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    } else {
+      div.textContent = text;
+    }
+    threadEl.appendChild(div);
+    threadEl.scrollTop = threadEl.scrollHeight;
+    return div;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 2 || !sel.rangeCount) {
+      pill.style.display = 'none';
+      return;
+    }
+    const anchorNode = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode);
+    if (anchorNode && box.contains(anchorNode)) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      pill.style.display = 'none';
+      return;
+    }
+    selectedText = txt;
+    lastRect = rect;
+    pill.textContent = '✦ Ask Gemini';
+    positionNearRect(pill, rect, 8);
+  }
+
+  document.addEventListener('mouseup', () => setTimeout(checkSelection, 10));
+  document.addEventListener('touchend', () => setTimeout(checkSelection, 30));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) setTimeout(checkSelection, 10); });
+
+  pill.addEventListener('mousedown', (e) => e.preventDefault());
+  pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    quoteEl.style.display = selectedText ? 'block' : 'none';
+    quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
+    positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    setTimeout(() => inputEl.focus(), 20);
+  });
+
+  function hideBox() {
+    isHidden = true;
+    box.style.display = 'none';
+    pill.style.display = 'none';
+    if (unhideBtn) unhideBtn.style.display = 'flex';
+  }
+
+  function unhideBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    box.style.display = 'flex';
+    if (!box.style.left || !box.style.top) {
+      positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    }
+    setTimeout(() => inputEl.focus(), 20);
+  }
+
+  function closeBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    box.style.display = 'none';
+    pill.style.display = 'none';
+  }
+
+  if (hideBtn) hideBtn.addEventListener('click', hideBox);
+  if (unhideBtn) unhideBtn.addEventListener('click', unhideBox);
+  closeBtn.addEventListener('click', closeBox);
+  clearBtn.addEventListener('click', () => {
+    chatHistory.length = 0;
+    threadEl.innerHTML = '';
+    hintEl.textContent = 'Thread cleared';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (box.style.display === 'flex' && !box.contains(e.target) && e.target !== pill && e.target !== unhideBtn) {
+      hideBox();
+    }
+  });
+
+  async function submitToGemini() {
+    const extra = inputEl.value.trim();
+    if (!extra && !selectedText) { inputEl.focus(); return; }
+
+    const ctx = getActiveContext();
+    const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
+    const fullTurnText = selectedText
+      ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+
+    appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
+    chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
+
+    selectedText = '';
+    quoteEl.style.display = 'none';
+    inputEl.value = '';
+
+    sendBtn.disabled = true;
+    hintEl.textContent = 'Thinking…';
+    const thinkingEl = appendMessage('model', 'Thinking…');
+
+    try {
+      const resp = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: chatHistory })
+      });
+      const data = await resp.json();
+      thinkingEl.remove();
+
+      if (!resp.ok || data.error) {
+        const errMsg = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        appendMessage('model', `Error: ${errMsg}`, true);
+        chatHistory.pop();
+      } else {
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendMessage('model', reply);
+        hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+      }
+    } catch (err) {
+      thinkingEl.remove();
+      appendMessage('model', `Network error: ${err.message}`, true);
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', submitToGemini);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitToGemini();
+    } else if (e.key === 'Escape') {
+      hideBox();
+    }
+  });
+})();
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+</style>
+<div id="appUpdateBanner" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  if (!meta) return;
+  const CURRENT_VERSION = meta.content.trim();
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hardReloadToVersion(ver) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver);
+    window.location.replace(url.toString());
+  }
+
+  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn.addEventListener('click', () => {
+    dismissed = true;
+    banner.style.display = 'none';
+  });
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (match && match[1].trim() !== CURRENT_VERSION) {
+        latestVersion = match[1].trim();
+        banner.style.display = 'flex';
+      }
+    } catch (_) {
+      // Ignore offline/network blips
+    }
+  }
+
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+})();
+</script>
+</body>
+</html>
