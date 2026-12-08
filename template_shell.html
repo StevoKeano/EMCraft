@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.192818">
+  <meta name="app-version" content="2026.12.07.194838">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -641,7 +641,20 @@ requestAnimationFrame(animate);
         .map(el => el.textContent.replace(/\s+/g, ' ').trim())
         .filter(Boolean);
     }
-    return hudRows.length ? `${secTitle} [${hudRows.join(' | ')}]` : secTitle;
+    const eqEl = document.querySelector('#hudEq');
+    const eqAnno = eqEl ? (eqEl.querySelector('annotation[encoding="application/x-tex"]')?.textContent || eqEl.textContent).replace(/\s+/g, ' ').trim() : '';
+    const ctrlVals = Array.from(document.querySelectorAll('#controls .ctrl')).map(c => {
+      const lbl = c.querySelector('label')?.textContent?.trim();
+      const inp = c.querySelector('input, select');
+      if (!lbl || !inp) return null;
+      const val = inp.type === 'checkbox' ? inp.checked : inp.value;
+      return `${lbl}=${val}`;
+    }).filter(Boolean);
+    const parts = [secTitle];
+    if (eqAnno) parts.push(`HUD Equation: ${eqAnno}`);
+    if (ctrlVals.length) parts.push(`Sliders: ${ctrlVals.join(', ')}`);
+    if (hudRows.length) parts.push(`HUD Outputs: ${hudRows.join(' | ')}`);
+    return parts.join(' || ');
   }
 
   function positionNearRect(el, rect, offsetY = 8) {
@@ -775,6 +788,7 @@ requestAnimationFrame(animate);
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
+    const domainGuard = `Domain: ${document.title}. Use the exact HUD Equation, Sliders, and HUD Outputs in Context to identify every variable accurately (note: KaTeX text selections often strip underscores/superscripts, e.g., A_{max} is a maximum-capacity scalar constant, NOT a max() operator, and slider variables like g or w_p come from Sliders, not HUD Outputs). Do NOT reference Gauss, number theory, or Disquisitiones Arithmeticae unless explicitly asked.`;
     const fullTurnText = selectedText
       ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
       : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
