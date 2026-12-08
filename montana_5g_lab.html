@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.195055">
+  <meta name="app-version" content="2026.12.07.201028">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -732,17 +732,19 @@ modules.push({
     const geo = this.meshRefs.plane.geometry;
     const pos = geo.attributes.position;
     const cols = this.meshRefs.colors;
+    this.evalU = (x, z, stName, red) => {
+      if (stName === 'absolve') return 0.35*(x*x+z*z) + 0.2;
+      if (stName === 'resolve') return 0.28*(x*x+z*z) - 0.55*Math.exp(-((x-0.5)*(x-0.5)+(z-0.5)*(z-0.5))) + 0.16*Math.sin(3*x)*Math.sin(3*z);
+      if (stName === 'solve') return 0.24*(x*x+z*z) - 0.75*Math.exp(-((x-0.7)*(x-0.7)+(z-0.6)*(z-0.6))) + 0.10*Math.sin(4*x);
+      return 0.18*(x*x+z*z) - (0.95+0.45*red)*Math.exp(-((x-1.2)*(x-1.2)+(z-1.1)*(z-1.1)));
+    };
     for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
       const idx = i * (N+1) + j;
-      const x = (j / N - 0.5) * S, y = (i / N - 0.5) * S;
-      let U = 0.3 * (x*x + y*y) - 0.5 * Math.exp(-((x-1)*(x-1)+(y-1)*(y-1)));
-      if (strat === 'absolve') U = 0.5*(x*x+y*y) + 0.3;
-      else if (strat === 'resolve') U = 0.4*(x*x+y*y) - 0.6*Math.exp(-((x-0.5)*(x-0.5)+(y-0.5)*(y-0.5))) + 0.2*Math.sin(3*x)*Math.sin(3*y);
-      else if (strat === 'solve') U = 0.35*(x*x+y*y) - 0.7*Math.exp(-((x-0.7)*(x-0.7)+(y-0.6)*(y-0.6))) + 0.15*Math.sin(4*x);
-      else U = 0.2*(x*x+y*y) - (0.8+0.4*r)*Math.exp(-((x-1.2)*(x-1.2)+(y-1.1)*(y-1.1)));
-      pos.setZ(idx, -U * 2);
-      const h = Math.max(0, Math.min(1, (U + 1) / 3));
-      cols[idx*3] = 0.1 + h*0.7; cols[idx*3+1] = 0.3 + (1-h)*0.5; cols[idx*3+2] = 0.9 - h*0.6;
+      const x = (j / N - 0.5) * S, z = -(i / N - 0.5) * S;
+      const U = this.evalU(x, z, strat, r);
+      pos.setZ(idx, U * 1.4);
+      const h = Math.max(0, Math.min(1, (U + 1.2) / 3.2));
+      cols[idx*3] = 0.1 + h*0.75; cols[idx*3+1] = 0.25 + (1-h)*0.6; cols[idx*3+2] = 0.95 - h*0.65;
     }
     pos.needsUpdate = true; geo.attributes.color.needsUpdate = true;
     const attractor = strat === 'dissolve' ? new THREE.Vector3(1.2*(0.5+0.5*r), 0, 1.1*(0.5+0.5*r)) :
@@ -753,11 +755,14 @@ modules.push({
     const grad = this.pos.clone().sub(attractor).multiplyScalar(0.05);
     this.vel.add(grad.negate().add(noise)).multiplyScalar(0.92);
     this.pos.add(this.vel);
-    this.pos.y = 0.15;
+    this.pos.x = Math.max(-2.85, Math.min(2.85, this.pos.x));
+    this.pos.z = Math.max(-2.85, Math.min(2.85, this.pos.z));
+    const surfY = this.evalU ? this.evalU(this.pos.x, this.pos.z, strat, r) * 1.4 : 0;
+    this.pos.y = surfY + 0.14;
     this.meshRefs.particle.position.copy(this.pos);
     this.trailPts.unshift(this.pos.clone());
     if (this.trailPts.length > 120) this.trailPts.pop();
-    this.meshRefs.trail.forEach((s, i) => { if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y = 0.1; s.visible = true; } else s.visible = false; });
+    this.meshRefs.trail.forEach((s, i) => { if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y -= 0.06; s.visible = true; } else s.visible = false; });
     const cov = strat === 'dissolve' ? 0.94*(0.5+0.5*r) : strat === 'solve' ? 0.72 : strat === 'resolve' ? 0.65 : 0.3;
     const relapse = strat === 'dissolve' ? 0.05*(1-r) : strat === 'solve' ? 0.35 : strat === 'resolve' ? 0.55 : 0.9;
     const capEff = strat === 'dissolve' ? 0.88 : strat === 'solve' ? 0.6 : strat === 'resolve' ? 0.35 : 0.1;
@@ -810,12 +815,15 @@ modules.push({
     const grad = this.pos.clone().sub(attractor).multiplyScalar(0.08);
     this.vel.add(grad.negate().add(noise)).multiplyScalar(0.90);
     this.pos.add(this.vel);
-    this.pos.y = 0.15;
+    this.pos.x = Math.max(-2.85, Math.min(2.85, this.pos.x));
+    this.pos.z = Math.max(-2.85, Math.min(2.85, this.pos.z));
+    const surfY = this.evalU ? this.evalU(this.pos.x, this.pos.z, strat, r) * 1.4 : 0;
+    this.pos.y = surfY + 0.14;
     this.meshRefs.particle.position.copy(this.pos);
     this.trailPts.unshift(this.pos.clone());
     if (this.trailPts.length > 120) this.trailPts.pop();
     this.meshRefs.trail.forEach((s, i) => {
-      if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y = 0.1; s.visible = true; }
+      if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y -= 0.06; s.visible = true; }
       else s.visible = false;
     });
   },
