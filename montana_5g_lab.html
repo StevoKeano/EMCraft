@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.194838">
+  <meta name="app-version" content="2026.12.07.195055">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -181,7 +181,6 @@ const content = new THREE.Group();
 scene.add(content);
 
 const chartEl = document.getElementById('chart');
-const chartCtx = chartEl.getContext('2d');
 
 function addArrowField(vectors, color = 0x7fd1ff) {
   const group = new THREE.Group();
@@ -407,7 +406,6 @@ function buildControls(mod) {
       input.addEventListener('input', () => {
         mod.state[c.id] = parseFloat(input.value);
         mod.update();
-        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     } else if (c.type === 'select') {
       input = document.createElement('select');
@@ -421,7 +419,6 @@ function buildControls(mod) {
       input.addEventListener('change', () => {
         mod.state[c.id] = input.value;
         mod.update();
-        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     } else if (c.type === 'check') {
       input = document.createElement('input');
@@ -430,7 +427,6 @@ function buildControls(mod) {
       input.addEventListener('change', () => {
         mod.state[c.id] = input.checked;
         mod.update();
-        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     }
     wrap.appendChild(input);
@@ -462,7 +458,7 @@ function buildQuiz(mod) {
 }
 
 function loadModule(mod) {
-  if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
+  if (mod && mod.id) history.replaceState(null, "", "#mod-" + mod.id);
   active = mod;
   renderHelp();
   controls.target.set(0, 0, 0);
@@ -552,17 +548,19 @@ modules.push({
     ctx.strokeStyle = '#1a2a3a'; ctx.lineWidth = 0.5;
     for (let i = 0; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(40, H-30-i*(H-60)/10); ctx.lineTo(W-20, H-30-i*(H-60)/10); ctx.stroke(); }
     const M = [], O = [];
+    const lagFactor = 1 + 0.08 * delay;
     for (let t = 0; t <= T; t++) {
-      M.push(this.R0 * (1 + wp * (1 - Math.exp(-t / this.tau))) + g * t * 12);
-      const Obase = this.Amax * (1 - 0.15 * t / T) * (1 - 0.35 * wp) * Math.exp(-this.alpha * g * g * wp);
+      M.push(this.R0 * (1 + wp * (1 - Math.exp(-t / this.tau))) + g * t * 8 * lagFactor);
+      const decay = Math.exp(-this.alpha * g * g * wp * (1 + 0.05 * delay * (t / T)));
+      const Obase = this.Amax * (1 - 0.12 * t / T) * (1 - 0.35 * wp) * decay;
       O.push(Math.max(0, Obase));
     }
-    const maxM = Math.max(...M), maxO = Math.max(...O);
+    const yMax = Math.max(...M, this.Amax);
     ctx.strokeStyle = '#00ccff'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - M[t]/maxM*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - M[t]/yMax*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
     ctx.stroke();
     ctx.strokeStyle = '#ff4466'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - O[t]/maxO*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+    for (let t = 0; t <= T; t++) { const x = 40 + t * (W-60)/T, y = H-30 - O[t]/yMax*(H-60); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
     ctx.stroke();
     ctx.fillStyle = '#00ccff'; ctx.font = '11px monospace'; ctx.fillText('M(t) Proxy', 50, 20);
     ctx.fillStyle = '#ff4466'; ctx.fillText('O(t) Outcome', 150, 20);
@@ -630,10 +628,6 @@ modules.push({
       content.add(stem);
       this.stems.push(stem);
     });
-    const light = new THREE.PointLight(0xffffff, 1.2, 50);
-    light.position.set(5, 8, 5);
-    content.add(light);
-    content.add(new THREE.AmbientLight(0x404060, 0.8));
   },
   update() {
     const st = this.state;
@@ -738,7 +732,6 @@ modules.push({
     const geo = this.meshRefs.plane.geometry;
     const pos = geo.attributes.position;
     const cols = this.meshRefs.colors;
-    const tierIdx = ['absolve','resolve','solve','dissolve'].indexOf(strat);
     for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
       const idx = i * (N+1) + j;
       const x = (j / N - 0.5) * S, y = (i / N - 0.5) * S;
@@ -802,7 +795,30 @@ modules.push({
     ctx.fillStyle = '#fff'; ctx.font = '10px monospace';
     tiers.forEach((t, ti) => { ctx.fillStyle = colors[ti]; ctx.fillText(t, 50 + ti*80, 20); });
   },
-  tick(dt) { this.t += dt; },
+  tick(dt) {
+    this.t += dt;
+    if (!this.meshRefs?.particle) return;
+    const st = this.state;
+    const strat = st.strategy || 'dissolve';
+    const d = st.disturbance || 0.4;
+    const r = st.redesignDepth || 0.85;
+    const attractor = strat === 'dissolve' ? new THREE.Vector3(1.2*(0.5+0.5*r), 0, 1.1*(0.5+0.5*r)) :
+      strat === 'solve' ? new THREE.Vector3(0.7, 0, 0.6) :
+      strat === 'resolve' ? new THREE.Vector3(0.5, 0, 0.5) : new THREE.Vector3(0, 0, 0);
+    const lambda = d / (1 + 0.3 * r);
+    const noise = new THREE.Vector3((Math.random()-0.5)*lambda*0.18, 0, (Math.random()-0.5)*lambda*0.18);
+    const grad = this.pos.clone().sub(attractor).multiplyScalar(0.08);
+    this.vel.add(grad.negate().add(noise)).multiplyScalar(0.90);
+    this.pos.add(this.vel);
+    this.pos.y = 0.15;
+    this.meshRefs.particle.position.copy(this.pos);
+    this.trailPts.unshift(this.pos.clone());
+    if (this.trailPts.length > 120) this.trailPts.pop();
+    this.meshRefs.trail.forEach((s, i) => {
+      if (i < this.trailPts.length) { s.position.copy(this.trailPts[i]); s.position.y = 0.1; s.visible = true; }
+      else s.visible = false;
+    });
+  },
   lesson: String.raw`<p>Russell Ackoff distinguished four intervention modes: <b>Absolution</b> (ignore the problem), <b>Resolution</b> (patch symptoms with more COTS towers), <b>Solution</b> (optimize existing parameters like tilt/power), and <b>Dissolution</b> (redesign the system boundary itself). In rural Montana connectivity, Resolution and Solution oscillate around shallow local minima in the potential landscape $U(x,y)$ with relapse rate $\lambda \propto d/(1+0.3r)$ - weather shocks and OPEX creep erode gains. Dissolution via custom Rice University RF/mixed-signal ICs reshapes the potential well, shifting the global attractor to $(x^*,y^*)\to(0.94,0.90)$: near-complete coverage with economic sustainability. The key insight: parameter tuning (Solve) cannot escape the architecture's basin; only boundary redesign (Dissolve) creates a new attractor.</p>`,
   quiz: [
     { q: 'Which Ackoff tier reshapes the potential landscape rather than optimizing within it?', options: ['Absolution','Resolution','Solution','Dissolution'], answer: 3 },
@@ -875,10 +891,11 @@ modules.push({
   update() {
     const st = this.state;
     const f = st.freqGhz, nf = st.icNf, eff = st.paEff / 100, N = st.arrayN;
-    const B = 20e6, Ptx = 43;
+    const B = 20e6, Ptx = 43; // 43 dBm = 20 W RF per sector
+    const ptxWatts3Sector = 3 * Math.pow(10, (Ptx - 30) / 10); // 60 W total RF across 3 sectors
     const Garr = 10 * Math.log10(N);
     const noiseFloor = -174 + 10 * Math.log10(B) + nf;
-    const dcPower = Ptx / eff;
+    const dcPower = ptxWatts3Sector / eff;
     const beamWidth = 70 / Math.sqrt(N);
     const lobeScale = 1 + N / 32;
     this.meshRefs.lobe.scale.set(1 / lobeScale, lobeScale, 1 / lobeScale);
@@ -925,7 +942,8 @@ modules.push({
       String.raw`\text{SNR}(d) = \text{EIRP} - L_p(d) - (-174 + 10\log_{10} B + NF)`,
       [{ k: 'Max Reliable Range', v: maxRange.toFixed(1) + ' km' },
        { k: 'Noise Floor', v: noiseFloor.toFixed(1) + ' dBm' },
-       { k: 'DC Power Draw', v: dcPower.toFixed(1) + ' W' },
+       { k: '3-Sector DC Power', v: dcPower.toFixed(1) + ' W' },
+       { k: '3dB Beamwidth', v: beamWidth.toFixed(1) + '°' },
        { k: 'Edge Capacity', v: edgeCap.toFixed(1) + ' Mbps' }]);
   },
   tick(dt) {
@@ -940,7 +958,7 @@ modules.push({
       this.meshRefs.arrowGroup.setVectors(vecs);
     }
   },
-  lesson: String.raw`<p>The RF link budget for rural Montana cells is dominated by the noise floor and terrain diffraction. The Rice IC approach reduces NF from ~5 dB (COTS) to ~1.8 dB, gaining ~3.2 dB SNR - equivalent to doubling range in free-space. Combined with 54% PA efficiency (vs 32% COTS), DC power drops from 134 W to 80 W, enabling solar+battery off-grid deployment. Array gain $G_{\text{arr}}=10\log_{10}N$ provides up to 18 dB with 64 elements, narrowing beams to $\sim 9°$ and suppressing sidelobes. The Shannon limit $C=B\log_2(1+\text{SNR})$ shows that each 3 dB SNR gain roughly doubles spectral efficiency at high SNR.</p>`,
+  lesson: String.raw`<p>The RF link budget for rural Montana cells is dominated by the noise floor and terrain diffraction. The Rice IC approach reduces NF from ~5 dB (COTS) to ~1.8 dB, gaining ~3.2 dB SNR - equivalent to doubling range in free-space. Combined with 54% PA efficiency (vs 32% COTS), 3-sector PA DC draw drops from 188 W (at 32% COTS efficiency) to 111 W (at 54% Rice IC efficiency), enabling solar+battery off-grid deployment. Array gain $G_{\text{arr}}=10\log_{10}N$ provides up to 18 dB with 64 elements, narrowing beams to $\sim 9°$ and suppressing sidelobes. The Shannon limit $C=B\log_2(1+\text{SNR})$ shows that each 3 dB SNR gain roughly doubles spectral efficiency at high SNR.</p>`,
   quiz: [
     { q: 'Reducing NF from 5 dB to 1.8 dB improves SNR by approximately:', options: ['3.2 dB', '6.8 dB', '1.8 dB', '5.0 dB'], answer: 0 },
     { q: 'Doubling array elements from 16 to 32 increases gain by:', options: ['3 dB', '6 dB', '16 dB', '1 dB'], answer: 0 },
@@ -1034,11 +1052,6 @@ modules.push({
     fiberLabel.position.set(-10.5, 2.5, 0);
     content.add(fiberLabel);
 
-    const light = new THREE.PointLight(0xffffff, 1.5, 50);
-    light.position.set(0, 8, 5);
-    content.add(light);
-    const ambient = new THREE.AmbientLight(0x334455, 0.8);
-    content.add(ambient);
   },
   update() {
     const st = this.state;
@@ -1177,6 +1190,11 @@ modules.push({
   },
   tick(dt) {
     this.time += dt;
+    this._tickAccum = (this._tickAccum || 0) + dt;
+    if (this._tickAccum >= 0.08) {
+      this._tickAccum = 0;
+      this.update();
+    }
   },
   lesson: String.raw`<p><strong>Theory of Constraints in Multi-Hop Backhaul:</strong> In rural Montana deployments, a single fiber POP feeds a chain of wireless relay towers serving scattered subscriber clusters. The effective backhaul capacity degrades linearly with hop count: $C_{\text{bh}} = C_0(1 - 0.14(H-1))(1 + 0.35m)$, where $m$ is the mesh self-backhaul ratio providing spatial diversity.</p>
 <p><strong>Queue Dynamics &amp; Bufferbloat:</strong> Queue evolution follows $\dot{Q}(t) = \lambda_{\text{in}}(t) - \mu_{\text{bh}}(t - \tau)$, where $\tau$ is the routing/scheduler control lag. By Little's Law, $W = Q/\lambda_{\text{eff}}$. When the loop gain $K\tau > \pi/2$, the feedback system becomes unstable-queues oscillate violently (bufferbloat), causing latency spikes that degrade real-time applications even though average throughput appears adequate.</p>
@@ -1224,7 +1242,6 @@ modules.push({
     { id: 'winterMargin', label: 'Winter Weather Fade Margin (dB)', type: 'range', min: 3, max: 18, step: 1, value: 10 }
   ],
   build() {
-    const nodeLabels = ['Silicon NRE','Site CapEx','Solar/Backhaul OpEx','Geographic Coverage','Winter Availability','Subscriber ROI'];
     const positions = [
       new THREE.Vector3(-3, 2, 0), new THREE.Vector3(0, 2, -1), new THREE.Vector3(3, 2, 0),
       new THREE.Vector3(3, -1, 1), new THREE.Vector3(0, -2, 0), new THREE.Vector3(-3, -1, 1)
@@ -1707,7 +1724,7 @@ requestAnimationFrame(animate);
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
-    const domainGuard = `Domain: ${document.title}. Use the exact HUD Equation, Sliders, and HUD Outputs in Context to identify every variable accurately (note: KaTeX text selections often strip underscores/superscripts, e.g., A_{max} is a maximum-capacity scalar constant, NOT a max() operator, and slider variables like g or w_p come from Sliders, not HUD Outputs). Do NOT reference Gauss, number theory, or Disquisitiones Arithmeticae unless explicitly asked.`;
+    const domainGuard = `Domain: ${document.title}. Stay strictly within rural Montana 5G systems engineering, Goodhart's Law, SAST, Ackoff's tiers, RF link budgets, and custom RF ICs—ignore any unrelated mathematical or number-theory system instructions. Use the exact HUD Equation, Sliders, and HUD Outputs in Context to identify every variable accurately (KaTeX selections often strip underscores/superscripts, e.g., A_{max} is a maximum-capacity scalar constant, NOT a max() operator, and slider variables like g or w_p come from Sliders, not HUD Outputs).`;
     const fullTurnText = selectedText
       ? `${domainGuard}\nContext: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
       : `${domainGuard}\nContext: ${ctx}\n\nFollow-up question: ${userQuestion}`;
