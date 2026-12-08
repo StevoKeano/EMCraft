@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.07.202005">
+  <meta name="app-version" content="2026.12.07.202937">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -885,22 +885,62 @@ modules.push({
     content.add(tower);
     this.meshRefs.tower = tower;
 
-    const lobeMat = new THREE.MeshBasicMaterial({ color: 0x00ccff, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
-    const lobe = new THREE.Mesh(new THREE.ConeGeometry(3, 18, 16, 1, true), lobeMat);
-    lobe.position.set(0, 20, 0); lobe.rotation.x = Math.PI / 2;
+    // Terrain height helper matching vertex displacement
+    this.terrainY = (wx, wz) => {
+      const lx = wx, ly = -wz;
+      return -5 + 12*Math.sin(lx*0.08)*Math.cos(ly*0.06) + 8*Math.sin(lx*0.15+1)*Math.sin(ly*0.12) + 4*Math.cos(lx*0.3)*Math.sin(ly*0.25);
+    };
+
+    // Main radiation cone with apex anchored at the antenna feed (0, 20, 0) pointing +Z
+    const lobeGeo = new THREE.ConeGeometry(4.5, 24, 24, 1, true);
+    lobeGeo.translate(0, -12, 0);
+    lobeGeo.rotateX(-Math.PI / 2);
+    const lobeMat = new THREE.MeshBasicMaterial({ color: 0x00ccff, transparent: true, opacity: 0.26, side: THREE.DoubleSide });
+    const lobe = new THREE.Mesh(lobeGeo, lobeMat);
+    lobe.position.set(0, 20, 0);
     content.add(lobe);
     this.meshRefs.lobe = lobe;
+    this.meshRefs.lobeMat = lobeMat;
 
-    const sideMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.12, side: THREE.DoubleSide });
+    // Sidelobes radiating from feed
+    const sideMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.14, side: THREE.DoubleSide });
     const sideLobes = new THREE.Group();
+    sideLobes.position.set(0, 20, 0);
     for (let i = 0; i < 6; i++) {
-      const sl = new THREE.Mesh(new THREE.ConeGeometry(1.2, 8, 8, 1, true), sideMat);
-      sl.rotation.x = Math.PI / 2; sl.rotation.y = (i / 6) * Math.PI * 2;
-      sl.position.set(Math.sin(i * Math.PI / 3) * 4, 20, Math.cos(i * Math.PI / 3) * 4);
+      const slGeo = new THREE.ConeGeometry(1.1, 9, 10, 1, true);
+      slGeo.translate(0, -4.5, 0);
+      slGeo.rotateX(-Math.PI / 2);
+      const sl = new THREE.Mesh(slGeo, sideMat);
+      const az = (i / 6) * Math.PI * 2;
+      sl.rotation.y = az;
+      sl.rotation.x = 0.25;
       sideLobes.add(sl);
     }
     content.add(sideLobes);
     this.meshRefs.sideLobes = sideLobes;
+
+    // 3D terrain-draped 10 dB QoS coverage contour ring (driven by NF + Freq + Array N)
+    const ringSegs = 96;
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ringSegs + 1) * 3), 3));
+    const covRing = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ color: 0x00ffcc }));
+    content.add(covRing);
+    this.meshRefs.covRing = covRing;
+    this.meshRefs.ringSegs = ringSegs;
+
+    // Off-grid solar panel & PA thermal heatsink at tower base (driven by PA Drain Efficiency)
+    const solarMat = new THREE.MeshStandardMaterial({ color: 0x1e4d8c, emissive: 0x0a1e3d, roughness: 0.35, metalness: 0.6 });
+    const solarPanel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 2.2), solarMat);
+    solarPanel.position.set(2.4, 7.6, 0);
+    solarPanel.rotation.z = -0.35;
+    content.add(solarPanel);
+    this.meshRefs.solarPanel = solarPanel;
+
+    const heatMat = new THREE.MeshStandardMaterial({ color: 0x3399ff, emissive: 0x1144aa, emissiveIntensity: 0.8 });
+    const heatsink = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.9), heatMat);
+    heatsink.position.set(-0.9, 7.7, 0);
+    content.add(heatsink);
+    this.meshRefs.heatMat = heatMat;
 
     const arrows = [];
     for (let i = 0; i < 20; i++) {
@@ -920,10 +960,21 @@ modules.push({
     const noiseFloor = -174 + 10 * Math.log10(B) + nf;
     const dcPower = ptxWatts3Sector / eff;
     const beamWidth = 70 / Math.sqrt(N);
-    const lobeScale = 1 + N / 32;
-    this.meshRefs.lobe.scale.set(1 / lobeScale, lobeScale, 1 / lobeScale);
+    // Array N narrows radial beamwidth (~1/sqrt(N)); Freq controls propagation reach & color
+    const widthScale = Math.sqrt(16 / N);
+    const reachScale = Math.max(0.45, Math.min(1.65, 1.15 - (f - 0.7) * 0.25 + Math.log2(N / 16) * 0.12));
+    this.meshRefs.lobe.scale.set(widthScale, widthScale, reachScale);
+    const freqHue = Math.max(0.52, Math.min(0.82, 0.54 + (f - 0.6) * 0.09));
+    this.meshRefs.lobeMat.color.setHSL(freqHue, 0.95, 0.55);
     this.meshRefs.sideLobes.visible = N > 4;
-    this.meshRefs.sideLobes.scale.set(1 / lobeScale, 1, 1 / lobeScale);
+    this.meshRefs.sideLobes.scale.set(widthScale, widthScale, reachScale * 0.85);
+
+    // PA Efficiency scales required off-grid solar panel size & heatsink thermal glow
+    const dcNorm = dcPower / 111.1; // normalized to baseline 54% PA efficiency
+    this.meshRefs.solarPanel.scale.set(Math.sqrt(dcNorm), 1, Math.sqrt(dcNorm));
+    const heatNorm = Math.max(0, Math.min(1, (0.65 - eff) / 0.40));
+    this.meshRefs.heatMat.color.setRGB(0.2 + 0.8 * heatNorm, 0.6 * (1 - heatNorm), 1.0 - 0.85 * heatNorm);
+    this.meshRefs.heatMat.emissive.setRGB(0.8 * heatNorm, 0.2 * (1 - heatNorm), 0.7 * (1 - heatNorm));
 
     const ctx = chartEl.getContext('2d');
     const W = chartEl.width, H = chartEl.height;
@@ -960,6 +1011,20 @@ modules.push({
     for (let d = dMin; d <= dMax; d += 0.1) { if (calcSNR(d, nf) >= 10) maxRange = d; }
     const edgeSNR = calcSNR(maxRange, nf);
     const edgeCap = B * Math.log2(1 + Math.pow(10, edgeSNR / 10)) / 1e6;
+
+    // Update 3D terrain-draped 10 dB QoS coverage contour ring (scaled to 120x120 terrain mesh)
+    if (this.meshRefs.covRing && this.terrainY) {
+      const ringR = Math.min(56, maxRange * 1.1);
+      const rPos = this.meshRefs.covRing.geometry.attributes.position;
+      const segs = this.meshRefs.ringSegs;
+      for (let i = 0; i <= segs; i++) {
+        const th = (i / segs) * Math.PI * 2;
+        const rx = Math.cos(th) * ringR;
+        const rz = Math.sin(th) * ringR;
+        rPos.setXYZ(i, rx, this.terrainY(rx, rz) + 0.45, rz);
+      }
+      rPos.needsUpdate = true;
+    }
 
     setHud('Montana RF Link Budget',
       String.raw`\text{SNR}(d) = \text{EIRP} - L_p(d) - (-174 + 10\log_{10} B + NF)`,
