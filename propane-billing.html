@@ -280,7 +280,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.132147">
+  <meta name="app-version" content="2026.12.10.132334">
 </head>
 <body>
 <header>
@@ -565,7 +565,15 @@ const MarketFeed = (() => {
     const from = Math.max(0, hi - 179);
     const pts = [];
     for (let i = from; i <= hi; i++) {
-      pts.push({ iso: isoForIndex(i), price: pricePerGalForIndex(i), inWindow: i >= lo && i <= hi });
+      const iso = isoForIndex(i);
+      const live = liveFeedMap.get(iso);
+      pts.push({
+        iso,
+        price: pricePerGalForIndex(i),
+        hdd: hddForIndex(i),
+        isLive: Boolean(live && live.spot !== null),
+        inWindow: i >= lo && i <= hi,
+      });
     }
     return { points: pts, windowLo: Math.max(from, lo), windowHi: hi };
   }
@@ -750,151 +758,228 @@ const AnalogInstrumentation = (() => {
  * and hover readout.
  * ============================================================ */
 const ChartCanvas = (() => {
-  const canvas = document.getElementById("chart");
-  const ctx = canvas.getContext("2d");
-  let data = null; // { points, windowLo, windowHi }
-  let hoverX = null;
-  let rafPending = false;
+  let canvas = null;
+  let data = null;
+  let hoverIdx = -1;
 
-  function scheduleDraw() {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => { rafPending = false; draw(); });
+  function pad() {
+    return { left: 54, right: 16, top: 18, bottom: 28 };
   }
 
-  function resizeBackingStore() {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+  function layout(w, h) {
+    const p = pad();
+    const plotW = Math.max(10, w - p.left - p.right);
+    const plotH = Math.max(10, h - p.top - p.bottom);
+    const pts = data?.points || [];
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const pt of pts) {
+      if (pt.price < minY) minY = pt.price;
+      if (pt.price > maxY) maxY = pt.price;
     }
+    if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+      minY = 0.5;
+      maxY = 1.5;
+    }
+    const span = Math.max(0.02, maxY - minY);
+    minY = Math.max(0, minY - span * 0.12);
+    maxY = maxY + span * 0.14;
+
+    const xOf = (idx) => p.left + (pts.length <= 1 ? plotW / 2 : (idx / (pts.length - 1)) * plotW);
+    const yOf = (val) => p.top + plotH - ((val - minY) / (maxY - minY)) * plotH;
+    return { p, plotW, plotH, pts, minY, maxY, xOf, yOf };
   }
 
   function draw() {
-    resizeBackingStore();
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    const W = canvas.width / dpr;
-    const H = canvas.height / dpr;
+    const w = Math.max(260, Math.round(rect.width || canvas.clientWidth || 640));
+    const h = Math.max(160, Math.round(rect.height || canvas.clientHeight || 220));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#0f1420";
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, w, h);
 
-    if (!data || data.points.length === 0) {
-      ctx.fillStyle = "#7f8ca6";
-      ctx.font = "12px monospace";
-      ctx.fillText("no chart data", 12, 20);
+    const { p, plotW, plotH, pts, minY, maxY, xOf, yOf } = layout(w, h);
+
+    // Horizontal grid & exact Y-axis labels ($/gal)
+    ctx.font = "11px monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const ticks = 4;
+    for (let t = 0; t <= ticks; t++) {
+      const val = minY + ((maxY - minY) * t) / ticks;
+      const y = yOf(val);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p.left, y);
+      ctx.lineTo(p.left + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("$" + val.toFixed(3), p.left - 6, y);
+    }
+
+    if (!pts.length) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "center";
+      ctx.fillText("No chart data in window", p.left + plotW / 2, p.top + plotH / 2);
       ctx.restore();
       return;
     }
 
-    const pts = data.points;
-    const prices = pts.map((p) => p.price);
-    const minP = Math.min(...prices) - 0.1;
-    const maxP = Math.max(...prices) + 0.1;
-    const padL = 46, padR = 10, padT = 14, padB = 26;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-    const xFor = (i) => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
-    const yFor = (p) => padT + (1 - (p - minP) / (maxP - minP)) * plotH;
-
-    // gridlines + axis labels
-    ctx.strokeStyle = "#24304a";
-    ctx.fillStyle = "#7f8ca6";
-    ctx.font = "10px monospace";
-    ctx.lineWidth = 1;
-    for (let g = 0; g <= 4; g++) {
-      const p = minP + ((maxP - minP) * g) / 4;
-      const y = yFor(p);
+    // Shaded active billing window
+    let winStart = -1;
+    let winEnd = -1;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].inWindow) {
+        if (winStart === -1) winStart = i;
+        winEnd = i;
+      }
+    }
+    if (winStart !== -1 && winEnd >= winStart) {
+      const x0 = xOf(winStart);
+      const x1 = xOf(winEnd);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.fillRect(x0, p.top, Math.max(2, x1 - x0), plotH);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.moveTo(padL, y);
-      ctx.lineTo(W - padR, y);
+      ctx.moveTo(x0, p.top);
+      ctx.lineTo(x0, p.top + plotH);
+      ctx.moveTo(x1, p.top);
+      ctx.lineTo(x1, p.top + plotH);
       ctx.stroke();
-      ctx.fillText("$" + p.toFixed(2), 4, y + 3);
-    }
-    const step = Math.max(1, Math.floor(pts.length / 6));
-    for (let i = 0; i < pts.length; i += step) {
-      ctx.fillText(pts[i].iso.slice(5), xFor(i) - 16, H - 8);
-    }
-
-    // shaded billing window [begin -> end]
-    const loIdx = pts.findIndex((p) => p.inWindow);
-    let hiIdx = -1;
-    for (let i = pts.length - 1; i >= 0; i--) { if (pts[i].inWindow) { hiIdx = i; break; } }
-    if (loIdx >= 0 && hiIdx >= loIdx) {
-      ctx.fillStyle = "rgba(245, 166, 35, 0.14)";
-      const x0 = xFor(loIdx);
-      const x1 = xFor(hiIdx);
-      ctx.fillRect(x0, padT, Math.max(2, x1 - x0), plotH);
-      ctx.strokeStyle = "rgba(245, 166, 35, 0.55)";
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + plotH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x1, padT); ctx.lineTo(x1, padT + plotH); ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // price line
-    ctx.strokeStyle = "#37d0c4";
-    ctx.lineWidth = 1.6;
+    // Unsmoothed daily polyline (exact straight segments between daily postings, no Bezier smoothing)
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.75;
+    ctx.lineJoin = "miter";
     ctx.beginPath();
-    pts.forEach((p, i) => {
-      const x = xFor(i), y = yFor(p.price);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
+    for (let i = 0; i < pts.length; i++) {
+      const x = xOf(i);
+      const y = yOf(pts[i].price);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
     ctx.stroke();
 
-    // hover crosshair + readout
-    if (hoverX !== null && hoverX >= padL && hoverX <= W - padR) {
-      const i = Math.round(((hoverX - padL) / plotW) * (pts.length - 1));
-      const ci = Math.min(pts.length - 1, Math.max(0, i));
-      const x = xFor(ci);
-      ctx.strokeStyle = "rgba(215, 224, 240, 0.5)";
-      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-      ctx.fillStyle = "#f5a623";
-      ctx.beginPath(); ctx.arc(x, yFor(pts[ci].price), 3.5, 0, Math.PI * 2); ctx.fill();
-      const label = pts[ci].iso + "  $" + pts[ci].price.toFixed(2) + "/gal";
-      ctx.font = "12px monospace";
-      const tw = ctx.measureText(label).width;
-      const bx = Math.min(W - padR - tw - 12, Math.max(padL, x + 8));
-      ctx.fillStyle = "rgba(11, 14, 20, 0.9)";
-      ctx.fillRect(bx, padT + 4, tw + 12, 20);
-      ctx.strokeStyle = "#24304a";
-      ctx.strokeRect(bx, padT + 4, tw + 12, 20);
-      ctx.fillStyle = "#d7e0f0";
-      ctx.fillText(label, bx + 6, padT + 18);
+    // Daily vertex dots so exact daily steps/flat weekends are visible
+    for (let i = 0; i < pts.length; i++) {
+      const x = xOf(i);
+      const y = yOf(pts[i].price);
+      ctx.fillStyle = pts[i].inWindow ? "#7dd3fc" : "rgba(56, 189, 248, 0.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, pts.length <= 65 ? 2.2 : 1.3, 0, Math.PI * 2);
+      ctx.fill();
     }
+
+    // X-axis date labels
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const labelIdxs = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+    for (const idx of new Set(labelIdxs)) {
+      ctx.fillText(pts[idx].iso, xOf(idx), p.top + plotH + 8);
+    }
+
+    // Exact daily hover crosshair & readout (snapped strictly to nearest daily index)
+    if (hoverIdx >= 0 && hoverIdx < pts.length) {
+      const pt = pts[hoverIdx];
+      const hx = xOf(hoverIdx);
+      const hy = yOf(pt.price);
+
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.moveTo(hx, p.top);
+      ctx.lineTo(hx, p.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const tr = parseFloat(document.getElementById("transport-gal")?.value) || 0;
+      const dist = parseFloat(document.getElementById("distribution-gal")?.value) || 0;
+      const delivered = pt.price + tr + dist;
+      const tag = pt.isLive ? "FRED" : "Model";
+      const line1 = `${pt.iso} (${tag})`;
+      const line2 = `MB Spot: $${pt.price.toFixed(4)}/gal · Deliv: $${delivered.toFixed(4)}/gal · HDD: ${pt.hdd.toFixed(1)}`;
+
+      ctx.font = "11.5px monospace";
+      const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 18;
+      const boxH = 40;
+      let bx = hx + 10;
+      if (bx + boxW > w - 8) bx = hx - boxW - 10;
+      bx = Math.max(8, bx);
+      const by = Math.max(p.top + 2, Math.min(p.top + plotH - boxH - 2, hy - boxH / 2));
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(line1, bx + 9, by + 6);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText(line2, bx + 9, by + 22);
+    }
+
     ctx.restore();
+  }
+
+  function handleMove(ev) {
+    if (!canvas || !data?.points?.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const { p, plotW, pts } = layout(rect.width, rect.height);
+    const relX = ev.clientX - rect.left - p.left;
+    const ratio = Math.max(0, Math.min(1, relX / plotW));
+    const idx = Math.round(ratio * (pts.length - 1));
+    if (idx !== hoverIdx) {
+      hoverIdx = idx;
+      draw();
+    }
+  }
+
+  function init() {
+    canvas = document.getElementById("price-chart") || document.querySelector("canvas");
+    if (!canvas) return;
+    canvas.addEventListener("mousemove", handleMove);
+    canvas.addEventListener("mouseleave", () => {
+      hoverIdx = -1;
+      draw();
+    });
+    window.addEventListener("resize", draw);
+    draw();
   }
 
   function setData(next) {
     data = next;
-    scheduleDraw();
+    hoverIdx = -1;
+    draw();
   }
 
-  function setHover(cssX) {
-    hoverX = cssX;
-    scheduleDraw();
-  }
-
-  function init() {
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => scheduleDraw()).observe(canvas);
-    } else {
-      window.addEventListener("resize", scheduleDraw);
-    }
-    canvas.addEventListener("mousemove", (ev) => {
-      const rect = canvas.getBoundingClientRect();
-      setHover(ev.clientX - rect.left);
-    });
-    canvas.addEventListener("mouseleave", () => setHover(null));
-    scheduleDraw();
-  }
-
-  return Object.freeze({ init, setData, scheduleDraw });
+  return Object.freeze({ init, setData, draw });
 })();
 
 /* ============================================================
