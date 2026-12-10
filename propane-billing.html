@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.135945">
+  <meta name="app-version" content="2026.12.10.140418">
 </head>
 <body>
 <header>
@@ -813,7 +813,7 @@ const AnalogInstrumentation = (() => {
 
   function setSpread(deltaPerGal) {
     if (Number.isFinite(deltaPerGal)) {
-      spreadDigital.textContent = "\u0394 $" + (deltaPerGal >= 0 ? "+" : "\u2212") + Math.abs(deltaPerGal).toFixed(2);
+      spreadDigital.textContent = "\u0394 $" + (deltaPerGal >= 0 ? "+" : "\u2212") + Math.abs(deltaPerGal).toFixed(3);
       setNeedle("spread", fractionToAngle((deltaPerGal + 1.5) / 3)); // scale: -1.5..+1.5
     } else {
       spreadDigital.textContent = "\u0394 $--.--";
