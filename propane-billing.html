@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.135238">
+  <meta name="app-version" content="2026.12.10.135827">
 </head>
 <body>
 <header>
@@ -1975,28 +1975,36 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   let dismissed = false;
 
   function hardReloadToVersion(ver) {
+    if (banner) banner.style.display = 'none';
+    const targetVer = (ver && ver !== CURRENT_VERSION) ? ver : `${CURRENT_VERSION}-${Date.now()}`;
     const url = new URL(window.location.href);
-    url.searchParams.set('v', ver);
+    url.searchParams.set('v', targetVer);
+    url.searchParams.set('_cb', String(Date.now()));
     window.location.replace(url.toString());
   }
 
-  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
-  laterBtn.addEventListener('click', () => {
+  nowBtn?.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn?.addEventListener('click', () => {
     dismissed = true;
-    banner.style.display = 'none';
+    if (banner) banner.style.display = 'none';
   });
 
   async function checkForUpdate() {
-    if (dismissed || window.location.protocol === 'file:') return;
+    if (dismissed || !banner || window.location.protocol === 'file:') return;
     try {
       const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
       const resp = await fetch(checkUrl, { cache: 'no-store' });
       if (!resp.ok) return;
       const text = await resp.text();
       const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
-      if (match && match[1].trim() !== CURRENT_VERSION) {
-        latestVersion = match[1].trim();
-        banner.style.display = 'flex';
+      if (match) {
+        const remoteVer = match[1].trim();
+        if (remoteVer && remoteVer !== CURRENT_VERSION) {
+          latestVersion = remoteVer;
+          banner.style.display = 'flex';
+        } else {
+          banner.style.display = 'none';
+        }
       }
     } catch (_) {
       // Ignore offline/network blips
