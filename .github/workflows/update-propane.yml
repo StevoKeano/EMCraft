@@ -21,11 +21,9 @@ jobs:
           python-version: '3.13'
 
       - name: Fetch FRED & Open-Meteo data and push JSON
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 scripts/update_propane_data.py \
-            --keanapps-dir . \
-            --emcraft-dir . \
-            --cache-dir /tmp/propane-cache \
-            --override-file /tmp/no-overrides.json
+          python3 scripts/update_propane_data.py --keanapps-dir . --emcraft-dir .
