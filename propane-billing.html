@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.140418">
+  <meta name="app-version" content="2026.12.10.140734">
 </head>
 <body>
 <header>
@@ -1354,26 +1354,48 @@ const BillingController = (() => {
     const deltaDollars = actualTotal - modelTotal;
     const deltaPerGal = impliedDelivGal - modelDelivGal;
     const galRatio = stmtGal / Math.max(0.001, res.usageCCF);
-
-    // Economist overcharge rule: flag Overcharged only if actual delivered $/gal exceeds model $/gal by >$0.10/gal
+    // Economist overcharge rule: require BOTH actual > model ($ and $/gal) beyond tolerance.
+    // Never flag overcharged when actualTotal < modelTotal (negative deltaDollars).
     const overchargeTolGal = 0.10;
+    const overchargeTolUsd = 2.00;
     let verdictClass = "econ-badge-fair";
-    let verdictText = "Within Tolerance";
+    let verdictText = "Aligned Within Tolerance";
     let verdictReason = "";
 
-    if (deltaPerGal > overchargeTolGal && deltaDollars > 2.0) {
+    const isTrulyOvercharged =
+      deltaDollars > overchargeTolUsd &&
+      deltaPerGal > overchargeTolGal &&
+      actualTotal > modelTotal;
+
+    const isBelowBenchmark =
+      deltaDollars < -overchargeTolUsd ||
+      deltaPerGal < -overchargeTolGal ||
+      actualTotal < modelTotal;
+
+    if (isTrulyOvercharged) {
       verdictClass = "econ-badge-over";
       verdictText = "Likely Overcharged";
-      verdictReason = `Actual delivered rate ($${fmt(impliedDelivGal, 4)}/gal) exceeds the ${state.avgMode} benchmark ($${fmt(modelDelivGal, 4)}/gal) by +$${fmt(deltaPerGal, 4)}/gal (+$${fmt(deltaDollars, 2)} total). Implied margin is $${fmt(impliedMarginOnly, 4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
-    } else if (deltaPerGal < -overchargeTolGal && deltaDollars < -2.0) {
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ") exceeds benchmark ($" + fmt(modelTotal, 2) +
+        ") by +$" + fmt(deltaDollars, 2) + " (+$" + fmt(deltaPerGal, 4) + "/gal vapor rate). " +
+        "Implied margin is $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal.";
+    } else if (isBelowBenchmark) {
       verdictClass = "econ-badge-below";
       verdictText = "Below Benchmark (Not Overcharged)";
-      verdictReason = `Actual bill ($${actualTotal.toFixed(2)}, or $${fmt(impliedDelivGal, 4)}/gal vapor rate) is $${Math.abs(deltaDollars).toFixed(2)} ($${Math.abs(deltaPerGal).toFixed(4)}/gal) below the ${state.avgMode} benchmark ($${modelTotal.toFixed(2)}). Implied margin above MB spot + transport is $${fmt(impliedMarginOnly, 4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ", or $" + fmt(impliedDelivGal, 4) + "/gal vapor rate) is " +
+        (deltaDollars < 0 ? "$" + fmt(Math.abs(deltaDollars), 2) + " below benchmark ($" + fmt(modelTotal, 2) + ")" : "at/above dollar benchmark ($" + fmt(modelTotal, 2) + ")") +
+        " with variable rate " + (deltaPerGal < 0 ? "$" + fmt(Math.abs(deltaPerGal), 4) + "/gal below" : "+$" + fmt(deltaPerGal, 4) + "/gal vs.") +
+        " model ($" + fmt(modelDelivGal, 4) + "/gal). Implied margin is $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal.";
     } else {
       verdictClass = "econ-badge-fair";
       verdictText = "Aligned Within Tolerance";
-      verdictReason = `Actual delivered rate ($${fmt(impliedDelivGal, 4)}/gal) is within ±$${overchargeTolGal.toFixed(2)}/gal of the ${state.avgMode} benchmark ($${fmt(modelDelivGal, 4)}/gal; Δ $${deltaDollars >= 0 ? "+" : ""}${fmt(deltaDollars, 2)}).`;
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ") is within ±$" + fmt(overchargeTolUsd, 2) +
+        " and ±$" + fmt(overchargeTolGal, 2) + "/gal of the " + state.avgMode +
+        " benchmark ($" + fmt(modelTotal, 2) + "; delta $" + (deltaDollars >= 0 ? "+" : "-") + fmt(Math.abs(deltaDollars), 2) + ").";
     }
+
 
     if (badgeEl) {
       badgeEl.className = `econ-badge ${verdictClass}`;
