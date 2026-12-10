@@ -269,9 +269,9 @@ const Conversions = Object.freeze({
   CCF_PER_GAL: 0.3639,
   THERMS_PER_GAL: 0.915,
   GAL_PER_CCF: 2.748,
+  // Derived, documented in the UI: 1 CCF = 2.748 gal * 0.915 therm/gal.
+  THERMS_PER_CCF: 2.748 * 0.915,
 });
-// Derived, documented in the UI: 1 CCF = 2.748 gal * 0.915 therm/gal.
-Conversions.THERMS_PER_CCF = Conversions.GAL_PER_CCF * Conversions.THERMS_PER_GAL;
 
 /* ============================================================
  * MarketFeed — deterministic synthetic daily propane market.
