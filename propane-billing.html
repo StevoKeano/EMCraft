@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.140734">
+  <meta name="app-version" content="2026.12.10.140930">
 </head>
 <body>
 <header>
@@ -1287,7 +1287,7 @@ const BillingController = (() => {
     } catch (_) {}
   }
 
-  function renderEconomistReport(res) {
+  function renderEconomistReport(res, variance = null) {
     const host = document.getElementById("economist-report");
     if (!host || !state || !res) return;
 
@@ -1298,23 +1298,52 @@ const BillingController = (() => {
     const histEl = document.getElementById("econ-history-wrap");
     const metaEl = document.getElementById("econ-cycle-meta");
 
-
     const safeNum = (v, fb = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fb);
     const fmt = (v, d = 4, fb = 0) => safeNum(v, fb).toFixed(d);
-    const galPerCcf = MarketFeed.CONVERSIONS?.ccf_to_gal || 2.748;
-    const modelGal = res.usageCCF * galPerCcf;
-    const isRefCycle = state.beginDate === "2026-10-25" && state.endDate === "2026-11-24" && Math.abs(res.usageCCF - 11.0) < 1e-6;
-    const stmtGal = isRefCycle ? 30.4 : modelGal;
-    const actualTotal = Number.isFinite(state.actualTotal) ? state.actualTotal : null;
-    const meterFee = Number(state.meterFee) || 0;
-    const transport = Number(state.transport) || 0;
-    const margin = Number(state.margin) || 0;
-    const taxPct = Number(state.taxPct) || 0;
 
-    const _rawSpot = typeof res.spotAvg === "number" && Number.isFinite(res.spotAvg) ? res.spotAvg : MarketFeed.averageOver(state.beginDate, state.endDate, state.avgMode);
-    const spotAvg = Number.isFinite(_rawSpot) ? _rawSpot : 0;
-    const modelDelivGal = (spotAvg + transport + margin) * (1 + taxPct / 100);
-    const modelTotal = modelGal * modelDelivGal + meterFee;
+    const readNum = (ids, fallback = 0) => {
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.value !== "") {
+          const n = parseFloat(el.value);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+      return fallback;
+    };
+
+    const usageCcf = safeNum(res.usageCCF, 0);
+    const modelGal = safeNum(res.usageGal, usageCcf * 2.748);
+    const isRefCycle =
+      state.beginDate === "2026-10-25" &&
+      state.endDate === "2026-11-24" &&
+      Math.abs(usageCcf - 11.0) < 1e-6;
+    const stmtGal = isRefCycle ? 30.4 : modelGal;
+
+    const meterFee = safeNum(
+      res.monthlyFee,
+      readNum(["meter-fee", "monthly-fee", "meterFee"], state.monthlyFee ?? 15)
+    );
+    const transport = safeNum(
+      res.transportPerGal,
+      readNum(["transport-gal", "transport-per-gal", "transport"], state.transportPerGal ?? 0.14)
+    );
+    const margin = safeNum(
+      res.distributionPerGal,
+      readNum(["distribution-gal", "distribution-margin", "margin"], state.distributionPerGal ?? 1.82)
+    );
+    const taxPct = readNum(["tax-rate", "tax-pct", "tax"], (safeNum(state.taxRate, 0)) * 100);
+
+    const rawActual =
+      state.actualTotal !== undefined && state.actualTotal !== null && Number.isFinite(state.actualTotal)
+        ? state.actualTotal
+        : readNum(["actual-total", "actual-bill", "actualTotal"], NaN);
+    const actualTotal = Number.isFinite(rawActual) ? rawActual : null;
+
+    const rawSpot = MarketFeed.averageOver(state.beginDate, state.endDate, state.avgMode);
+    const spotAvg = safeNum(res.commodityPerGal, safeNum(rawSpot, 0));
+    const modelDelivGal = safeNum(res.deliveredPerGal, (spotAvg + transport + margin) * (1 + taxPct / 100));
+    const modelTotal = safeNum(res.expectedTotal, modelGal * modelDelivGal + meterFee);
 
     const lo = Math.max(0, MarketFeed.indexOfDate(state.beginDate));
     const hi = Math.min(MarketFeed.SPAN_DAYS - 1, MarketFeed.indexOfDate(state.endDate));
@@ -1323,10 +1352,12 @@ const BillingController = (() => {
     let maxSpot = -Infinity;
     if (lo >= 0 && hi >= lo) {
       for (let i = lo; i <= hi; i++) {
-        totalHdd += MarketFeed.hddForIndex(i);
+        totalHdd += safeNum(MarketFeed.hddForIndex(i), 0);
         const sp = MarketFeed.pricePerGalForIndex(i);
-        if (sp < minSpot) minSpot = sp;
-        if (sp > maxSpot) maxSpot = sp;
+        if (Number.isFinite(sp)) {
+          if (sp < minSpot) minSpot = sp;
+          if (sp > maxSpot) maxSpot = sp;
+        }
       }
     }
 
@@ -1334,13 +1365,16 @@ const BillingController = (() => {
       metaEl.textContent = `${state.beginDate} → ${state.endDate} · ${state.avgMode} · ${fmt(totalHdd, 1)} HDD`;
     }
 
-    if (actualTotal === null || res.usageCCF <= 0) {
+    if (actualTotal === null || usageCcf <= 0) {
       if (badgeEl) {
         badgeEl.className = "econ-badge econ-badge-fair";
         badgeEl.textContent = "Enter Actual Bill";
       }
       if (summaryEl) {
-        summaryEl.textContent = `Benchmark projection for ${res.usageCCF.toFixed(1)} CCF (${fmt(modelGal, 2)} gal) is $${modelTotal.toFixed(2)} at $${fmt(modelDelivGal, 4)}/gal delivered (MB spot avg $${fmt(spotAvg, 4)}/gal). Enter Actual Billed Total to compute implied margin and overcharge status.`;
+        summaryEl.textContent =
+          "Benchmark projection for " + fmt(usageCcf, 1) + " CCF (" + fmt(modelGal, 2) +
+          " gal) is $" + fmt(modelTotal, 2) + " at $" + fmt(modelDelivGal, 4) +
+          "/gal delivered (MB spot avg $" + fmt(spotAvg, 4) + "/gal).";
       }
       if (kpisEl) kpisEl.innerHTML = "";
       if (stackEl) stackEl.innerHTML = "";
@@ -1349,13 +1383,14 @@ const BillingController = (() => {
 
     const actualVaporSpend = Math.max(0, actualTotal - meterFee);
     const impliedDelivGal = actualVaporSpend / Math.max(0.001, stmtGal);
-    const impliedTotalUplift = impliedDelivGal - spotAvg;
-    const impliedMarginOnly = impliedTotalUplift - transport;
-    const deltaDollars = actualTotal - modelTotal;
+    const impliedMarginOnly = impliedDelivGal - spotAvg - transport;
+    const deltaDollars =
+      variance && Number.isFinite(variance.deltaDollars)
+        ? variance.deltaDollars
+        : actualTotal - modelTotal;
     const deltaPerGal = impliedDelivGal - modelDelivGal;
-    const galRatio = stmtGal / Math.max(0.001, res.usageCCF);
-    // Economist overcharge rule: require BOTH actual > model ($ and $/gal) beyond tolerance.
-    // Never flag overcharged when actualTotal < modelTotal (negative deltaDollars).
+    const galRatio = stmtGal / Math.max(0.001, usageCcf);
+
     const overchargeTolGal = 0.10;
     const overchargeTolUsd = 2.00;
     let verdictClass = "econ-badge-fair";
@@ -1384,43 +1419,44 @@ const BillingController = (() => {
       verdictText = "Below Benchmark (Not Overcharged)";
       verdictReason =
         "Actual bill ($" + fmt(actualTotal, 2) + ", or $" + fmt(impliedDelivGal, 4) + "/gal vapor rate) is " +
-        (deltaDollars < 0 ? "$" + fmt(Math.abs(deltaDollars), 2) + " below benchmark ($" + fmt(modelTotal, 2) + ")" : "at/above dollar benchmark ($" + fmt(modelTotal, 2) + ")") +
-        " with variable rate " + (deltaPerGal < 0 ? "$" + fmt(Math.abs(deltaPerGal), 4) + "/gal below" : "+$" + fmt(deltaPerGal, 4) + "/gal vs.") +
-        " model ($" + fmt(modelDelivGal, 4) + "/gal). Implied margin is $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal.";
+        (deltaDollars < 0
+          ? "$" + fmt(Math.abs(deltaDollars), 2) + " below benchmark ($" + fmt(modelTotal, 2) + ")"
+          : "vs. benchmark ($" + fmt(modelTotal, 2) + ")") +
+        " (implied margin $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal).";
     } else {
       verdictClass = "econ-badge-fair";
       verdictText = "Aligned Within Tolerance";
       verdictReason =
         "Actual bill ($" + fmt(actualTotal, 2) + ") is within ±$" + fmt(overchargeTolUsd, 2) +
         " and ±$" + fmt(overchargeTolGal, 2) + "/gal of the " + state.avgMode +
-        " benchmark ($" + fmt(modelTotal, 2) + "; delta $" + (deltaDollars >= 0 ? "+" : "-") + fmt(Math.abs(deltaDollars), 2) + ").";
+        " benchmark ($" + fmt(modelTotal, 2) + "; delta " +
+        (deltaDollars >= 0 ? "+$" : "-$") + fmt(Math.abs(deltaDollars), 2) + ").";
     }
-
 
     if (badgeEl) {
       badgeEl.className = `econ-badge ${verdictClass}`;
       badgeEl.textContent = verdictText;
     }
-    if (summaryEl) {
-      summaryEl.textContent = verdictReason;
-    }
+    if (summaryEl) summaryEl.textContent = verdictReason;
 
     if (kpisEl) {
+      const signD = deltaDollars >= 0 ? "+$" : "-$";
+      const signU = deltaPerGal >= 0 ? "+$" : "-$";
       kpisEl.innerHTML = `
         <div class="econ-kpi">
           <div class="econ-kpi-label">Actual vs. Benchmark</div>
-          <div class="econ-kpi-val">$${actualTotal.toFixed(2)} vs $${modelTotal.toFixed(2)}</div>
-          <div class="econ-kpi-sub">Δ ${deltaDollars >= 0 ? "+" : ""}$${fmt(deltaDollars, 2)} (${deltaPerGal >= 0 ? "+" : ""}$${fmt(deltaPerGal, 3)}/gal)</div>
+          <div class="econ-kpi-val">$${fmt(actualTotal, 2)} vs $${fmt(modelTotal, 2)}</div>
+          <div class="econ-kpi-sub">Δ ${signD}${fmt(Math.abs(deltaDollars), 2)} (${signU}${fmt(Math.abs(deltaPerGal), 3)}/gal)</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Implied Delivered $/gal</div>
           <div class="econ-kpi-val">$${fmt(impliedDelivGal, 4)}</div>
-          <div class="econ-kpi-sub">Model: $${fmt(modelDelivGal, 4)}/gal (${res.usageCCF.toFixed(1)} CCF)</div>
+          <div class="econ-kpi-sub">Model: $${fmt(modelDelivGal, 4)}/gal (${fmt(usageCcf, 1)} CCF)</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Implied Dist. Margin</div>
           <div class="econ-kpi-val">$${fmt(impliedMarginOnly, 4)}/gal</div>
-          <div class="econ-kpi-sub">Configured: $${margin.toFixed(4)}/gal · Spot: $${fmt(spotAvg, 4)}</div>
+          <div class="econ-kpi-sub">Configured: $${fmt(margin, 4)}/gal · Spot: $${fmt(spotAvg, 4)}</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Volume & Weather</div>
@@ -1431,9 +1467,10 @@ const BillingController = (() => {
     }
 
     if (stackEl) {
-      const spotRangeStr = Number.isFinite(minSpot) && Number.isFinite(maxSpot)
-        ? `$${fmt(minSpot, 4)}–$${fmt(maxSpot, 4)}`
-        : "n/a";
+      const spotRangeStr =
+        Number.isFinite(minSpot) && Number.isFinite(maxSpot)
+          ? `$${fmt(minSpot, 4)}–$${fmt(maxSpot, 4)}`
+          : "n/a";
       stackEl.innerHTML = `
         <table class="econ-table">
           <thead>
@@ -1449,24 +1486,24 @@ const BillingController = (() => {
               <td>Mont Belvieu Spot (${state.avgMode})</td>
               <td>$${fmt(spotAvg, 4)}</td>
               <td>$${fmt(spotAvg, 4)}</td>
-              <td>FRED DPROPANEMBTX window range ${spotRangeStr}</td>
+              <td>FRED DPROPANEMBTX range ${spotRangeStr}</td>
             </tr>
             <tr>
               <td>Transport Basis</td>
-              <td>$${transport.toFixed(4)}</td>
-              <td>$${transport.toFixed(4)}</td>
+              <td>$${fmt(transport, 4)}</td>
+              <td>$${fmt(transport, 4)}</td>
               <td>Hub-to-regional logistics differential</td>
             </tr>
             <tr>
               <td>Distribution / Retail Margin</td>
-              <td>$${margin.toFixed(4)}</td>
+              <td>$${fmt(margin, 4)}</td>
               <td>$${fmt(impliedMarginOnly, 4)}</td>
-              <td>Back-solved from ($${actualTotal.toFixed(2)} − $${meterFee.toFixed(2)} fee) / ${fmt(stmtGal, 2)} gal</td>
+              <td>Back-solved from ($${fmt(actualTotal, 2)} − $${fmt(meterFee, 2)} fee) / ${fmt(stmtGal, 2)} gal</td>
             </tr>
             <tr>
               <td>Fixed Meter Fee</td>
-              <td>$${meterFee.toFixed(2)}/mo</td>
-              <td>$${meterFee.toFixed(2)}/mo</td>
+              <td>$${fmt(meterFee, 2)}/mo</td>
+              <td>$${fmt(meterFee, 2)}/mo</td>
               <td>Constant monthly charge independent of CCF burn</td>
             </tr>
           </tbody>
@@ -1477,19 +1514,18 @@ const BillingController = (() => {
     const cycles = loadAuditCycles();
     if (histEl) {
       const rows = cycles.map((c) => {
-        const cGal = c.statementGal || (c.usageCcf * galPerCcf);
-        const cRate = Math.max(0, c.actualTotal - (c.meterFee || 0)) / Math.max(0.001, cGal);
-        const cSpot = MarketFeed.averageOver(c.beginDate, c.endDate, state.avgMode);
-        const cBench = Number.isFinite(cSpot)
-          ? (c.usageCcf * galPerCcf) * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee
-          : null;
-        const cDiff = cBench !== null ? c.actualTotal - cBench : null;
+        const cGal = safeNum(c.statementGal, safeNum(c.usageCcf, 0) * 2.748);
+        const cRate = Math.max(0, safeNum(c.actualTotal, 0) - safeNum(c.meterFee, meterFee)) / Math.max(0.001, cGal);
+        const cSpot = safeNum(MarketFeed.averageOver(c.beginDate, c.endDate, state.avgMode), spotAvg);
+        const cBench =
+          safeNum(c.usageCcf, 0) * 2.748 * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee;
+        const cDiff = safeNum(c.actualTotal, 0) - cBench;
         return `
           <tr>
             <td>${c.beginDate} → ${c.endDate}</td>
-            <td>${c.usageCcf.toFixed(1)} CCF / ${cGal.toFixed(1)} gal</td>
-            <td>$${c.actualTotal.toFixed(2)} ($${cRate.toFixed(3)}/gal)</td>
-            <td>${cBench !== null ? `$${cBench.toFixed(2)} (${cDiff >= 0 ? "+" : ""}$${cDiff.toFixed(2)})` : "—"}</td>
+            <td>${fmt(c.usageCcf, 1)} CCF / ${fmt(cGal, 1)} gal</td>
+            <td>$${fmt(c.actualTotal, 2)} ($${fmt(cRate, 3)}/gal)</td>
+            <td>$${fmt(cBench, 2)} (${cDiff >= 0 ? "+$" : "-$"}${fmt(Math.abs(cDiff), 2)})</td>
           </tr>
         `;
       }).join("");
@@ -1508,66 +1544,6 @@ const BillingController = (() => {
           <tbody>${rows}</tbody>
         </table>
       `;
-    }
-
-    const saveBtn = document.getElementById("econ-save-cycle-btn");
-    if (saveBtn && !saveBtn.dataset.bound) {
-      saveBtn.dataset.bound = "1";
-      saveBtn.addEventListener("click", () => {
-        if (!state || !lastResult || !Number.isFinite(state.actualTotal)) return;
-        const list = loadAuditCycles();
-        const entry = {
-          id: `${state.beginDate}_${state.endDate}_${state.actualTotal.toFixed(2)}`,
-          provider: "Webberville Propane, Inc.",
-          beginDate: state.beginDate,
-          endDate: state.endDate,
-          beginCcf: state.beginCcf,
-          endCcf: state.endCcf,
-          usageCcf: lastResult.usageCCF,
-          statementGal: isRefCycle ? 30.4 : (lastResult.usageCCF * galPerCcf),
-          actualTotal: state.actualTotal,
-          meterFee: state.meterFee
-        };
-        const idx = list.findIndex((x) => x.id === entry.id);
-        if (idx >= 0) list[idx] = entry;
-        else list.push(entry);
-        saveAuditCycles(list);
-        recompute();
-      });
-    }
-
-    const expBtn = document.getElementById("econ-export-json-btn");
-    if (expBtn && !expBtn.dataset.bound) {
-      expBtn.dataset.bound = "1";
-      expBtn.addEventListener("click", () => {
-        const report = {
-          generated_at: new Date().toISOString(),
-          service_address: "203 HIGHVIEW TRAIL, LAKEWAY TX 78738",
-          provider: "Webberville Propane, Inc.",
-          window: { begin: state.beginDate, end: state.endDate, mode: state.avgMode },
-          metrics: {
-            usage_ccf: res.usageCCF,
-            model_gal: Number(fmt(modelGal, 4)),
-            statement_gal: Number(fmt(stmtGal, 4)),
-            mb_spot_avg_usd_per_gal: Number(fmt(spotAvg, 6)),
-            model_delivered_usd_per_gal: Number(fmt(modelDelivGal, 6)),
-            implied_delivered_usd_per_gal: Number(fmt(impliedDelivGal, 6)),
-            implied_distribution_margin_usd_per_gal: Number(fmt(impliedMarginOnly, 6)),
-            actual_total_usd: actualTotal,
-            model_total_usd: Number(modelTotal.toFixed(2)),
-            delta_usd: Number(fmt(deltaDollars, 2)),
-            overcharge_status: verdictText
-          },
-          audit_cycles: loadAuditCycles()
-        };
-        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `economist-propane-audit-${state.beginDate}-to-${state.endDate}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
     }
   }
 
@@ -1608,7 +1584,7 @@ const BillingController = (() => {
     }
     const variance = TariffEngine.variance(result, next.actualTotal);
     render(result, variance);
-    renderEconomistReport(lastResult);
+    renderEconomistReport(lastResult, TariffEngine.variance(lastResult, next.actualTotal));
   }
 
   function applyPreset(name) {
