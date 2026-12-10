@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.135827">
+  <meta name="app-version" content="2026.12.10.135945">
 </head>
 <body>
 <header>
@@ -1958,7 +1958,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 })();
 </script>
 
-<div id="appUpdateBanner" role="status">
+<div id="appUpdateBanner" style="display:none;" role="status">
   <span>✦ A newer version of this app is live.</span>
   <button type="button" class="upd-now" id="updNowBtn">Update now</button>
   <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
@@ -1966,51 +1966,71 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 <script>
 (() => {
   const meta = document.querySelector('meta[name="app-version"]');
-  if (!meta) return;
-  const CURRENT_VERSION = meta.content.trim();
   const banner = document.getElementById('appUpdateBanner');
   const nowBtn = document.getElementById('updNowBtn');
   const laterBtn = document.getElementById('updLaterBtn');
+  if (!meta || !banner) return;
+
+  const CURRENT_VERSION = meta.content.trim();
   let latestVersion = CURRENT_VERSION;
   let dismissed = false;
 
-  function hardReloadToVersion(ver) {
-    if (banner) banner.style.display = 'none';
-    const targetVer = (ver && ver !== CURRENT_VERSION) ? ver : `${CURRENT_VERSION}-${Date.now()}`;
+  function hideBubble() {
+    banner.style.setProperty('display', 'none', 'important');
+  }
+
+  function showBubble() {
+    if (dismissed) return;
+    banner.style.setProperty('display', 'flex', 'important');
+  }
+
+  hideBubble();
+
+  function reloadFresh(ver) {
+    dismissed = true;
+    hideBubble();
     const url = new URL(window.location.href);
-    url.searchParams.set('v', targetVer);
+    url.searchParams.set('v', ver || CURRENT_VERSION);
     url.searchParams.set('_cb', String(Date.now()));
     window.location.replace(url.toString());
   }
 
-  nowBtn?.addEventListener('click', () => hardReloadToVersion(latestVersion));
-  laterBtn?.addEventListener('click', () => {
-    dismissed = true;
-    if (banner) banner.style.display = 'none';
-  });
+  if (nowBtn) {
+    nowBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      reloadFresh(latestVersion);
+    });
+  }
+
+  if (laterBtn) {
+    laterBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      dismissed = true;
+      hideBubble();
+    });
+  }
 
   async function checkForUpdate() {
-    if (dismissed || !banner || window.location.protocol === 'file:') return;
+    if (dismissed || window.location.protocol === 'file:') return;
     try {
-      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
-      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      const resp = await fetch(`${window.location.pathname}?_chk=${Date.now()}`, { cache: 'no-store' });
       if (!resp.ok) return;
-      const text = await resp.text();
-      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
-      if (match) {
-        const remoteVer = match[1].trim();
-        if (remoteVer && remoteVer !== CURRENT_VERSION) {
-          latestVersion = remoteVer;
-          banner.style.display = 'flex';
-        } else {
-          banner.style.display = 'none';
-        }
+      const htmlText = await resp.text();
+      const match = htmlText.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (!match) return;
+      const remoteVer = match[1].trim();
+      if (remoteVer && remoteVer !== CURRENT_VERSION) {
+        latestVersion = remoteVer;
+        showBubble();
+      } else {
+        hideBubble();
       }
     } catch (_) {
-      // Ignore offline/network blips
+      // Ignore transient network errors
     }
   }
 
+  checkForUpdate();
   setInterval(checkForUpdate, 60000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForUpdate();
