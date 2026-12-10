@@ -1269,7 +1269,7 @@ const BillingController = (() => {
       </table>
       <ul class="vm-notes">
         <li><strong>Conversion / Elevation Factor (${fmtSigned(volEffectDollars)}):</strong> Sea-level 60&deg;F conversion (<span class="vm-pill">36.39 cu. ft./gal</span> = ${res.usageGal.toFixed(3)} gal) vs. elevation/pressure-compensated metered vapor (~<span class="vm-pill">36.23 cu. ft./gal</span> = ${elevGal.toFixed(3)} gal) accounts for ${fmtSigned(volEffectDollars)} at $${res.deliveredPerGal.toFixed(4)}/gal.</li>
-        <li><strong>Benchmark &amp; Margin Spread (${fmtSigned(rateEffectDollars)}):</strong> The window's ${state.avgMode} spot average ($${resultSpot = res.commodityPerGal.toFixed(4)}/gal) plus $${(state.transportPerGal + state.distributionPerGal).toFixed(2)}/gal in adders ($${res.deliveredPerGal.toFixed(4)}/gal) differs by ${fmtSigned(rateDiffPerGal, 4, "/gal")} from the implied statement vapor rate ($${impliedRateElev.toFixed(4)}/gal).</li>
+        <li><strong>Benchmark &amp; Margin Spread (${fmtSigned(rateEffectDollars)}):</strong> The window's ${state.avgMode} spot average ($${res.commodityPerGal.toFixed(4)}/gal) plus $${(state.transportPerGal + state.distributionPerGal).toFixed(2)}/gal in adders ($${res.deliveredPerGal.toFixed(4)}/gal) differs by ${fmtSigned(rateDiffPerGal, 4, "/gal")} from the implied statement vapor rate ($${impliedRateElev.toFixed(4)}/gal).</li>
         <li><strong>Why &Delta; $/unit shows ${fmtSigned(v.deltaPerUnit, 2, "/gal")}:</strong> The audit divides the total dollar gap by the model's gallon volume (<span class="vm-pill">${fmtSigned(v.deltaDollars)} &divide; ${res.usageGal.toFixed(3)} gal = ${fmtSigned(v.deltaPerUnit, 4, "/gal")}</span>). Note that the card's <strong>$${res.perGal.toFixed(2)}/gal</strong> readout is the <em>all-in</em> rate including the $${res.monthlyFee.toFixed(2)} monthly meter fee, whereas utility vapor rates exclude fixed fees.</li>
       </ul>
     `;
@@ -1277,7 +1277,8 @@ const BillingController = (() => {
   }
 
   function mountVarianceHelpButton() {
-    if (document.getElementById("variance-help-btn")) return;
+    const existingBtn = document.getElementById("variance-help-btn");
+    if (existingBtn) { existingBtn.onclick = openVarianceModal; return; }
     const vd = el("ro-variance-d");
     if (!vd) return;
     const tile = vd.closest(".ro, .stat, .metric, .card, div");
