@@ -438,7 +438,7 @@ const TariffEngine = Object.freeze({
     if (!expected || !(actualTotal > 0)) return null;
     return {
       deltaDollars: actualTotal - expected.expectedTotal,
-      deltaPerUnit: actualTotal / expected.gallons - expected.deliveredPerGal,
+      deltaPerUnit: deltaDollars / result.usageGal,
     };
   },
 });
@@ -774,7 +774,7 @@ const BillingController = (() => {
     el("transport-gal").value = String(next.transportPerGal);
     el("distribution-gal").value = String(next.distributionPerGal);
     el("monthly-fee").value = String(next.monthlyFee);
-    el("tax-rate").value = String(next.taxRate * 100);
+    el("tax-rate").value = String(Math.round(next.taxRate * 1e6) / 1e4);
     el("actual-total").value = next.actualTotal === null ? "" : String(next.actualTotal);
     for (const btn of document.querySelectorAll("#avg-row button")) {
       btn.classList.toggle("active", btn.dataset.avg === next.avgMode);
