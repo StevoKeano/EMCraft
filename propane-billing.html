@@ -159,6 +159,138 @@
   margin-left: auto;
 }
 
+
+.variance-help-row {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0 -2px;
+}
+.variance-help-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #38bdf8;
+  background: rgba(15, 23, 42, 0.9);
+  color: #38bdf8;
+  font: 700 13px/1 system-ui, -apple-system, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.variance-help-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+#variance-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: rgba(6, 10, 18, 0.78);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#variance-modal-backdrop.open {
+  display: flex;
+}
+#variance-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+  font: 13px/1.5 system-ui, -apple-system, sans-serif;
+}
+#variance-modal .vm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+#variance-modal .vm-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+#variance-modal .vm-close {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+#variance-modal .vm-close:hover {
+  background: #334155;
+  color: #ffffff;
+}
+#variance-modal table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px;
+  font-size: 12.5px;
+}
+#variance-modal th,
+#variance-modal td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #1e293b;
+  text-align: right;
+}
+#variance-modal th:first-child,
+#variance-modal td:first-child {
+  text-align: left;
+  color: #cbd5e1;
+}
+#variance-modal th {
+  color: #94a3b8;
+  font-weight: 600;
+  background: rgba(30, 41, 59, 0.45);
+}
+#variance-modal tr.vm-total td {
+  font-weight: 700;
+  color: #f8fafc;
+  border-top: 1px solid #475569;
+  border-bottom: none;
+}
+#variance-modal .vm-notes {
+  margin: 0;
+  padding-left: 18px;
+  color: #cbd5e1;
+}
+#variance-modal .vm-notes li {
+  margin-bottom: 8px;
+}
+#variance-modal .vm-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11.5px;
+  background: #1e293b;
+  color: #38bdf8;
+}
+
 </style>
 </head>
 <body>
@@ -992,15 +1124,183 @@ const BillingController = (() => {
     }
   }
 
+
+  function fmtSigned(v, decimals = 2, suffix = "") {
+    if (!Number.isFinite(v)) return "—";
+    const sign = v >= 0 ? "+" : "−";
+    return `${sign}$${Math.abs(v).toFixed(decimals)}${suffix}`;
+  }
+
+  function openVarianceModal() {
+    if (!lastResult) recompute();
+    const res = lastResult;
+    let backdrop = document.getElementById("variance-modal-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "variance-modal-backdrop";
+      backdrop.innerHTML = `
+        <div id="variance-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title">
+          <div class="vm-head">
+            <div class="vm-title" id="vm-title">Variance &amp; Tariff Reconciliation Audit</div>
+            <button type="button" class="vm-close" id="vm-close-btn" aria-label="Close">&times;</button>
+          </div>
+          <div id="variance-modal-body"></div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) backdrop.classList.remove("open");
+      });
+      document.getElementById("vm-close-btn")?.addEventListener("click", () => {
+        backdrop.classList.remove("open");
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") backdrop.classList.remove("open");
+      });
+    }
+
+    const body = document.getElementById("variance-modal-body");
+    if (!res || !state) {
+      body.innerHTML = `<p>Enter valid billing dates and meter reads first to inspect the reconciliation breakdown.</p>`;
+      backdrop.classList.add("open");
+      return;
+    }
+
+    const cuFt = res.usageCCF * 100;
+    const elevFactor = 36.23; // ~800 ft elevation / line pressure reference
+    const elevGal = cuFt / elevFactor;
+    const taxAmtExpected = res.expectedTotal - (res.commoditySubtotal + res.monthlyFee);
+    const hasActual = state.actualTotal !== null && Number.isFinite(state.actualTotal);
+    const v = hasActual ? TariffEngine.variance(res, state.actualTotal) : null;
+
+    if (!hasActual || !v) {
+      body.innerHTML = `
+        <p style="margin-top:0;color:#94a3b8;">
+          Window <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> (${res.days}d &middot; ${state.avgMode})
+        </p>
+        <table>
+          <thead>
+            <tr><th>Line Item</th><th>Active Model</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Metered Usage</td><td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td></tr>
+            <tr><td>Liquid Volume (60&deg;F @ 36.39)</td><td>${res.usageGal.toFixed(3)} gal</td></tr>
+            <tr><td>Commodity (${state.avgMode}) + Adders</td><td>$${res.commodityPerGal.toFixed(4)} + $${(state.transportPerGal + state.distributionPerGal).toFixed(2)} = $${res.deliveredPerGal.toFixed(4)}/gal</td></tr>
+            <tr><td>Vapor Subtotal</td><td>$${res.commoditySubtotal.toFixed(2)}</td></tr>
+            <tr><td>Monthly Meter Fee</td><td>$${res.monthlyFee.toFixed(2)}</td></tr>
+            <tr><td>Tax / Franchise (${(state.taxRate * 100).toFixed(2)}%)</td><td>$${taxAmtExpected.toFixed(2)}</td></tr>
+            <tr class="vm-total"><td>Expected Total</td><td>$${res.expectedTotal.toFixed(2)}</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-bottom:0;color:#cbd5e1;">Enter an <strong>Actual Billed Total ($)</strong> in the Variance Audit box to decompose the exact dollar and $/gal variance.</p>
+      `;
+      backdrop.classList.add("open");
+      return;
+    }
+
+    const actualPreTax = state.actualTotal / (1 + state.taxRate);
+    const actualTax = state.actualTotal - actualPreTax;
+    const actualVapor = actualPreTax - res.monthlyFee;
+    const impliedRateSea = actualVapor / res.usageGal;
+    const impliedRateElev = actualVapor / elevGal;
+
+    const volDeltaGal = elevGal - res.usageGal;
+    const volEffectDollars = volDeltaGal * res.deliveredPerGal;
+    const rateEffectDollars = v.deltaDollars - volEffectDollars;
+    const rateDiffPerGal = impliedRateElev - res.deliveredPerGal;
+
+    body.innerHTML = `
+      <p style="margin-top:0;color:#94a3b8;">
+        Window <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> (${res.days}d &middot; ${state.avgMode})
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Line Item</th>
+            <th>App Model (${state.avgMode})</th>
+            <th>Actual Statement</th>
+            <th>Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Metered Usage</td>
+            <td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td>
+            <td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td>
+            <td>0</td>
+          </tr>
+          <tr>
+            <td>Liquid Gallons</td>
+            <td>${res.usageGal.toFixed(3)} gal (&divide; 36.39)</td>
+            <td>~${elevGal.toFixed(2)} gal (&divide; 36.23)</td>
+            <td>+${volDeltaGal.toFixed(3)} gal (${fmtSigned(volEffectDollars)})</td>
+          </tr>
+          <tr>
+            <td>Vapor Rate ($/gal)</td>
+            <td>$${res.deliveredPerGal.toFixed(4)} ($${res.commodityPerGal.toFixed(4)} spot + $${(state.transportPerGal + state.distributionPerGal).toFixed(2)})</td>
+            <td>$${impliedRateElev.toFixed(4)} ($${impliedRateSea.toFixed(4)} @ 36.39)</td>
+            <td>${fmtSigned(rateDiffPerGal, 4, "/gal")} (${fmtSigned(rateEffectDollars)})</td>
+          </tr>
+          <tr>
+            <td>Vapor Subtotal</td>
+            <td>$${res.commoditySubtotal.toFixed(2)}</td>
+            <td>$${actualVapor.toFixed(2)}</td>
+            <td>${fmtSigned(actualVapor - res.commoditySubtotal)}</td>
+          </tr>
+          <tr>
+            <td>Monthly Meter Fee</td>
+            <td>$${res.monthlyFee.toFixed(2)}</td>
+            <td>$${res.monthlyFee.toFixed(2)}</td>
+            <td>$0.00</td>
+          </tr>
+          <tr>
+            <td>Tax (${(state.taxRate * 100).toFixed(2)}%)</td>
+            <td>$${taxAmtExpected.toFixed(2)}</td>
+            <td>$${actualTax.toFixed(2)}</td>
+            <td>${fmtSigned(actualTax - taxAmtExpected)}</td>
+          </tr>
+          <tr class="vm-total">
+            <td>Total Bill</td>
+            <td>$${res.expectedTotal.toFixed(2)}</td>
+            <td>$${state.actualTotal.toFixed(2)}</td>
+            <td>${fmtSigned(v.deltaDollars)} (${fmtSigned(v.deltaPerUnit, 2, "/gal")})</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul class="vm-notes">
+        <li><strong>Conversion / Elevation Factor (${fmtSigned(volEffectDollars)}):</strong> Sea-level 60&deg;F conversion (<span class="vm-pill">36.39 cu. ft./gal</span> = ${res.usageGal.toFixed(3)} gal) vs. elevation/pressure-compensated metered vapor (~<span class="vm-pill">36.23 cu. ft./gal</span> = ${elevGal.toFixed(3)} gal) accounts for ${fmtSigned(volEffectDollars)} at $${res.deliveredPerGal.toFixed(4)}/gal.</li>
+        <li><strong>Benchmark &amp; Margin Spread (${fmtSigned(rateEffectDollars)}):</strong> The window's ${state.avgMode} spot average ($${resultSpot = res.commodityPerGal.toFixed(4)}/gal) plus $${(state.transportPerGal + state.distributionPerGal).toFixed(2)}/gal in adders ($${res.deliveredPerGal.toFixed(4)}/gal) differs by ${fmtSigned(rateDiffPerGal, 4, "/gal")} from the implied statement vapor rate ($${impliedRateElev.toFixed(4)}/gal).</li>
+        <li><strong>Why &Delta; $/unit shows ${fmtSigned(v.deltaPerUnit, 2, "/gal")}:</strong> The audit divides the total dollar gap by the model's gallon volume (<span class="vm-pill">${fmtSigned(v.deltaDollars)} &divide; ${res.usageGal.toFixed(3)} gal = ${fmtSigned(v.deltaPerUnit, 4, "/gal")}</span>). Note that the card's <strong>$${res.perGal.toFixed(2)}/gal</strong> readout is the <em>all-in</em> rate including the $${res.monthlyFee.toFixed(2)} monthly meter fee, whereas utility vapor rates exclude fixed fees.</li>
+      </ul>
+    `;
+    backdrop.classList.add("open");
+  }
+
+  function mountVarianceHelpButton() {
+    if (document.getElementById("variance-help-btn")) return;
+    const vd = el("ro-variance-d");
+    if (!vd) return;
+    const tile = vd.closest(".ro, .stat, .metric, .card, div");
+    const parent = tile?.parentElement;
+    if (!tile || !parent) return;
+
+    const row = document.createElement("div");
+    row.className = "variance-help-row";
+    row.innerHTML = `<button type="button" id="variance-help-btn" class="variance-help-btn" title="Explain variance &amp; tariff reconciliation" aria-label="Explain variance and tariff reconciliation">?</button>`;
+    parent.insertBefore(row, tile);
+    document.getElementById("variance-help-btn")?.addEventListener("click", openVarianceModal);
+  }
+
   function init() {
     state = defaults();
     writeForm(state);
+    mountVarianceHelpButton();
     wireButtons();
     ChartCanvas.init();
     recompute();
   }
 
-  return Object.freeze({ init, update, recompute });
+  return Object.freeze({ init, update, recompute, openVarianceModal });
 })();
 
 BillingController.init();
