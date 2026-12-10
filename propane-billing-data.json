@@ -1,0 +1,3317 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-10T18:22:31.151845+00:00",
+  "source_status": [
+    {
+      "source": "fred_DPROPANEMBTX",
+      "mode": "fallback_synthetic",
+      "warning": "Live fetch failed (The read operation timed out) and no cache found"
+    }
+  ],
+  "conversion_constants": {
+    "gal_to_cuft": 36.39,
+    "gal_to_ccf": 0.3639,
+    "gal_to_therms": 0.915,
+    "ccf_to_gal": 2.748
+  },
+  "tariff_config": {
+    "transport_diff_usd_per_gal": 0.14,
+    "distribution_margin_usd_per_gal": 0.68,
+    "monthly_meter_fee_usd": 14.5,
+    "tax_franchise_rate_pct": 8.25,
+    "default_averaging_mode": "SMA"
+  },
+  "summary": {
+    "latest_date": "2026-12-10",
+    "sma_30d_usd_per_gal": 1.64673,
+    "sma_30d_usd_per_ccf": 4.52521,
+    "sma_30d_usd_per_therm": 1.7997
+  },
+  "daily_series": [
+    {
+      "date": "2025-12-11",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 11.53
+    },
+    {
+      "date": "2025-12-12",
+      "mont_belvieu_usd_per_gal": 0.7,
+      "rack_usd_per_gal": 0.84,
+      "delivered_usd_per_gal": 1.52,
+      "delivered_usd_per_ccf": 4.17696,
+      "delivered_usd_per_therm": 1.6612,
+      "hdd": 11.67
+    },
+    {
+      "date": "2025-12-13",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 11.8
+    },
+    {
+      "date": "2025-12-14",
+      "mont_belvieu_usd_per_gal": 0.7003,
+      "rack_usd_per_gal": 0.8403,
+      "delivered_usd_per_gal": 1.5203,
+      "delivered_usd_per_ccf": 4.17778,
+      "delivered_usd_per_therm": 1.66153,
+      "hdd": 11.93
+    },
+    {
+      "date": "2025-12-15",
+      "mont_belvieu_usd_per_gal": 0.7007,
+      "rack_usd_per_gal": 0.8407,
+      "delivered_usd_per_gal": 1.5207,
+      "delivered_usd_per_ccf": 4.17888,
+      "delivered_usd_per_therm": 1.66197,
+      "hdd": 12.05
+    },
+    {
+      "date": "2025-12-16",
+      "mont_belvieu_usd_per_gal": 0.7013,
+      "rack_usd_per_gal": 0.8413,
+      "delivered_usd_per_gal": 1.5213,
+      "delivered_usd_per_ccf": 4.18053,
+      "delivered_usd_per_therm": 1.66262,
+      "hdd": 12.17
+    },
+    {
+      "date": "2025-12-17",
+      "mont_belvieu_usd_per_gal": 0.7021,
+      "rack_usd_per_gal": 0.8421,
+      "delivered_usd_per_gal": 1.5221,
+      "delivered_usd_per_ccf": 4.18273,
+      "delivered_usd_per_therm": 1.6635,
+      "hdd": 12.29
+    },
+    {
+      "date": "2025-12-18",
+      "mont_belvieu_usd_per_gal": 0.7031,
+      "rack_usd_per_gal": 0.8431,
+      "delivered_usd_per_gal": 1.5231,
+      "delivered_usd_per_ccf": 4.18548,
+      "delivered_usd_per_therm": 1.66459,
+      "hdd": 12.4
+    },
+    {
+      "date": "2025-12-19",
+      "mont_belvieu_usd_per_gal": 0.7042,
+      "rack_usd_per_gal": 0.8442,
+      "delivered_usd_per_gal": 1.5242,
+      "delivered_usd_per_ccf": 4.1885,
+      "delivered_usd_per_therm": 1.66579,
+      "hdd": 12.51
+    },
+    {
+      "date": "2025-12-20",
+      "mont_belvieu_usd_per_gal": 0.7055,
+      "rack_usd_per_gal": 0.8455,
+      "delivered_usd_per_gal": 1.5255,
+      "delivered_usd_per_ccf": 4.19207,
+      "delivered_usd_per_therm": 1.66721,
+      "hdd": 12.62
+    },
+    {
+      "date": "2025-12-21",
+      "mont_belvieu_usd_per_gal": 0.707,
+      "rack_usd_per_gal": 0.847,
+      "delivered_usd_per_gal": 1.527,
+      "delivered_usd_per_ccf": 4.1962,
+      "delivered_usd_per_therm": 1.66885,
+      "hdd": 12.72
+    },
+    {
+      "date": "2025-12-22",
+      "mont_belvieu_usd_per_gal": 0.7086,
+      "rack_usd_per_gal": 0.8486,
+      "delivered_usd_per_gal": 1.5286,
+      "delivered_usd_per_ccf": 4.20059,
+      "delivered_usd_per_therm": 1.6706,
+      "hdd": 12.82
+    },
+    {
+      "date": "2025-12-23",
+      "mont_belvieu_usd_per_gal": 0.7104,
+      "rack_usd_per_gal": 0.8504,
+      "delivered_usd_per_gal": 1.5304,
+      "delivered_usd_per_ccf": 4.20554,
+      "delivered_usd_per_therm": 1.67257,
+      "hdd": 12.92
+    },
+    {
+      "date": "2025-12-24",
+      "mont_belvieu_usd_per_gal": 0.7124,
+      "rack_usd_per_gal": 0.8524,
+      "delivered_usd_per_gal": 1.5324,
+      "delivered_usd_per_ccf": 4.21104,
+      "delivered_usd_per_therm": 1.67475,
+      "hdd": 13.01
+    },
+    {
+      "date": "2025-12-25",
+      "mont_belvieu_usd_per_gal": 0.7145,
+      "rack_usd_per_gal": 0.8545,
+      "delivered_usd_per_gal": 1.5345,
+      "delivered_usd_per_ccf": 4.21681,
+      "delivered_usd_per_therm": 1.67705,
+      "hdd": 13.1
+    },
+    {
+      "date": "2025-12-26",
+      "mont_belvieu_usd_per_gal": 0.7168,
+      "rack_usd_per_gal": 0.8568,
+      "delivered_usd_per_gal": 1.5368,
+      "delivered_usd_per_ccf": 4.22313,
+      "delivered_usd_per_therm": 1.67956,
+      "hdd": 13.18
+    },
+    {
+      "date": "2025-12-27",
+      "mont_belvieu_usd_per_gal": 0.7192,
+      "rack_usd_per_gal": 0.8592,
+      "delivered_usd_per_gal": 1.5392,
+      "delivered_usd_per_ccf": 4.22972,
+      "delivered_usd_per_therm": 1.68219,
+      "hdd": 13.26
+    },
+    {
+      "date": "2025-12-28",
+      "mont_belvieu_usd_per_gal": 0.7217,
+      "rack_usd_per_gal": 0.8617,
+      "delivered_usd_per_gal": 1.5417,
+      "delivered_usd_per_ccf": 4.23659,
+      "delivered_usd_per_therm": 1.68492,
+      "hdd": 13.33
+    },
+    {
+      "date": "2025-12-29",
+      "mont_belvieu_usd_per_gal": 0.7244,
+      "rack_usd_per_gal": 0.8644,
+      "delivered_usd_per_gal": 1.5444,
+      "delivered_usd_per_ccf": 4.24401,
+      "delivered_usd_per_therm": 1.68787,
+      "hdd": 13.4
+    },
+    {
+      "date": "2025-12-30",
+      "mont_belvieu_usd_per_gal": 0.7272,
+      "rack_usd_per_gal": 0.8672,
+      "delivered_usd_per_gal": 1.5472,
+      "delivered_usd_per_ccf": 4.25171,
+      "delivered_usd_per_therm": 1.69093,
+      "hdd": 13.47
+    },
+    {
+      "date": "2025-12-31",
+      "mont_belvieu_usd_per_gal": 0.7301,
+      "rack_usd_per_gal": 0.8701,
+      "delivered_usd_per_gal": 1.5501,
+      "delivered_usd_per_ccf": 4.25967,
+      "delivered_usd_per_therm": 1.6941,
+      "hdd": 13.54
+    },
+    {
+      "date": "2026-01-01",
+      "mont_belvieu_usd_per_gal": 0.7332,
+      "rack_usd_per_gal": 0.8732,
+      "delivered_usd_per_gal": 1.5532,
+      "delivered_usd_per_ccf": 4.26819,
+      "delivered_usd_per_therm": 1.69749,
+      "hdd": 13.6
+    },
+    {
+      "date": "2026-01-02",
+      "mont_belvieu_usd_per_gal": 0.7363,
+      "rack_usd_per_gal": 0.8763,
+      "delivered_usd_per_gal": 1.5563,
+      "delivered_usd_per_ccf": 4.27671,
+      "delivered_usd_per_therm": 1.70087,
+      "hdd": 13.65
+    },
+    {
+      "date": "2026-01-03",
+      "mont_belvieu_usd_per_gal": 0.7395,
+      "rack_usd_per_gal": 0.8795,
+      "delivered_usd_per_gal": 1.5595,
+      "delivered_usd_per_ccf": 4.28551,
+      "delivered_usd_per_therm": 1.70437,
+      "hdd": 13.7
+    },
+    {
+      "date": "2026-01-04",
+      "mont_belvieu_usd_per_gal": 0.7429,
+      "rack_usd_per_gal": 0.8829,
+      "delivered_usd_per_gal": 1.5629,
+      "delivered_usd_per_ccf": 4.29485,
+      "delivered_usd_per_therm": 1.70809,
+      "hdd": 13.75
+    },
+    {
+      "date": "2026-01-05",
+      "mont_belvieu_usd_per_gal": 0.7463,
+      "rack_usd_per_gal": 0.8863,
+      "delivered_usd_per_gal": 1.5663,
+      "delivered_usd_per_ccf": 4.30419,
+      "delivered_usd_per_therm": 1.7118,
+      "hdd": 13.79
+    },
+    {
+      "date": "2026-01-06",
+      "mont_belvieu_usd_per_gal": 0.7498,
+      "rack_usd_per_gal": 0.8898,
+      "delivered_usd_per_gal": 1.5698,
+      "delivered_usd_per_ccf": 4.31381,
+      "delivered_usd_per_therm": 1.71563,
+      "hdd": 13.83
+    },
+    {
+      "date": "2026-01-07",
+      "mont_belvieu_usd_per_gal": 0.7533,
+      "rack_usd_per_gal": 0.8933,
+      "delivered_usd_per_gal": 1.5733,
+      "delivered_usd_per_ccf": 4.32343,
+      "delivered_usd_per_therm": 1.71945,
+      "hdd": 13.87
+    },
+    {
+      "date": "2026-01-08",
+      "mont_belvieu_usd_per_gal": 0.757,
+      "rack_usd_per_gal": 0.897,
+      "delivered_usd_per_gal": 1.577,
+      "delivered_usd_per_ccf": 4.3336,
+      "delivered_usd_per_therm": 1.7235,
+      "hdd": 13.9
+    },
+    {
+      "date": "2026-01-09",
+      "mont_belvieu_usd_per_gal": 0.7606,
+      "rack_usd_per_gal": 0.9006,
+      "delivered_usd_per_gal": 1.5806,
+      "delivered_usd_per_ccf": 4.34349,
+      "delivered_usd_per_therm": 1.72743,
+      "hdd": 13.93
+    },
+    {
+      "date": "2026-01-10",
+      "mont_belvieu_usd_per_gal": 0.7644,
+      "rack_usd_per_gal": 0.9044,
+      "delivered_usd_per_gal": 1.5844,
+      "delivered_usd_per_ccf": 4.35393,
+      "delivered_usd_per_therm": 1.73158,
+      "hdd": 13.95
+    },
+    {
+      "date": "2026-01-11",
+      "mont_belvieu_usd_per_gal": 0.7681,
+      "rack_usd_per_gal": 0.9081,
+      "delivered_usd_per_gal": 1.5881,
+      "delivered_usd_per_ccf": 4.3641,
+      "delivered_usd_per_therm": 1.73563,
+      "hdd": 13.97
+    },
+    {
+      "date": "2026-01-12",
+      "mont_belvieu_usd_per_gal": 0.7719,
+      "rack_usd_per_gal": 0.9119,
+      "delivered_usd_per_gal": 1.5919,
+      "delivered_usd_per_ccf": 4.37454,
+      "delivered_usd_per_therm": 1.73978,
+      "hdd": 13.98
+    },
+    {
+      "date": "2026-01-13",
+      "mont_belvieu_usd_per_gal": 0.7757,
+      "rack_usd_per_gal": 0.9157,
+      "delivered_usd_per_gal": 1.5957,
+      "delivered_usd_per_ccf": 4.38498,
+      "delivered_usd_per_therm": 1.74393,
+      "hdd": 13.99
+    },
+    {
+      "date": "2026-01-14",
+      "mont_belvieu_usd_per_gal": 0.7795,
+      "rack_usd_per_gal": 0.9195,
+      "delivered_usd_per_gal": 1.5995,
+      "delivered_usd_per_ccf": 4.39543,
+      "delivered_usd_per_therm": 1.74809,
+      "hdd": 14.0
+    },
+    {
+      "date": "2026-01-15",
+      "mont_belvieu_usd_per_gal": 0.7833,
+      "rack_usd_per_gal": 0.9233,
+      "delivered_usd_per_gal": 1.6033,
+      "delivered_usd_per_ccf": 4.40587,
+      "delivered_usd_per_therm": 1.75224,
+      "hdd": 14.0
+    },
+    {
+      "date": "2026-01-16",
+      "mont_belvieu_usd_per_gal": 0.7871,
+      "rack_usd_per_gal": 0.9271,
+      "delivered_usd_per_gal": 1.6071,
+      "delivered_usd_per_ccf": 4.41631,
+      "delivered_usd_per_therm": 1.75639,
+      "hdd": 14.0
+    },
+    {
+      "date": "2026-01-17",
+      "mont_belvieu_usd_per_gal": 0.7909,
+      "rack_usd_per_gal": 0.9309,
+      "delivered_usd_per_gal": 1.6109,
+      "delivered_usd_per_ccf": 4.42675,
+      "delivered_usd_per_therm": 1.76055,
+      "hdd": 13.99
+    },
+    {
+      "date": "2026-01-18",
+      "mont_belvieu_usd_per_gal": 0.7946,
+      "rack_usd_per_gal": 0.9346,
+      "delivered_usd_per_gal": 1.6146,
+      "delivered_usd_per_ccf": 4.43692,
+      "delivered_usd_per_therm": 1.76459,
+      "hdd": 13.98
+    },
+    {
+      "date": "2026-01-19",
+      "mont_belvieu_usd_per_gal": 0.7984,
+      "rack_usd_per_gal": 0.9384,
+      "delivered_usd_per_gal": 1.6184,
+      "delivered_usd_per_ccf": 4.44736,
+      "delivered_usd_per_therm": 1.76874,
+      "hdd": 13.97
+    },
+    {
+      "date": "2026-01-20",
+      "mont_belvieu_usd_per_gal": 0.8021,
+      "rack_usd_per_gal": 0.9421,
+      "delivered_usd_per_gal": 1.6221,
+      "delivered_usd_per_ccf": 4.45753,
+      "delivered_usd_per_therm": 1.77279,
+      "hdd": 13.95
+    },
+    {
+      "date": "2026-01-21",
+      "mont_belvieu_usd_per_gal": 0.8057,
+      "rack_usd_per_gal": 0.9457,
+      "delivered_usd_per_gal": 1.6257,
+      "delivered_usd_per_ccf": 4.46742,
+      "delivered_usd_per_therm": 1.77672,
+      "hdd": 13.93
+    },
+    {
+      "date": "2026-01-22",
+      "mont_belvieu_usd_per_gal": 0.8093,
+      "rack_usd_per_gal": 0.9493,
+      "delivered_usd_per_gal": 1.6293,
+      "delivered_usd_per_ccf": 4.47732,
+      "delivered_usd_per_therm": 1.78066,
+      "hdd": 13.9
+    },
+    {
+      "date": "2026-01-23",
+      "mont_belvieu_usd_per_gal": 0.8128,
+      "rack_usd_per_gal": 0.9528,
+      "delivered_usd_per_gal": 1.6328,
+      "delivered_usd_per_ccf": 4.48693,
+      "delivered_usd_per_therm": 1.78448,
+      "hdd": 13.87
+    },
+    {
+      "date": "2026-01-24",
+      "mont_belvieu_usd_per_gal": 0.8162,
+      "rack_usd_per_gal": 0.9562,
+      "delivered_usd_per_gal": 1.6362,
+      "delivered_usd_per_ccf": 4.49628,
+      "delivered_usd_per_therm": 1.7882,
+      "hdd": 13.83
+    },
+    {
+      "date": "2026-01-25",
+      "mont_belvieu_usd_per_gal": 0.8196,
+      "rack_usd_per_gal": 0.9596,
+      "delivered_usd_per_gal": 1.6396,
+      "delivered_usd_per_ccf": 4.50562,
+      "delivered_usd_per_therm": 1.79191,
+      "hdd": 13.79
+    },
+    {
+      "date": "2026-01-26",
+      "mont_belvieu_usd_per_gal": 0.8228,
+      "rack_usd_per_gal": 0.9628,
+      "delivered_usd_per_gal": 1.6428,
+      "delivered_usd_per_ccf": 4.51441,
+      "delivered_usd_per_therm": 1.79541,
+      "hdd": 13.75
+    },
+    {
+      "date": "2026-01-27",
+      "mont_belvieu_usd_per_gal": 0.826,
+      "rack_usd_per_gal": 0.966,
+      "delivered_usd_per_gal": 1.646,
+      "delivered_usd_per_ccf": 4.52321,
+      "delivered_usd_per_therm": 1.79891,
+      "hdd": 13.7
+    },
+    {
+      "date": "2026-01-28",
+      "mont_belvieu_usd_per_gal": 0.8291,
+      "rack_usd_per_gal": 0.9691,
+      "delivered_usd_per_gal": 1.6491,
+      "delivered_usd_per_ccf": 4.53173,
+      "delivered_usd_per_therm": 1.8023,
+      "hdd": 13.65
+    },
+    {
+      "date": "2026-01-29",
+      "mont_belvieu_usd_per_gal": 0.832,
+      "rack_usd_per_gal": 0.972,
+      "delivered_usd_per_gal": 1.652,
+      "delivered_usd_per_ccf": 4.5397,
+      "delivered_usd_per_therm": 1.80546,
+      "hdd": 13.6
+    },
+    {
+      "date": "2026-01-30",
+      "mont_belvieu_usd_per_gal": 0.8349,
+      "rack_usd_per_gal": 0.9749,
+      "delivered_usd_per_gal": 1.6549,
+      "delivered_usd_per_ccf": 4.54767,
+      "delivered_usd_per_therm": 1.80863,
+      "hdd": 13.54
+    },
+    {
+      "date": "2026-01-31",
+      "mont_belvieu_usd_per_gal": 0.8376,
+      "rack_usd_per_gal": 0.9776,
+      "delivered_usd_per_gal": 1.6576,
+      "delivered_usd_per_ccf": 4.55508,
+      "delivered_usd_per_therm": 1.81158,
+      "hdd": 13.47
+    },
+    {
+      "date": "2026-02-01",
+      "mont_belvieu_usd_per_gal": 0.8401,
+      "rack_usd_per_gal": 0.9801,
+      "delivered_usd_per_gal": 1.6601,
+      "delivered_usd_per_ccf": 4.56195,
+      "delivered_usd_per_therm": 1.81432,
+      "hdd": 13.4
+    },
+    {
+      "date": "2026-02-02",
+      "mont_belvieu_usd_per_gal": 0.8426,
+      "rack_usd_per_gal": 0.9826,
+      "delivered_usd_per_gal": 1.6626,
+      "delivered_usd_per_ccf": 4.56882,
+      "delivered_usd_per_therm": 1.81705,
+      "hdd": 13.33
+    },
+    {
+      "date": "2026-02-03",
+      "mont_belvieu_usd_per_gal": 0.8449,
+      "rack_usd_per_gal": 0.9849,
+      "delivered_usd_per_gal": 1.6649,
+      "delivered_usd_per_ccf": 4.57515,
+      "delivered_usd_per_therm": 1.81956,
+      "hdd": 13.26
+    },
+    {
+      "date": "2026-02-04",
+      "mont_belvieu_usd_per_gal": 0.847,
+      "rack_usd_per_gal": 0.987,
+      "delivered_usd_per_gal": 1.667,
+      "delivered_usd_per_ccf": 4.58092,
+      "delivered_usd_per_therm": 1.82186,
+      "hdd": 13.18
+    },
+    {
+      "date": "2026-02-05",
+      "mont_belvieu_usd_per_gal": 0.849,
+      "rack_usd_per_gal": 0.989,
+      "delivered_usd_per_gal": 1.669,
+      "delivered_usd_per_ccf": 4.58641,
+      "delivered_usd_per_therm": 1.82404,
+      "hdd": 13.1
+    },
+    {
+      "date": "2026-02-06",
+      "mont_belvieu_usd_per_gal": 0.8509,
+      "rack_usd_per_gal": 0.9909,
+      "delivered_usd_per_gal": 1.6709,
+      "delivered_usd_per_ccf": 4.59163,
+      "delivered_usd_per_therm": 1.82612,
+      "hdd": 13.01
+    },
+    {
+      "date": "2026-02-07",
+      "mont_belvieu_usd_per_gal": 0.8526,
+      "rack_usd_per_gal": 0.9926,
+      "delivered_usd_per_gal": 1.6726,
+      "delivered_usd_per_ccf": 4.5963,
+      "delivered_usd_per_therm": 1.82798,
+      "hdd": 12.92
+    },
+    {
+      "date": "2026-02-08",
+      "mont_belvieu_usd_per_gal": 0.8541,
+      "rack_usd_per_gal": 0.9941,
+      "delivered_usd_per_gal": 1.6741,
+      "delivered_usd_per_ccf": 4.60043,
+      "delivered_usd_per_therm": 1.82962,
+      "hdd": 12.82
+    },
+    {
+      "date": "2026-02-09",
+      "mont_belvieu_usd_per_gal": 0.8554,
+      "rack_usd_per_gal": 0.9954,
+      "delivered_usd_per_gal": 1.6754,
+      "delivered_usd_per_ccf": 4.604,
+      "delivered_usd_per_therm": 1.83104,
+      "hdd": 12.72
+    },
+    {
+      "date": "2026-02-10",
+      "mont_belvieu_usd_per_gal": 0.8566,
+      "rack_usd_per_gal": 0.9966,
+      "delivered_usd_per_gal": 1.6766,
+      "delivered_usd_per_ccf": 4.6073,
+      "delivered_usd_per_therm": 1.83235,
+      "hdd": 12.62
+    },
+    {
+      "date": "2026-02-11",
+      "mont_belvieu_usd_per_gal": 0.8576,
+      "rack_usd_per_gal": 0.9976,
+      "delivered_usd_per_gal": 1.6776,
+      "delivered_usd_per_ccf": 4.61004,
+      "delivered_usd_per_therm": 1.83344,
+      "hdd": 12.51
+    },
+    {
+      "date": "2026-02-12",
+      "mont_belvieu_usd_per_gal": 0.8585,
+      "rack_usd_per_gal": 0.9985,
+      "delivered_usd_per_gal": 1.6785,
+      "delivered_usd_per_ccf": 4.61252,
+      "delivered_usd_per_therm": 1.83443,
+      "hdd": 12.4
+    },
+    {
+      "date": "2026-02-13",
+      "mont_belvieu_usd_per_gal": 0.8591,
+      "rack_usd_per_gal": 0.9991,
+      "delivered_usd_per_gal": 1.6791,
+      "delivered_usd_per_ccf": 4.61417,
+      "delivered_usd_per_therm": 1.83508,
+      "hdd": 12.29
+    },
+    {
+      "date": "2026-02-14",
+      "mont_belvieu_usd_per_gal": 0.8596,
+      "rack_usd_per_gal": 0.9996,
+      "delivered_usd_per_gal": 1.6796,
+      "delivered_usd_per_ccf": 4.61554,
+      "delivered_usd_per_therm": 1.83563,
+      "hdd": 12.17
+    },
+    {
+      "date": "2026-02-15",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 12.05
+    },
+    {
+      "date": "2026-02-16",
+      "mont_belvieu_usd_per_gal": 0.86,
+      "rack_usd_per_gal": 1.0,
+      "delivered_usd_per_gal": 1.68,
+      "delivered_usd_per_ccf": 4.61664,
+      "delivered_usd_per_therm": 1.83607,
+      "hdd": 11.93
+    },
+    {
+      "date": "2026-02-17",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 11.8
+    },
+    {
+      "date": "2026-02-18",
+      "mont_belvieu_usd_per_gal": 0.8597,
+      "rack_usd_per_gal": 0.9997,
+      "delivered_usd_per_gal": 1.6797,
+      "delivered_usd_per_ccf": 4.61582,
+      "delivered_usd_per_therm": 1.83574,
+      "hdd": 11.67
+    },
+    {
+      "date": "2026-02-19",
+      "mont_belvieu_usd_per_gal": 0.8592,
+      "rack_usd_per_gal": 0.9992,
+      "delivered_usd_per_gal": 1.6792,
+      "delivered_usd_per_ccf": 4.61444,
+      "delivered_usd_per_therm": 1.83519,
+      "hdd": 11.53
+    },
+    {
+      "date": "2026-02-20",
+      "mont_belvieu_usd_per_gal": 0.8586,
+      "rack_usd_per_gal": 0.9986,
+      "delivered_usd_per_gal": 1.6786,
+      "delivered_usd_per_ccf": 4.61279,
+      "delivered_usd_per_therm": 1.83454,
+      "hdd": 11.4
+    },
+    {
+      "date": "2026-02-21",
+      "mont_belvieu_usd_per_gal": 0.8578,
+      "rack_usd_per_gal": 0.9978,
+      "delivered_usd_per_gal": 1.6778,
+      "delivered_usd_per_ccf": 4.61059,
+      "delivered_usd_per_therm": 1.83366,
+      "hdd": 11.25
+    },
+    {
+      "date": "2026-02-22",
+      "mont_belvieu_usd_per_gal": 0.8569,
+      "rack_usd_per_gal": 0.9969,
+      "delivered_usd_per_gal": 1.6769,
+      "delivered_usd_per_ccf": 4.60812,
+      "delivered_usd_per_therm": 1.83268,
+      "hdd": 11.11
+    },
+    {
+      "date": "2026-02-23",
+      "mont_belvieu_usd_per_gal": 0.8557,
+      "rack_usd_per_gal": 0.9957,
+      "delivered_usd_per_gal": 1.6757,
+      "delivered_usd_per_ccf": 4.60482,
+      "delivered_usd_per_therm": 1.83137,
+      "hdd": 10.96
+    },
+    {
+      "date": "2026-02-24",
+      "mont_belvieu_usd_per_gal": 0.8544,
+      "rack_usd_per_gal": 0.9944,
+      "delivered_usd_per_gal": 1.6744,
+      "delivered_usd_per_ccf": 4.60125,
+      "delivered_usd_per_therm": 1.82995,
+      "hdd": 10.81
+    },
+    {
+      "date": "2026-02-25",
+      "mont_belvieu_usd_per_gal": 0.853,
+      "rack_usd_per_gal": 0.993,
+      "delivered_usd_per_gal": 1.673,
+      "delivered_usd_per_ccf": 4.5974,
+      "delivered_usd_per_therm": 1.82842,
+      "hdd": 10.66
+    },
+    {
+      "date": "2026-02-26",
+      "mont_belvieu_usd_per_gal": 0.8513,
+      "rack_usd_per_gal": 0.9913,
+      "delivered_usd_per_gal": 1.6713,
+      "delivered_usd_per_ccf": 4.59273,
+      "delivered_usd_per_therm": 1.82656,
+      "hdd": 10.5
+    },
+    {
+      "date": "2026-02-27",
+      "mont_belvieu_usd_per_gal": 0.8495,
+      "rack_usd_per_gal": 0.9895,
+      "delivered_usd_per_gal": 1.6695,
+      "delivered_usd_per_ccf": 4.58779,
+      "delivered_usd_per_therm": 1.82459,
+      "hdd": 10.34
+    },
+    {
+      "date": "2026-02-28",
+      "mont_belvieu_usd_per_gal": 0.8475,
+      "rack_usd_per_gal": 0.9875,
+      "delivered_usd_per_gal": 1.6675,
+      "delivered_usd_per_ccf": 4.58229,
+      "delivered_usd_per_therm": 1.8224,
+      "hdd": 10.17
+    },
+    {
+      "date": "2026-03-01",
+      "mont_belvieu_usd_per_gal": 0.8454,
+      "rack_usd_per_gal": 0.9854,
+      "delivered_usd_per_gal": 1.6654,
+      "delivered_usd_per_ccf": 4.57652,
+      "delivered_usd_per_therm": 1.82011,
+      "hdd": 10.01
+    },
+    {
+      "date": "2026-03-02",
+      "mont_belvieu_usd_per_gal": 0.8432,
+      "rack_usd_per_gal": 0.9832,
+      "delivered_usd_per_gal": 1.6632,
+      "delivered_usd_per_ccf": 4.57047,
+      "delivered_usd_per_therm": 1.8177,
+      "hdd": 9.84
+    },
+    {
+      "date": "2026-03-03",
+      "mont_belvieu_usd_per_gal": 0.8407,
+      "rack_usd_per_gal": 0.9807,
+      "delivered_usd_per_gal": 1.6607,
+      "delivered_usd_per_ccf": 4.5636,
+      "delivered_usd_per_therm": 1.81497,
+      "hdd": 9.66
+    },
+    {
+      "date": "2026-03-04",
+      "mont_belvieu_usd_per_gal": 0.8382,
+      "rack_usd_per_gal": 0.9782,
+      "delivered_usd_per_gal": 1.6582,
+      "delivered_usd_per_ccf": 4.55673,
+      "delivered_usd_per_therm": 1.81224,
+      "hdd": 9.49
+    },
+    {
+      "date": "2026-03-05",
+      "mont_belvieu_usd_per_gal": 0.8355,
+      "rack_usd_per_gal": 0.9755,
+      "delivered_usd_per_gal": 1.6555,
+      "delivered_usd_per_ccf": 4.54931,
+      "delivered_usd_per_therm": 1.80929,
+      "hdd": 9.31
+    },
+    {
+      "date": "2026-03-06",
+      "mont_belvieu_usd_per_gal": 0.8327,
+      "rack_usd_per_gal": 0.9727,
+      "delivered_usd_per_gal": 1.6527,
+      "delivered_usd_per_ccf": 4.54162,
+      "delivered_usd_per_therm": 1.80623,
+      "hdd": 9.13
+    },
+    {
+      "date": "2026-03-07",
+      "mont_belvieu_usd_per_gal": 0.8298,
+      "rack_usd_per_gal": 0.9698,
+      "delivered_usd_per_gal": 1.6498,
+      "delivered_usd_per_ccf": 4.53365,
+      "delivered_usd_per_therm": 1.80306,
+      "hdd": 8.94
+    },
+    {
+      "date": "2026-03-08",
+      "mont_belvieu_usd_per_gal": 0.8267,
+      "rack_usd_per_gal": 0.9667,
+      "delivered_usd_per_gal": 1.6467,
+      "delivered_usd_per_ccf": 4.52513,
+      "delivered_usd_per_therm": 1.79967,
+      "hdd": 8.76
+    },
+    {
+      "date": "2026-03-09",
+      "mont_belvieu_usd_per_gal": 0.8236,
+      "rack_usd_per_gal": 0.9636,
+      "delivered_usd_per_gal": 1.6436,
+      "delivered_usd_per_ccf": 4.51661,
+      "delivered_usd_per_therm": 1.79628,
+      "hdd": 8.57
+    },
+    {
+      "date": "2026-03-10",
+      "mont_belvieu_usd_per_gal": 0.8204,
+      "rack_usd_per_gal": 0.9604,
+      "delivered_usd_per_gal": 1.6404,
+      "delivered_usd_per_ccf": 4.50782,
+      "delivered_usd_per_therm": 1.79279,
+      "hdd": 8.37
+    },
+    {
+      "date": "2026-03-11",
+      "mont_belvieu_usd_per_gal": 0.817,
+      "rack_usd_per_gal": 0.957,
+      "delivered_usd_per_gal": 1.637,
+      "delivered_usd_per_ccf": 4.49848,
+      "delivered_usd_per_therm": 1.78907,
+      "hdd": 8.18
+    },
+    {
+      "date": "2026-03-12",
+      "mont_belvieu_usd_per_gal": 0.8136,
+      "rack_usd_per_gal": 0.9536,
+      "delivered_usd_per_gal": 1.6336,
+      "delivered_usd_per_ccf": 4.48913,
+      "delivered_usd_per_therm": 1.78536,
+      "hdd": 7.98
+    },
+    {
+      "date": "2026-03-13",
+      "mont_belvieu_usd_per_gal": 0.8101,
+      "rack_usd_per_gal": 0.9501,
+      "delivered_usd_per_gal": 1.6301,
+      "delivered_usd_per_ccf": 4.47951,
+      "delivered_usd_per_therm": 1.78153,
+      "hdd": 7.78
+    },
+    {
+      "date": "2026-03-14",
+      "mont_belvieu_usd_per_gal": 0.8066,
+      "rack_usd_per_gal": 0.9466,
+      "delivered_usd_per_gal": 1.6266,
+      "delivered_usd_per_ccf": 4.4699,
+      "delivered_usd_per_therm": 1.7777,
+      "hdd": 7.58
+    },
+    {
+      "date": "2026-03-15",
+      "mont_belvieu_usd_per_gal": 0.8029,
+      "rack_usd_per_gal": 0.9429,
+      "delivered_usd_per_gal": 1.6229,
+      "delivered_usd_per_ccf": 4.45973,
+      "delivered_usd_per_therm": 1.77366,
+      "hdd": 7.38
+    },
+    {
+      "date": "2026-03-16",
+      "mont_belvieu_usd_per_gal": 0.7993,
+      "rack_usd_per_gal": 0.9393,
+      "delivered_usd_per_gal": 1.6193,
+      "delivered_usd_per_ccf": 4.44984,
+      "delivered_usd_per_therm": 1.76973,
+      "hdd": 7.17
+    },
+    {
+      "date": "2026-03-17",
+      "mont_belvieu_usd_per_gal": 0.7955,
+      "rack_usd_per_gal": 0.9355,
+      "delivered_usd_per_gal": 1.6155,
+      "delivered_usd_per_ccf": 4.43939,
+      "delivered_usd_per_therm": 1.76557,
+      "hdd": 6.97
+    },
+    {
+      "date": "2026-03-18",
+      "mont_belvieu_usd_per_gal": 0.7918,
+      "rack_usd_per_gal": 0.9318,
+      "delivered_usd_per_gal": 1.6118,
+      "delivered_usd_per_ccf": 4.42923,
+      "delivered_usd_per_therm": 1.76153,
+      "hdd": 6.76
+    },
+    {
+      "date": "2026-03-19",
+      "mont_belvieu_usd_per_gal": 0.788,
+      "rack_usd_per_gal": 0.928,
+      "delivered_usd_per_gal": 1.608,
+      "delivered_usd_per_ccf": 4.41878,
+      "delivered_usd_per_therm": 1.75738,
+      "hdd": 6.54
+    },
+    {
+      "date": "2026-03-20",
+      "mont_belvieu_usd_per_gal": 0.7842,
+      "rack_usd_per_gal": 0.9242,
+      "delivered_usd_per_gal": 1.6042,
+      "delivered_usd_per_ccf": 4.40834,
+      "delivered_usd_per_therm": 1.75322,
+      "hdd": 6.33
+    },
+    {
+      "date": "2026-03-21",
+      "mont_belvieu_usd_per_gal": 0.7804,
+      "rack_usd_per_gal": 0.9204,
+      "delivered_usd_per_gal": 1.6004,
+      "delivered_usd_per_ccf": 4.3979,
+      "delivered_usd_per_therm": 1.74907,
+      "hdd": 6.11
+    },
+    {
+      "date": "2026-03-22",
+      "mont_belvieu_usd_per_gal": 0.7766,
+      "rack_usd_per_gal": 0.9166,
+      "delivered_usd_per_gal": 1.5966,
+      "delivered_usd_per_ccf": 4.38746,
+      "delivered_usd_per_therm": 1.74492,
+      "hdd": 5.9
+    },
+    {
+      "date": "2026-03-23",
+      "mont_belvieu_usd_per_gal": 0.7728,
+      "rack_usd_per_gal": 0.9128,
+      "delivered_usd_per_gal": 1.5928,
+      "delivered_usd_per_ccf": 4.37701,
+      "delivered_usd_per_therm": 1.74077,
+      "hdd": 5.68
+    },
+    {
+      "date": "2026-03-24",
+      "mont_belvieu_usd_per_gal": 0.769,
+      "rack_usd_per_gal": 0.909,
+      "delivered_usd_per_gal": 1.589,
+      "delivered_usd_per_ccf": 4.36657,
+      "delivered_usd_per_therm": 1.73661,
+      "hdd": 5.45
+    },
+    {
+      "date": "2026-03-25",
+      "mont_belvieu_usd_per_gal": 0.7653,
+      "rack_usd_per_gal": 0.9053,
+      "delivered_usd_per_gal": 1.5853,
+      "delivered_usd_per_ccf": 4.3564,
+      "delivered_usd_per_therm": 1.73257,
+      "hdd": 5.23
+    },
+    {
+      "date": "2026-03-26",
+      "mont_belvieu_usd_per_gal": 0.7615,
+      "rack_usd_per_gal": 0.9015,
+      "delivered_usd_per_gal": 1.5815,
+      "delivered_usd_per_ccf": 4.34596,
+      "delivered_usd_per_therm": 1.72842,
+      "hdd": 5.01
+    },
+    {
+      "date": "2026-03-27",
+      "mont_belvieu_usd_per_gal": 0.7578,
+      "rack_usd_per_gal": 0.8978,
+      "delivered_usd_per_gal": 1.5778,
+      "delivered_usd_per_ccf": 4.33579,
+      "delivered_usd_per_therm": 1.72437,
+      "hdd": 4.78
+    },
+    {
+      "date": "2026-03-28",
+      "mont_belvieu_usd_per_gal": 0.7542,
+      "rack_usd_per_gal": 0.8942,
+      "delivered_usd_per_gal": 1.5742,
+      "delivered_usd_per_ccf": 4.3259,
+      "delivered_usd_per_therm": 1.72044,
+      "hdd": 4.55
+    },
+    {
+      "date": "2026-03-29",
+      "mont_belvieu_usd_per_gal": 0.7506,
+      "rack_usd_per_gal": 0.8906,
+      "delivered_usd_per_gal": 1.5706,
+      "delivered_usd_per_ccf": 4.31601,
+      "delivered_usd_per_therm": 1.7165,
+      "hdd": 4.33
+    },
+    {
+      "date": "2026-03-30",
+      "mont_belvieu_usd_per_gal": 0.7471,
+      "rack_usd_per_gal": 0.8871,
+      "delivered_usd_per_gal": 1.5671,
+      "delivered_usd_per_ccf": 4.30639,
+      "delivered_usd_per_therm": 1.71268,
+      "hdd": 4.1
+    },
+    {
+      "date": "2026-03-31",
+      "mont_belvieu_usd_per_gal": 0.7437,
+      "rack_usd_per_gal": 0.8837,
+      "delivered_usd_per_gal": 1.5637,
+      "delivered_usd_per_ccf": 4.29705,
+      "delivered_usd_per_therm": 1.70896,
+      "hdd": 3.87
+    },
+    {
+      "date": "2026-04-01",
+      "mont_belvieu_usd_per_gal": 0.7403,
+      "rack_usd_per_gal": 0.8803,
+      "delivered_usd_per_gal": 1.5603,
+      "delivered_usd_per_ccf": 4.2877,
+      "delivered_usd_per_therm": 1.70525,
+      "hdd": 3.63
+    },
+    {
+      "date": "2026-04-02",
+      "mont_belvieu_usd_per_gal": 0.7371,
+      "rack_usd_per_gal": 0.8771,
+      "delivered_usd_per_gal": 1.5571,
+      "delivered_usd_per_ccf": 4.27891,
+      "delivered_usd_per_therm": 1.70175,
+      "hdd": 3.4
+    },
+    {
+      "date": "2026-04-03",
+      "mont_belvieu_usd_per_gal": 0.7339,
+      "rack_usd_per_gal": 0.8739,
+      "delivered_usd_per_gal": 1.5539,
+      "delivered_usd_per_ccf": 4.27012,
+      "delivered_usd_per_therm": 1.69825,
+      "hdd": 3.17
+    },
+    {
+      "date": "2026-04-04",
+      "mont_belvieu_usd_per_gal": 0.7308,
+      "rack_usd_per_gal": 0.8708,
+      "delivered_usd_per_gal": 1.5508,
+      "delivered_usd_per_ccf": 4.2616,
+      "delivered_usd_per_therm": 1.69486,
+      "hdd": 2.93
+    },
+    {
+      "date": "2026-04-05",
+      "mont_belvieu_usd_per_gal": 0.7279,
+      "rack_usd_per_gal": 0.8679,
+      "delivered_usd_per_gal": 1.5479,
+      "delivered_usd_per_ccf": 4.25363,
+      "delivered_usd_per_therm": 1.69169,
+      "hdd": 2.69
+    },
+    {
+      "date": "2026-04-06",
+      "mont_belvieu_usd_per_gal": 0.7251,
+      "rack_usd_per_gal": 0.8651,
+      "delivered_usd_per_gal": 1.5451,
+      "delivered_usd_per_ccf": 4.24593,
+      "delivered_usd_per_therm": 1.68863,
+      "hdd": 2.46
+    },
+    {
+      "date": "2026-04-07",
+      "mont_belvieu_usd_per_gal": 0.7224,
+      "rack_usd_per_gal": 0.8624,
+      "delivered_usd_per_gal": 1.5424,
+      "delivered_usd_per_ccf": 4.23852,
+      "delivered_usd_per_therm": 1.68568,
+      "hdd": 2.22
+    },
+    {
+      "date": "2026-04-08",
+      "mont_belvieu_usd_per_gal": 0.7198,
+      "rack_usd_per_gal": 0.8598,
+      "delivered_usd_per_gal": 1.5398,
+      "delivered_usd_per_ccf": 4.23137,
+      "delivered_usd_per_therm": 1.68284,
+      "hdd": 1.98
+    },
+    {
+      "date": "2026-04-09",
+      "mont_belvieu_usd_per_gal": 0.7173,
+      "rack_usd_per_gal": 0.8573,
+      "delivered_usd_per_gal": 1.5373,
+      "delivered_usd_per_ccf": 4.2245,
+      "delivered_usd_per_therm": 1.68011,
+      "hdd": 1.74
+    },
+    {
+      "date": "2026-04-10",
+      "mont_belvieu_usd_per_gal": 0.7151,
+      "rack_usd_per_gal": 0.8551,
+      "delivered_usd_per_gal": 1.5351,
+      "delivered_usd_per_ccf": 4.21845,
+      "delivered_usd_per_therm": 1.6777,
+      "hdd": 1.5
+    },
+    {
+      "date": "2026-04-11",
+      "mont_belvieu_usd_per_gal": 0.7129,
+      "rack_usd_per_gal": 0.8529,
+      "delivered_usd_per_gal": 1.5329,
+      "delivered_usd_per_ccf": 4.21241,
+      "delivered_usd_per_therm": 1.6753,
+      "hdd": 1.26
+    },
+    {
+      "date": "2026-04-12",
+      "mont_belvieu_usd_per_gal": 0.7109,
+      "rack_usd_per_gal": 0.8509,
+      "delivered_usd_per_gal": 1.5309,
+      "delivered_usd_per_ccf": 4.20691,
+      "delivered_usd_per_therm": 1.67311,
+      "hdd": 1.02
+    },
+    {
+      "date": "2026-04-13",
+      "mont_belvieu_usd_per_gal": 0.7091,
+      "rack_usd_per_gal": 0.8491,
+      "delivered_usd_per_gal": 1.5291,
+      "delivered_usd_per_ccf": 4.20197,
+      "delivered_usd_per_therm": 1.67115,
+      "hdd": 0.78
+    },
+    {
+      "date": "2026-04-14",
+      "mont_belvieu_usd_per_gal": 0.7074,
+      "rack_usd_per_gal": 0.8474,
+      "delivered_usd_per_gal": 1.5274,
+      "delivered_usd_per_ccf": 4.1973,
+      "delivered_usd_per_therm": 1.66929,
+      "hdd": 0.54
+    },
+    {
+      "date": "2026-04-15",
+      "mont_belvieu_usd_per_gal": 0.7059,
+      "rack_usd_per_gal": 0.8459,
+      "delivered_usd_per_gal": 1.5259,
+      "delivered_usd_per_ccf": 4.19317,
+      "delivered_usd_per_therm": 1.66765,
+      "hdd": 0.3
+    },
+    {
+      "date": "2026-04-16",
+      "mont_belvieu_usd_per_gal": 0.7045,
+      "rack_usd_per_gal": 0.8445,
+      "delivered_usd_per_gal": 1.5245,
+      "delivered_usd_per_ccf": 4.18933,
+      "delivered_usd_per_therm": 1.66612,
+      "hdd": 0.06
+    },
+    {
+      "date": "2026-04-17",
+      "mont_belvieu_usd_per_gal": 0.7033,
+      "rack_usd_per_gal": 0.8433,
+      "delivered_usd_per_gal": 1.5233,
+      "delivered_usd_per_ccf": 4.18603,
+      "delivered_usd_per_therm": 1.66481,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-18",
+      "mont_belvieu_usd_per_gal": 0.7023,
+      "rack_usd_per_gal": 0.8423,
+      "delivered_usd_per_gal": 1.5223,
+      "delivered_usd_per_ccf": 4.18328,
+      "delivered_usd_per_therm": 1.66372,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-19",
+      "mont_belvieu_usd_per_gal": 0.7015,
+      "rack_usd_per_gal": 0.8415,
+      "delivered_usd_per_gal": 1.5215,
+      "delivered_usd_per_ccf": 4.18108,
+      "delivered_usd_per_therm": 1.66284,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-20",
+      "mont_belvieu_usd_per_gal": 0.7009,
+      "rack_usd_per_gal": 0.8409,
+      "delivered_usd_per_gal": 1.5209,
+      "delivered_usd_per_ccf": 4.17943,
+      "delivered_usd_per_therm": 1.66219,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-21",
+      "mont_belvieu_usd_per_gal": 0.7004,
+      "rack_usd_per_gal": 0.8404,
+      "delivered_usd_per_gal": 1.5204,
+      "delivered_usd_per_ccf": 4.17806,
+      "delivered_usd_per_therm": 1.66164,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-22",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-23",
+      "mont_belvieu_usd_per_gal": 0.7,
+      "rack_usd_per_gal": 0.84,
+      "delivered_usd_per_gal": 1.52,
+      "delivered_usd_per_ccf": 4.17696,
+      "delivered_usd_per_therm": 1.6612,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-24",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-25",
+      "mont_belvieu_usd_per_gal": 0.7003,
+      "rack_usd_per_gal": 0.8403,
+      "delivered_usd_per_gal": 1.5203,
+      "delivered_usd_per_ccf": 4.17778,
+      "delivered_usd_per_therm": 1.66153,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-26",
+      "mont_belvieu_usd_per_gal": 0.7008,
+      "rack_usd_per_gal": 0.8408,
+      "delivered_usd_per_gal": 1.5208,
+      "delivered_usd_per_ccf": 4.17916,
+      "delivered_usd_per_therm": 1.66208,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-27",
+      "mont_belvieu_usd_per_gal": 0.7014,
+      "rack_usd_per_gal": 0.8414,
+      "delivered_usd_per_gal": 1.5214,
+      "delivered_usd_per_ccf": 4.18081,
+      "delivered_usd_per_therm": 1.66273,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-28",
+      "mont_belvieu_usd_per_gal": 0.7022,
+      "rack_usd_per_gal": 0.8422,
+      "delivered_usd_per_gal": 1.5222,
+      "delivered_usd_per_ccf": 4.18301,
+      "delivered_usd_per_therm": 1.66361,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-29",
+      "mont_belvieu_usd_per_gal": 0.7031,
+      "rack_usd_per_gal": 0.8431,
+      "delivered_usd_per_gal": 1.5231,
+      "delivered_usd_per_ccf": 4.18548,
+      "delivered_usd_per_therm": 1.66459,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-04-30",
+      "mont_belvieu_usd_per_gal": 0.7043,
+      "rack_usd_per_gal": 0.8443,
+      "delivered_usd_per_gal": 1.5243,
+      "delivered_usd_per_ccf": 4.18878,
+      "delivered_usd_per_therm": 1.6659,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-01",
+      "mont_belvieu_usd_per_gal": 0.7056,
+      "rack_usd_per_gal": 0.8456,
+      "delivered_usd_per_gal": 1.5256,
+      "delivered_usd_per_ccf": 4.19235,
+      "delivered_usd_per_therm": 1.66732,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-02",
+      "mont_belvieu_usd_per_gal": 0.7071,
+      "rack_usd_per_gal": 0.8471,
+      "delivered_usd_per_gal": 1.5271,
+      "delivered_usd_per_ccf": 4.19647,
+      "delivered_usd_per_therm": 1.66896,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-03",
+      "mont_belvieu_usd_per_gal": 0.7087,
+      "rack_usd_per_gal": 0.8487,
+      "delivered_usd_per_gal": 1.5287,
+      "delivered_usd_per_ccf": 4.20087,
+      "delivered_usd_per_therm": 1.67071,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-04",
+      "mont_belvieu_usd_per_gal": 0.7105,
+      "rack_usd_per_gal": 0.8505,
+      "delivered_usd_per_gal": 1.5305,
+      "delivered_usd_per_ccf": 4.20581,
+      "delivered_usd_per_therm": 1.67268,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-05",
+      "mont_belvieu_usd_per_gal": 0.7125,
+      "rack_usd_per_gal": 0.8525,
+      "delivered_usd_per_gal": 1.5325,
+      "delivered_usd_per_ccf": 4.21131,
+      "delivered_usd_per_therm": 1.67486,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-06",
+      "mont_belvieu_usd_per_gal": 0.7146,
+      "rack_usd_per_gal": 0.8546,
+      "delivered_usd_per_gal": 1.5346,
+      "delivered_usd_per_ccf": 4.21708,
+      "delivered_usd_per_therm": 1.67716,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-07",
+      "mont_belvieu_usd_per_gal": 0.7169,
+      "rack_usd_per_gal": 0.8569,
+      "delivered_usd_per_gal": 1.5369,
+      "delivered_usd_per_ccf": 4.2234,
+      "delivered_usd_per_therm": 1.67967,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-08",
+      "mont_belvieu_usd_per_gal": 0.7193,
+      "rack_usd_per_gal": 0.8593,
+      "delivered_usd_per_gal": 1.5393,
+      "delivered_usd_per_ccf": 4.23,
+      "delivered_usd_per_therm": 1.6823,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-09",
+      "mont_belvieu_usd_per_gal": 0.7219,
+      "rack_usd_per_gal": 0.8619,
+      "delivered_usd_per_gal": 1.5419,
+      "delivered_usd_per_ccf": 4.23714,
+      "delivered_usd_per_therm": 1.68514,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-10",
+      "mont_belvieu_usd_per_gal": 0.7246,
+      "rack_usd_per_gal": 0.8646,
+      "delivered_usd_per_gal": 1.5446,
+      "delivered_usd_per_ccf": 4.24456,
+      "delivered_usd_per_therm": 1.68809,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-11",
+      "mont_belvieu_usd_per_gal": 0.7274,
+      "rack_usd_per_gal": 0.8674,
+      "delivered_usd_per_gal": 1.5474,
+      "delivered_usd_per_ccf": 4.25226,
+      "delivered_usd_per_therm": 1.69115,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-12",
+      "mont_belvieu_usd_per_gal": 0.7303,
+      "rack_usd_per_gal": 0.8703,
+      "delivered_usd_per_gal": 1.5503,
+      "delivered_usd_per_ccf": 4.26022,
+      "delivered_usd_per_therm": 1.69432,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-13",
+      "mont_belvieu_usd_per_gal": 0.7333,
+      "rack_usd_per_gal": 0.8733,
+      "delivered_usd_per_gal": 1.5533,
+      "delivered_usd_per_ccf": 4.26847,
+      "delivered_usd_per_therm": 1.6976,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-14",
+      "mont_belvieu_usd_per_gal": 0.7365,
+      "rack_usd_per_gal": 0.8765,
+      "delivered_usd_per_gal": 1.5565,
+      "delivered_usd_per_ccf": 4.27726,
+      "delivered_usd_per_therm": 1.70109,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-15",
+      "mont_belvieu_usd_per_gal": 0.7397,
+      "rack_usd_per_gal": 0.8797,
+      "delivered_usd_per_gal": 1.5597,
+      "delivered_usd_per_ccf": 4.28606,
+      "delivered_usd_per_therm": 1.70459,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-16",
+      "mont_belvieu_usd_per_gal": 0.7431,
+      "rack_usd_per_gal": 0.8831,
+      "delivered_usd_per_gal": 1.5631,
+      "delivered_usd_per_ccf": 4.2954,
+      "delivered_usd_per_therm": 1.70831,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-17",
+      "mont_belvieu_usd_per_gal": 0.7465,
+      "rack_usd_per_gal": 0.8865,
+      "delivered_usd_per_gal": 1.5665,
+      "delivered_usd_per_ccf": 4.30474,
+      "delivered_usd_per_therm": 1.71202,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-18",
+      "mont_belvieu_usd_per_gal": 0.75,
+      "rack_usd_per_gal": 0.89,
+      "delivered_usd_per_gal": 1.57,
+      "delivered_usd_per_ccf": 4.31436,
+      "delivered_usd_per_therm": 1.71585,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-19",
+      "mont_belvieu_usd_per_gal": 0.7535,
+      "rack_usd_per_gal": 0.8935,
+      "delivered_usd_per_gal": 1.5735,
+      "delivered_usd_per_ccf": 4.32398,
+      "delivered_usd_per_therm": 1.71967,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-20",
+      "mont_belvieu_usd_per_gal": 0.7572,
+      "rack_usd_per_gal": 0.8972,
+      "delivered_usd_per_gal": 1.5772,
+      "delivered_usd_per_ccf": 4.33415,
+      "delivered_usd_per_therm": 1.72372,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-21",
+      "mont_belvieu_usd_per_gal": 0.7608,
+      "rack_usd_per_gal": 0.9008,
+      "delivered_usd_per_gal": 1.5808,
+      "delivered_usd_per_ccf": 4.34404,
+      "delivered_usd_per_therm": 1.72765,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-22",
+      "mont_belvieu_usd_per_gal": 0.7646,
+      "rack_usd_per_gal": 0.9046,
+      "delivered_usd_per_gal": 1.5846,
+      "delivered_usd_per_ccf": 4.35448,
+      "delivered_usd_per_therm": 1.7318,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-23",
+      "mont_belvieu_usd_per_gal": 0.7683,
+      "rack_usd_per_gal": 0.9083,
+      "delivered_usd_per_gal": 1.5883,
+      "delivered_usd_per_ccf": 4.36465,
+      "delivered_usd_per_therm": 1.73585,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-24",
+      "mont_belvieu_usd_per_gal": 0.7721,
+      "rack_usd_per_gal": 0.9121,
+      "delivered_usd_per_gal": 1.5921,
+      "delivered_usd_per_ccf": 4.37509,
+      "delivered_usd_per_therm": 1.74,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-25",
+      "mont_belvieu_usd_per_gal": 0.7759,
+      "rack_usd_per_gal": 0.9159,
+      "delivered_usd_per_gal": 1.5959,
+      "delivered_usd_per_ccf": 4.38553,
+      "delivered_usd_per_therm": 1.74415,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-26",
+      "mont_belvieu_usd_per_gal": 0.7797,
+      "rack_usd_per_gal": 0.9197,
+      "delivered_usd_per_gal": 1.5997,
+      "delivered_usd_per_ccf": 4.39598,
+      "delivered_usd_per_therm": 1.74831,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-27",
+      "mont_belvieu_usd_per_gal": 0.7835,
+      "rack_usd_per_gal": 0.9235,
+      "delivered_usd_per_gal": 1.6035,
+      "delivered_usd_per_ccf": 4.40642,
+      "delivered_usd_per_therm": 1.75246,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-28",
+      "mont_belvieu_usd_per_gal": 0.7873,
+      "rack_usd_per_gal": 0.9273,
+      "delivered_usd_per_gal": 1.6073,
+      "delivered_usd_per_ccf": 4.41686,
+      "delivered_usd_per_therm": 1.75661,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-29",
+      "mont_belvieu_usd_per_gal": 0.7911,
+      "rack_usd_per_gal": 0.9311,
+      "delivered_usd_per_gal": 1.6111,
+      "delivered_usd_per_ccf": 4.4273,
+      "delivered_usd_per_therm": 1.76077,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-30",
+      "mont_belvieu_usd_per_gal": 0.7948,
+      "rack_usd_per_gal": 0.9348,
+      "delivered_usd_per_gal": 1.6148,
+      "delivered_usd_per_ccf": 4.43747,
+      "delivered_usd_per_therm": 1.76481,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-05-31",
+      "mont_belvieu_usd_per_gal": 0.7986,
+      "rack_usd_per_gal": 0.9386,
+      "delivered_usd_per_gal": 1.6186,
+      "delivered_usd_per_ccf": 4.44791,
+      "delivered_usd_per_therm": 1.76896,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-01",
+      "mont_belvieu_usd_per_gal": 0.8023,
+      "rack_usd_per_gal": 0.9423,
+      "delivered_usd_per_gal": 1.6223,
+      "delivered_usd_per_ccf": 4.45808,
+      "delivered_usd_per_therm": 1.77301,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-02",
+      "mont_belvieu_usd_per_gal": 0.8059,
+      "rack_usd_per_gal": 0.9459,
+      "delivered_usd_per_gal": 1.6259,
+      "delivered_usd_per_ccf": 4.46797,
+      "delivered_usd_per_therm": 1.77694,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-03",
+      "mont_belvieu_usd_per_gal": 0.8095,
+      "rack_usd_per_gal": 0.9495,
+      "delivered_usd_per_gal": 1.6295,
+      "delivered_usd_per_ccf": 4.47787,
+      "delivered_usd_per_therm": 1.78087,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-04",
+      "mont_belvieu_usd_per_gal": 0.813,
+      "rack_usd_per_gal": 0.953,
+      "delivered_usd_per_gal": 1.633,
+      "delivered_usd_per_ccf": 4.48748,
+      "delivered_usd_per_therm": 1.7847,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-05",
+      "mont_belvieu_usd_per_gal": 0.8164,
+      "rack_usd_per_gal": 0.9564,
+      "delivered_usd_per_gal": 1.6364,
+      "delivered_usd_per_ccf": 4.49683,
+      "delivered_usd_per_therm": 1.78842,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-06",
+      "mont_belvieu_usd_per_gal": 0.8198,
+      "rack_usd_per_gal": 0.9598,
+      "delivered_usd_per_gal": 1.6398,
+      "delivered_usd_per_ccf": 4.50617,
+      "delivered_usd_per_therm": 1.79213,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-07",
+      "mont_belvieu_usd_per_gal": 0.823,
+      "rack_usd_per_gal": 0.963,
+      "delivered_usd_per_gal": 1.643,
+      "delivered_usd_per_ccf": 4.51496,
+      "delivered_usd_per_therm": 1.79563,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-08",
+      "mont_belvieu_usd_per_gal": 0.8262,
+      "rack_usd_per_gal": 0.9662,
+      "delivered_usd_per_gal": 1.6462,
+      "delivered_usd_per_ccf": 4.52376,
+      "delivered_usd_per_therm": 1.79913,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-09",
+      "mont_belvieu_usd_per_gal": 0.8292,
+      "rack_usd_per_gal": 0.9692,
+      "delivered_usd_per_gal": 1.6492,
+      "delivered_usd_per_ccf": 4.532,
+      "delivered_usd_per_therm": 1.8024,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-10",
+      "mont_belvieu_usd_per_gal": 0.8322,
+      "rack_usd_per_gal": 0.9722,
+      "delivered_usd_per_gal": 1.6522,
+      "delivered_usd_per_ccf": 4.54025,
+      "delivered_usd_per_therm": 1.80568,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-11",
+      "mont_belvieu_usd_per_gal": 0.835,
+      "rack_usd_per_gal": 0.975,
+      "delivered_usd_per_gal": 1.655,
+      "delivered_usd_per_ccf": 4.54794,
+      "delivered_usd_per_therm": 1.80874,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-12",
+      "mont_belvieu_usd_per_gal": 0.8377,
+      "rack_usd_per_gal": 0.9777,
+      "delivered_usd_per_gal": 1.6577,
+      "delivered_usd_per_ccf": 4.55536,
+      "delivered_usd_per_therm": 1.81169,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-13",
+      "mont_belvieu_usd_per_gal": 0.8403,
+      "rack_usd_per_gal": 0.9803,
+      "delivered_usd_per_gal": 1.6603,
+      "delivered_usd_per_ccf": 4.5625,
+      "delivered_usd_per_therm": 1.81454,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-14",
+      "mont_belvieu_usd_per_gal": 0.8427,
+      "rack_usd_per_gal": 0.9827,
+      "delivered_usd_per_gal": 1.6627,
+      "delivered_usd_per_ccf": 4.5691,
+      "delivered_usd_per_therm": 1.81716,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-15",
+      "mont_belvieu_usd_per_gal": 0.845,
+      "rack_usd_per_gal": 0.985,
+      "delivered_usd_per_gal": 1.665,
+      "delivered_usd_per_ccf": 4.57542,
+      "delivered_usd_per_therm": 1.81967,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-16",
+      "mont_belvieu_usd_per_gal": 0.8472,
+      "rack_usd_per_gal": 0.9872,
+      "delivered_usd_per_gal": 1.6672,
+      "delivered_usd_per_ccf": 4.58147,
+      "delivered_usd_per_therm": 1.82208,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-17",
+      "mont_belvieu_usd_per_gal": 0.8491,
+      "rack_usd_per_gal": 0.9891,
+      "delivered_usd_per_gal": 1.6691,
+      "delivered_usd_per_ccf": 4.58669,
+      "delivered_usd_per_therm": 1.82415,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-18",
+      "mont_belvieu_usd_per_gal": 0.851,
+      "rack_usd_per_gal": 0.991,
+      "delivered_usd_per_gal": 1.671,
+      "delivered_usd_per_ccf": 4.59191,
+      "delivered_usd_per_therm": 1.82623,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-19",
+      "mont_belvieu_usd_per_gal": 0.8527,
+      "rack_usd_per_gal": 0.9927,
+      "delivered_usd_per_gal": 1.6727,
+      "delivered_usd_per_ccf": 4.59658,
+      "delivered_usd_per_therm": 1.82809,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-20",
+      "mont_belvieu_usd_per_gal": 0.8542,
+      "rack_usd_per_gal": 0.9942,
+      "delivered_usd_per_gal": 1.6742,
+      "delivered_usd_per_ccf": 4.6007,
+      "delivered_usd_per_therm": 1.82973,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-21",
+      "mont_belvieu_usd_per_gal": 0.8555,
+      "rack_usd_per_gal": 0.9955,
+      "delivered_usd_per_gal": 1.6755,
+      "delivered_usd_per_ccf": 4.60427,
+      "delivered_usd_per_therm": 1.83115,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-22",
+      "mont_belvieu_usd_per_gal": 0.8567,
+      "rack_usd_per_gal": 0.9967,
+      "delivered_usd_per_gal": 1.6767,
+      "delivered_usd_per_ccf": 4.60757,
+      "delivered_usd_per_therm": 1.83246,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-23",
+      "mont_belvieu_usd_per_gal": 0.8577,
+      "rack_usd_per_gal": 0.9977,
+      "delivered_usd_per_gal": 1.6777,
+      "delivered_usd_per_ccf": 4.61032,
+      "delivered_usd_per_therm": 1.83355,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-24",
+      "mont_belvieu_usd_per_gal": 0.8585,
+      "rack_usd_per_gal": 0.9985,
+      "delivered_usd_per_gal": 1.6785,
+      "delivered_usd_per_ccf": 4.61252,
+      "delivered_usd_per_therm": 1.83443,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-25",
+      "mont_belvieu_usd_per_gal": 0.8591,
+      "rack_usd_per_gal": 0.9991,
+      "delivered_usd_per_gal": 1.6791,
+      "delivered_usd_per_ccf": 4.61417,
+      "delivered_usd_per_therm": 1.83508,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-26",
+      "mont_belvieu_usd_per_gal": 0.8596,
+      "rack_usd_per_gal": 0.9996,
+      "delivered_usd_per_gal": 1.6796,
+      "delivered_usd_per_ccf": 4.61554,
+      "delivered_usd_per_therm": 1.83563,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-27",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-28",
+      "mont_belvieu_usd_per_gal": 0.86,
+      "rack_usd_per_gal": 1.0,
+      "delivered_usd_per_gal": 1.68,
+      "delivered_usd_per_ccf": 4.61664,
+      "delivered_usd_per_therm": 1.83607,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-29",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-06-30",
+      "mont_belvieu_usd_per_gal": 0.8597,
+      "rack_usd_per_gal": 0.9997,
+      "delivered_usd_per_gal": 1.6797,
+      "delivered_usd_per_ccf": 4.61582,
+      "delivered_usd_per_therm": 1.83574,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-01",
+      "mont_belvieu_usd_per_gal": 0.8592,
+      "rack_usd_per_gal": 0.9992,
+      "delivered_usd_per_gal": 1.6792,
+      "delivered_usd_per_ccf": 4.61444,
+      "delivered_usd_per_therm": 1.83519,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-02",
+      "mont_belvieu_usd_per_gal": 0.8586,
+      "rack_usd_per_gal": 0.9986,
+      "delivered_usd_per_gal": 1.6786,
+      "delivered_usd_per_ccf": 4.61279,
+      "delivered_usd_per_therm": 1.83454,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-03",
+      "mont_belvieu_usd_per_gal": 0.8578,
+      "rack_usd_per_gal": 0.9978,
+      "delivered_usd_per_gal": 1.6778,
+      "delivered_usd_per_ccf": 4.61059,
+      "delivered_usd_per_therm": 1.83366,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-04",
+      "mont_belvieu_usd_per_gal": 0.8568,
+      "rack_usd_per_gal": 0.9968,
+      "delivered_usd_per_gal": 1.6768,
+      "delivered_usd_per_ccf": 4.60785,
+      "delivered_usd_per_therm": 1.83257,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-05",
+      "mont_belvieu_usd_per_gal": 0.8557,
+      "rack_usd_per_gal": 0.9957,
+      "delivered_usd_per_gal": 1.6757,
+      "delivered_usd_per_ccf": 4.60482,
+      "delivered_usd_per_therm": 1.83137,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-06",
+      "mont_belvieu_usd_per_gal": 0.8544,
+      "rack_usd_per_gal": 0.9944,
+      "delivered_usd_per_gal": 1.6744,
+      "delivered_usd_per_ccf": 4.60125,
+      "delivered_usd_per_therm": 1.82995,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-07",
+      "mont_belvieu_usd_per_gal": 0.8529,
+      "rack_usd_per_gal": 0.9929,
+      "delivered_usd_per_gal": 1.6729,
+      "delivered_usd_per_ccf": 4.59713,
+      "delivered_usd_per_therm": 1.82831,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-08",
+      "mont_belvieu_usd_per_gal": 0.8512,
+      "rack_usd_per_gal": 0.9912,
+      "delivered_usd_per_gal": 1.6712,
+      "delivered_usd_per_ccf": 4.59246,
+      "delivered_usd_per_therm": 1.82645,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-09",
+      "mont_belvieu_usd_per_gal": 0.8494,
+      "rack_usd_per_gal": 0.9894,
+      "delivered_usd_per_gal": 1.6694,
+      "delivered_usd_per_ccf": 4.58751,
+      "delivered_usd_per_therm": 1.82448,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-10",
+      "mont_belvieu_usd_per_gal": 0.8474,
+      "rack_usd_per_gal": 0.9874,
+      "delivered_usd_per_gal": 1.6674,
+      "delivered_usd_per_ccf": 4.58202,
+      "delivered_usd_per_therm": 1.8223,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-11",
+      "mont_belvieu_usd_per_gal": 0.8453,
+      "rack_usd_per_gal": 0.9853,
+      "delivered_usd_per_gal": 1.6653,
+      "delivered_usd_per_ccf": 4.57624,
+      "delivered_usd_per_therm": 1.82,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-12",
+      "mont_belvieu_usd_per_gal": 0.843,
+      "rack_usd_per_gal": 0.983,
+      "delivered_usd_per_gal": 1.663,
+      "delivered_usd_per_ccf": 4.56992,
+      "delivered_usd_per_therm": 1.81749,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-13",
+      "mont_belvieu_usd_per_gal": 0.8406,
+      "rack_usd_per_gal": 0.9806,
+      "delivered_usd_per_gal": 1.6606,
+      "delivered_usd_per_ccf": 4.56333,
+      "delivered_usd_per_therm": 1.81486,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-14",
+      "mont_belvieu_usd_per_gal": 0.8381,
+      "rack_usd_per_gal": 0.9781,
+      "delivered_usd_per_gal": 1.6581,
+      "delivered_usd_per_ccf": 4.55646,
+      "delivered_usd_per_therm": 1.81213,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-15",
+      "mont_belvieu_usd_per_gal": 0.8354,
+      "rack_usd_per_gal": 0.9754,
+      "delivered_usd_per_gal": 1.6554,
+      "delivered_usd_per_ccf": 4.54904,
+      "delivered_usd_per_therm": 1.80918,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-16",
+      "mont_belvieu_usd_per_gal": 0.8326,
+      "rack_usd_per_gal": 0.9726,
+      "delivered_usd_per_gal": 1.6526,
+      "delivered_usd_per_ccf": 4.54134,
+      "delivered_usd_per_therm": 1.80612,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-17",
+      "mont_belvieu_usd_per_gal": 0.8296,
+      "rack_usd_per_gal": 0.9696,
+      "delivered_usd_per_gal": 1.6496,
+      "delivered_usd_per_ccf": 4.5331,
+      "delivered_usd_per_therm": 1.80284,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-18",
+      "mont_belvieu_usd_per_gal": 0.8266,
+      "rack_usd_per_gal": 0.9666,
+      "delivered_usd_per_gal": 1.6466,
+      "delivered_usd_per_ccf": 4.52486,
+      "delivered_usd_per_therm": 1.79956,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-19",
+      "mont_belvieu_usd_per_gal": 0.8234,
+      "rack_usd_per_gal": 0.9634,
+      "delivered_usd_per_gal": 1.6434,
+      "delivered_usd_per_ccf": 4.51606,
+      "delivered_usd_per_therm": 1.79607,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-20",
+      "mont_belvieu_usd_per_gal": 0.8202,
+      "rack_usd_per_gal": 0.9602,
+      "delivered_usd_per_gal": 1.6402,
+      "delivered_usd_per_ccf": 4.50727,
+      "delivered_usd_per_therm": 1.79257,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-21",
+      "mont_belvieu_usd_per_gal": 0.8169,
+      "rack_usd_per_gal": 0.9569,
+      "delivered_usd_per_gal": 1.6369,
+      "delivered_usd_per_ccf": 4.4982,
+      "delivered_usd_per_therm": 1.78896,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-22",
+      "mont_belvieu_usd_per_gal": 0.8134,
+      "rack_usd_per_gal": 0.9534,
+      "delivered_usd_per_gal": 1.6334,
+      "delivered_usd_per_ccf": 4.48858,
+      "delivered_usd_per_therm": 1.78514,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-23",
+      "mont_belvieu_usd_per_gal": 0.8099,
+      "rack_usd_per_gal": 0.9499,
+      "delivered_usd_per_gal": 1.6299,
+      "delivered_usd_per_ccf": 4.47897,
+      "delivered_usd_per_therm": 1.78131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-24",
+      "mont_belvieu_usd_per_gal": 0.8064,
+      "rack_usd_per_gal": 0.9464,
+      "delivered_usd_per_gal": 1.6264,
+      "delivered_usd_per_ccf": 4.46935,
+      "delivered_usd_per_therm": 1.77749,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-25",
+      "mont_belvieu_usd_per_gal": 0.8027,
+      "rack_usd_per_gal": 0.9427,
+      "delivered_usd_per_gal": 1.6227,
+      "delivered_usd_per_ccf": 4.45918,
+      "delivered_usd_per_therm": 1.77344,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-26",
+      "mont_belvieu_usd_per_gal": 0.7991,
+      "rack_usd_per_gal": 0.9391,
+      "delivered_usd_per_gal": 1.6191,
+      "delivered_usd_per_ccf": 4.44929,
+      "delivered_usd_per_therm": 1.76951,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-27",
+      "mont_belvieu_usd_per_gal": 0.7953,
+      "rack_usd_per_gal": 0.9353,
+      "delivered_usd_per_gal": 1.6153,
+      "delivered_usd_per_ccf": 4.43884,
+      "delivered_usd_per_therm": 1.76536,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-28",
+      "mont_belvieu_usd_per_gal": 0.7916,
+      "rack_usd_per_gal": 0.9316,
+      "delivered_usd_per_gal": 1.6116,
+      "delivered_usd_per_ccf": 4.42868,
+      "delivered_usd_per_therm": 1.76131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-29",
+      "mont_belvieu_usd_per_gal": 0.7878,
+      "rack_usd_per_gal": 0.9278,
+      "delivered_usd_per_gal": 1.6078,
+      "delivered_usd_per_ccf": 4.41823,
+      "delivered_usd_per_therm": 1.75716,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-30",
+      "mont_belvieu_usd_per_gal": 0.784,
+      "rack_usd_per_gal": 0.924,
+      "delivered_usd_per_gal": 1.604,
+      "delivered_usd_per_ccf": 4.40779,
+      "delivered_usd_per_therm": 1.75301,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-07-31",
+      "mont_belvieu_usd_per_gal": 0.7802,
+      "rack_usd_per_gal": 0.9202,
+      "delivered_usd_per_gal": 1.6002,
+      "delivered_usd_per_ccf": 4.39735,
+      "delivered_usd_per_therm": 1.74885,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-01",
+      "mont_belvieu_usd_per_gal": 0.7764,
+      "rack_usd_per_gal": 0.9164,
+      "delivered_usd_per_gal": 1.5964,
+      "delivered_usd_per_ccf": 4.38691,
+      "delivered_usd_per_therm": 1.7447,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-02",
+      "mont_belvieu_usd_per_gal": 0.7726,
+      "rack_usd_per_gal": 0.9126,
+      "delivered_usd_per_gal": 1.5926,
+      "delivered_usd_per_ccf": 4.37646,
+      "delivered_usd_per_therm": 1.74055,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-03",
+      "mont_belvieu_usd_per_gal": 0.7688,
+      "rack_usd_per_gal": 0.9088,
+      "delivered_usd_per_gal": 1.5888,
+      "delivered_usd_per_ccf": 4.36602,
+      "delivered_usd_per_therm": 1.73639,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-04",
+      "mont_belvieu_usd_per_gal": 0.7651,
+      "rack_usd_per_gal": 0.9051,
+      "delivered_usd_per_gal": 1.5851,
+      "delivered_usd_per_ccf": 4.35585,
+      "delivered_usd_per_therm": 1.73235,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-05",
+      "mont_belvieu_usd_per_gal": 0.7613,
+      "rack_usd_per_gal": 0.9013,
+      "delivered_usd_per_gal": 1.5813,
+      "delivered_usd_per_ccf": 4.34541,
+      "delivered_usd_per_therm": 1.7282,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-06",
+      "mont_belvieu_usd_per_gal": 0.7576,
+      "rack_usd_per_gal": 0.8976,
+      "delivered_usd_per_gal": 1.5776,
+      "delivered_usd_per_ccf": 4.33524,
+      "delivered_usd_per_therm": 1.72415,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-07",
+      "mont_belvieu_usd_per_gal": 0.754,
+      "rack_usd_per_gal": 0.894,
+      "delivered_usd_per_gal": 1.574,
+      "delivered_usd_per_ccf": 4.32535,
+      "delivered_usd_per_therm": 1.72022,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-08",
+      "mont_belvieu_usd_per_gal": 0.7504,
+      "rack_usd_per_gal": 0.8904,
+      "delivered_usd_per_gal": 1.5704,
+      "delivered_usd_per_ccf": 4.31546,
+      "delivered_usd_per_therm": 1.71628,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-09",
+      "mont_belvieu_usd_per_gal": 0.7469,
+      "rack_usd_per_gal": 0.8869,
+      "delivered_usd_per_gal": 1.5669,
+      "delivered_usd_per_ccf": 4.30584,
+      "delivered_usd_per_therm": 1.71246,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-10",
+      "mont_belvieu_usd_per_gal": 0.7435,
+      "rack_usd_per_gal": 0.8835,
+      "delivered_usd_per_gal": 1.5635,
+      "delivered_usd_per_ccf": 4.2965,
+      "delivered_usd_per_therm": 1.70874,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-11",
+      "mont_belvieu_usd_per_gal": 0.7402,
+      "rack_usd_per_gal": 0.8802,
+      "delivered_usd_per_gal": 1.5602,
+      "delivered_usd_per_ccf": 4.28743,
+      "delivered_usd_per_therm": 1.70514,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-12",
+      "mont_belvieu_usd_per_gal": 0.7369,
+      "rack_usd_per_gal": 0.8769,
+      "delivered_usd_per_gal": 1.5569,
+      "delivered_usd_per_ccf": 4.27836,
+      "delivered_usd_per_therm": 1.70153,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-13",
+      "mont_belvieu_usd_per_gal": 0.7337,
+      "rack_usd_per_gal": 0.8737,
+      "delivered_usd_per_gal": 1.5537,
+      "delivered_usd_per_ccf": 4.26957,
+      "delivered_usd_per_therm": 1.69803,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-14",
+      "mont_belvieu_usd_per_gal": 0.7307,
+      "rack_usd_per_gal": 0.8707,
+      "delivered_usd_per_gal": 1.5507,
+      "delivered_usd_per_ccf": 4.26132,
+      "delivered_usd_per_therm": 1.69475,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-15",
+      "mont_belvieu_usd_per_gal": 0.7277,
+      "rack_usd_per_gal": 0.8677,
+      "delivered_usd_per_gal": 1.5477,
+      "delivered_usd_per_ccf": 4.25308,
+      "delivered_usd_per_therm": 1.69148,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-16",
+      "mont_belvieu_usd_per_gal": 0.7249,
+      "rack_usd_per_gal": 0.8649,
+      "delivered_usd_per_gal": 1.5449,
+      "delivered_usd_per_ccf": 4.24539,
+      "delivered_usd_per_therm": 1.68842,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-17",
+      "mont_belvieu_usd_per_gal": 0.7222,
+      "rack_usd_per_gal": 0.8622,
+      "delivered_usd_per_gal": 1.5422,
+      "delivered_usd_per_ccf": 4.23797,
+      "delivered_usd_per_therm": 1.68546,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-18",
+      "mont_belvieu_usd_per_gal": 0.7197,
+      "rack_usd_per_gal": 0.8597,
+      "delivered_usd_per_gal": 1.5397,
+      "delivered_usd_per_ccf": 4.2311,
+      "delivered_usd_per_therm": 1.68273,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-19",
+      "mont_belvieu_usd_per_gal": 0.7172,
+      "rack_usd_per_gal": 0.8572,
+      "delivered_usd_per_gal": 1.5372,
+      "delivered_usd_per_ccf": 4.22423,
+      "delivered_usd_per_therm": 1.68,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-20",
+      "mont_belvieu_usd_per_gal": 0.7149,
+      "rack_usd_per_gal": 0.8549,
+      "delivered_usd_per_gal": 1.5349,
+      "delivered_usd_per_ccf": 4.21791,
+      "delivered_usd_per_therm": 1.67749,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-21",
+      "mont_belvieu_usd_per_gal": 0.7128,
+      "rack_usd_per_gal": 0.8528,
+      "delivered_usd_per_gal": 1.5328,
+      "delivered_usd_per_ccf": 4.21213,
+      "delivered_usd_per_therm": 1.67519,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-22",
+      "mont_belvieu_usd_per_gal": 0.7108,
+      "rack_usd_per_gal": 0.8508,
+      "delivered_usd_per_gal": 1.5308,
+      "delivered_usd_per_ccf": 4.20664,
+      "delivered_usd_per_therm": 1.67301,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-23",
+      "mont_belvieu_usd_per_gal": 0.709,
+      "rack_usd_per_gal": 0.849,
+      "delivered_usd_per_gal": 1.529,
+      "delivered_usd_per_ccf": 4.20169,
+      "delivered_usd_per_therm": 1.67104,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-24",
+      "mont_belvieu_usd_per_gal": 0.7073,
+      "rack_usd_per_gal": 0.8473,
+      "delivered_usd_per_gal": 1.5273,
+      "delivered_usd_per_ccf": 4.19702,
+      "delivered_usd_per_therm": 1.66918,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-25",
+      "mont_belvieu_usd_per_gal": 0.7058,
+      "rack_usd_per_gal": 0.8458,
+      "delivered_usd_per_gal": 1.5258,
+      "delivered_usd_per_ccf": 4.1929,
+      "delivered_usd_per_therm": 1.66754,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-26",
+      "mont_belvieu_usd_per_gal": 0.7045,
+      "rack_usd_per_gal": 0.8445,
+      "delivered_usd_per_gal": 1.5245,
+      "delivered_usd_per_ccf": 4.18933,
+      "delivered_usd_per_therm": 1.66612,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-27",
+      "mont_belvieu_usd_per_gal": 0.7033,
+      "rack_usd_per_gal": 0.8433,
+      "delivered_usd_per_gal": 1.5233,
+      "delivered_usd_per_ccf": 4.18603,
+      "delivered_usd_per_therm": 1.66481,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-28",
+      "mont_belvieu_usd_per_gal": 0.7023,
+      "rack_usd_per_gal": 0.8423,
+      "delivered_usd_per_gal": 1.5223,
+      "delivered_usd_per_ccf": 4.18328,
+      "delivered_usd_per_therm": 1.66372,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-29",
+      "mont_belvieu_usd_per_gal": 0.7015,
+      "rack_usd_per_gal": 0.8415,
+      "delivered_usd_per_gal": 1.5215,
+      "delivered_usd_per_ccf": 4.18108,
+      "delivered_usd_per_therm": 1.66284,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-30",
+      "mont_belvieu_usd_per_gal": 0.7008,
+      "rack_usd_per_gal": 0.8408,
+      "delivered_usd_per_gal": 1.5208,
+      "delivered_usd_per_ccf": 4.17916,
+      "delivered_usd_per_therm": 1.66208,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-08-31",
+      "mont_belvieu_usd_per_gal": 0.7004,
+      "rack_usd_per_gal": 0.8404,
+      "delivered_usd_per_gal": 1.5204,
+      "delivered_usd_per_ccf": 4.17806,
+      "delivered_usd_per_therm": 1.66164,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-01",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-02",
+      "mont_belvieu_usd_per_gal": 0.7,
+      "rack_usd_per_gal": 0.84,
+      "delivered_usd_per_gal": 1.52,
+      "delivered_usd_per_ccf": 4.17696,
+      "delivered_usd_per_therm": 1.6612,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-03",
+      "mont_belvieu_usd_per_gal": 0.7001,
+      "rack_usd_per_gal": 0.8401,
+      "delivered_usd_per_gal": 1.5201,
+      "delivered_usd_per_ccf": 4.17723,
+      "delivered_usd_per_therm": 1.66131,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-04",
+      "mont_belvieu_usd_per_gal": 0.7003,
+      "rack_usd_per_gal": 0.8403,
+      "delivered_usd_per_gal": 1.5203,
+      "delivered_usd_per_ccf": 4.17778,
+      "delivered_usd_per_therm": 1.66153,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-05",
+      "mont_belvieu_usd_per_gal": 0.7008,
+      "rack_usd_per_gal": 0.8408,
+      "delivered_usd_per_gal": 1.5208,
+      "delivered_usd_per_ccf": 4.17916,
+      "delivered_usd_per_therm": 1.66208,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-06",
+      "mont_belvieu_usd_per_gal": 0.7014,
+      "rack_usd_per_gal": 0.8414,
+      "delivered_usd_per_gal": 1.5214,
+      "delivered_usd_per_ccf": 4.18081,
+      "delivered_usd_per_therm": 1.66273,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-07",
+      "mont_belvieu_usd_per_gal": 0.7022,
+      "rack_usd_per_gal": 0.8422,
+      "delivered_usd_per_gal": 1.5222,
+      "delivered_usd_per_ccf": 4.18301,
+      "delivered_usd_per_therm": 1.66361,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-08",
+      "mont_belvieu_usd_per_gal": 0.7032,
+      "rack_usd_per_gal": 0.8432,
+      "delivered_usd_per_gal": 1.5232,
+      "delivered_usd_per_ccf": 4.18575,
+      "delivered_usd_per_therm": 1.6647,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-09",
+      "mont_belvieu_usd_per_gal": 0.7044,
+      "rack_usd_per_gal": 0.8444,
+      "delivered_usd_per_gal": 1.5244,
+      "delivered_usd_per_ccf": 4.18905,
+      "delivered_usd_per_therm": 1.66601,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-10",
+      "mont_belvieu_usd_per_gal": 0.7057,
+      "rack_usd_per_gal": 0.8457,
+      "delivered_usd_per_gal": 1.5257,
+      "delivered_usd_per_ccf": 4.19262,
+      "delivered_usd_per_therm": 1.66743,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-11",
+      "mont_belvieu_usd_per_gal": 0.7072,
+      "rack_usd_per_gal": 0.8472,
+      "delivered_usd_per_gal": 1.5272,
+      "delivered_usd_per_ccf": 4.19675,
+      "delivered_usd_per_therm": 1.66907,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-12",
+      "mont_belvieu_usd_per_gal": 0.7088,
+      "rack_usd_per_gal": 0.8488,
+      "delivered_usd_per_gal": 1.5288,
+      "delivered_usd_per_ccf": 4.20114,
+      "delivered_usd_per_therm": 1.67082,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-13",
+      "mont_belvieu_usd_per_gal": 0.7107,
+      "rack_usd_per_gal": 0.8507,
+      "delivered_usd_per_gal": 1.5307,
+      "delivered_usd_per_ccf": 4.20636,
+      "delivered_usd_per_therm": 1.6729,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-14",
+      "mont_belvieu_usd_per_gal": 0.7126,
+      "rack_usd_per_gal": 0.8526,
+      "delivered_usd_per_gal": 1.5326,
+      "delivered_usd_per_ccf": 4.21158,
+      "delivered_usd_per_therm": 1.67497,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-15",
+      "mont_belvieu_usd_per_gal": 0.7148,
+      "rack_usd_per_gal": 0.8548,
+      "delivered_usd_per_gal": 1.5348,
+      "delivered_usd_per_ccf": 4.21763,
+      "delivered_usd_per_therm": 1.67738,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-16",
+      "mont_belvieu_usd_per_gal": 0.717,
+      "rack_usd_per_gal": 0.857,
+      "delivered_usd_per_gal": 1.537,
+      "delivered_usd_per_ccf": 4.22368,
+      "delivered_usd_per_therm": 1.67978,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-17",
+      "mont_belvieu_usd_per_gal": 0.7195,
+      "rack_usd_per_gal": 0.8595,
+      "delivered_usd_per_gal": 1.5395,
+      "delivered_usd_per_ccf": 4.23055,
+      "delivered_usd_per_therm": 1.68251,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-18",
+      "mont_belvieu_usd_per_gal": 0.722,
+      "rack_usd_per_gal": 0.862,
+      "delivered_usd_per_gal": 1.542,
+      "delivered_usd_per_ccf": 4.23742,
+      "delivered_usd_per_therm": 1.68525,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-19",
+      "mont_belvieu_usd_per_gal": 0.7247,
+      "rack_usd_per_gal": 0.8647,
+      "delivered_usd_per_gal": 1.5447,
+      "delivered_usd_per_ccf": 4.24484,
+      "delivered_usd_per_therm": 1.6882,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-20",
+      "mont_belvieu_usd_per_gal": 0.7275,
+      "rack_usd_per_gal": 0.8675,
+      "delivered_usd_per_gal": 1.5475,
+      "delivered_usd_per_ccf": 4.25253,
+      "delivered_usd_per_therm": 1.69126,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-21",
+      "mont_belvieu_usd_per_gal": 0.7305,
+      "rack_usd_per_gal": 0.8705,
+      "delivered_usd_per_gal": 1.5505,
+      "delivered_usd_per_ccf": 4.26077,
+      "delivered_usd_per_therm": 1.69454,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-22",
+      "mont_belvieu_usd_per_gal": 0.7335,
+      "rack_usd_per_gal": 0.8735,
+      "delivered_usd_per_gal": 1.5535,
+      "delivered_usd_per_ccf": 4.26902,
+      "delivered_usd_per_therm": 1.69781,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-23",
+      "mont_belvieu_usd_per_gal": 0.7366,
+      "rack_usd_per_gal": 0.8766,
+      "delivered_usd_per_gal": 1.5566,
+      "delivered_usd_per_ccf": 4.27754,
+      "delivered_usd_per_therm": 1.7012,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-24",
+      "mont_belvieu_usd_per_gal": 0.7399,
+      "rack_usd_per_gal": 0.8799,
+      "delivered_usd_per_gal": 1.5599,
+      "delivered_usd_per_ccf": 4.28661,
+      "delivered_usd_per_therm": 1.70481,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-25",
+      "mont_belvieu_usd_per_gal": 0.7432,
+      "rack_usd_per_gal": 0.8832,
+      "delivered_usd_per_gal": 1.5632,
+      "delivered_usd_per_ccf": 4.29567,
+      "delivered_usd_per_therm": 1.70842,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-26",
+      "mont_belvieu_usd_per_gal": 0.7467,
+      "rack_usd_per_gal": 0.8867,
+      "delivered_usd_per_gal": 1.5667,
+      "delivered_usd_per_ccf": 4.30529,
+      "delivered_usd_per_therm": 1.71224,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-27",
+      "mont_belvieu_usd_per_gal": 0.7502,
+      "rack_usd_per_gal": 0.8902,
+      "delivered_usd_per_gal": 1.5702,
+      "delivered_usd_per_ccf": 4.31491,
+      "delivered_usd_per_therm": 1.71607,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-28",
+      "mont_belvieu_usd_per_gal": 0.7537,
+      "rack_usd_per_gal": 0.8937,
+      "delivered_usd_per_gal": 1.5737,
+      "delivered_usd_per_ccf": 4.32453,
+      "delivered_usd_per_therm": 1.71989,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-29",
+      "mont_belvieu_usd_per_gal": 0.7574,
+      "rack_usd_per_gal": 0.8974,
+      "delivered_usd_per_gal": 1.5774,
+      "delivered_usd_per_ccf": 4.3347,
+      "delivered_usd_per_therm": 1.72393,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-09-30",
+      "mont_belvieu_usd_per_gal": 0.761,
+      "rack_usd_per_gal": 0.901,
+      "delivered_usd_per_gal": 1.581,
+      "delivered_usd_per_ccf": 4.34459,
+      "delivered_usd_per_therm": 1.72787,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-01",
+      "mont_belvieu_usd_per_gal": 0.7648,
+      "rack_usd_per_gal": 0.9048,
+      "delivered_usd_per_gal": 1.5848,
+      "delivered_usd_per_ccf": 4.35503,
+      "delivered_usd_per_therm": 1.73202,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-02",
+      "mont_belvieu_usd_per_gal": 0.7685,
+      "rack_usd_per_gal": 0.9085,
+      "delivered_usd_per_gal": 1.5885,
+      "delivered_usd_per_ccf": 4.3652,
+      "delivered_usd_per_therm": 1.73607,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-03",
+      "mont_belvieu_usd_per_gal": 0.7723,
+      "rack_usd_per_gal": 0.9123,
+      "delivered_usd_per_gal": 1.5923,
+      "delivered_usd_per_ccf": 4.37564,
+      "delivered_usd_per_therm": 1.74022,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-04",
+      "mont_belvieu_usd_per_gal": 0.7761,
+      "rack_usd_per_gal": 0.9161,
+      "delivered_usd_per_gal": 1.5961,
+      "delivered_usd_per_ccf": 4.38608,
+      "delivered_usd_per_therm": 1.74437,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-05",
+      "mont_belvieu_usd_per_gal": 0.7799,
+      "rack_usd_per_gal": 0.9199,
+      "delivered_usd_per_gal": 1.5999,
+      "delivered_usd_per_ccf": 4.39653,
+      "delivered_usd_per_therm": 1.74852,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-06",
+      "mont_belvieu_usd_per_gal": 0.7837,
+      "rack_usd_per_gal": 0.9237,
+      "delivered_usd_per_gal": 1.6037,
+      "delivered_usd_per_ccf": 4.40697,
+      "delivered_usd_per_therm": 1.75268,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-07",
+      "mont_belvieu_usd_per_gal": 0.7875,
+      "rack_usd_per_gal": 0.9275,
+      "delivered_usd_per_gal": 1.6075,
+      "delivered_usd_per_ccf": 4.41741,
+      "delivered_usd_per_therm": 1.75683,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-08",
+      "mont_belvieu_usd_per_gal": 0.7913,
+      "rack_usd_per_gal": 0.9313,
+      "delivered_usd_per_gal": 1.6113,
+      "delivered_usd_per_ccf": 4.42785,
+      "delivered_usd_per_therm": 1.76098,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-09",
+      "mont_belvieu_usd_per_gal": 0.795,
+      "rack_usd_per_gal": 0.935,
+      "delivered_usd_per_gal": 1.615,
+      "delivered_usd_per_ccf": 4.43802,
+      "delivered_usd_per_therm": 1.76503,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-10",
+      "mont_belvieu_usd_per_gal": 0.7988,
+      "rack_usd_per_gal": 0.9388,
+      "delivered_usd_per_gal": 1.6188,
+      "delivered_usd_per_ccf": 4.44846,
+      "delivered_usd_per_therm": 1.76918,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-11",
+      "mont_belvieu_usd_per_gal": 0.8025,
+      "rack_usd_per_gal": 0.9425,
+      "delivered_usd_per_gal": 1.6225,
+      "delivered_usd_per_ccf": 4.45863,
+      "delivered_usd_per_therm": 1.77322,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-12",
+      "mont_belvieu_usd_per_gal": 0.8061,
+      "rack_usd_per_gal": 0.9461,
+      "delivered_usd_per_gal": 1.6261,
+      "delivered_usd_per_ccf": 4.46852,
+      "delivered_usd_per_therm": 1.77716,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-13",
+      "mont_belvieu_usd_per_gal": 0.8097,
+      "rack_usd_per_gal": 0.9497,
+      "delivered_usd_per_gal": 1.6297,
+      "delivered_usd_per_ccf": 4.47842,
+      "delivered_usd_per_therm": 1.78109,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-14",
+      "mont_belvieu_usd_per_gal": 0.8132,
+      "rack_usd_per_gal": 0.9532,
+      "delivered_usd_per_gal": 1.6332,
+      "delivered_usd_per_ccf": 4.48803,
+      "delivered_usd_per_therm": 1.78492,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-15",
+      "mont_belvieu_usd_per_gal": 0.8166,
+      "rack_usd_per_gal": 0.9566,
+      "delivered_usd_per_gal": 1.6366,
+      "delivered_usd_per_ccf": 4.49738,
+      "delivered_usd_per_therm": 1.78863,
+      "hdd": 0.0
+    },
+    {
+      "date": "2026-10-16",
+      "mont_belvieu_usd_per_gal": 0.8199,
+      "rack_usd_per_gal": 0.9599,
+      "delivered_usd_per_gal": 1.6399,
+      "delivered_usd_per_ccf": 4.50645,
+      "delivered_usd_per_therm": 1.79224,
+      "hdd": 0.06
+    },
+    {
+      "date": "2026-10-17",
+      "mont_belvieu_usd_per_gal": 0.8232,
+      "rack_usd_per_gal": 0.9632,
+      "delivered_usd_per_gal": 1.6432,
+      "delivered_usd_per_ccf": 4.51551,
+      "delivered_usd_per_therm": 1.79585,
+      "hdd": 0.3
+    },
+    {
+      "date": "2026-10-18",
+      "mont_belvieu_usd_per_gal": 0.8263,
+      "rack_usd_per_gal": 0.9663,
+      "delivered_usd_per_gal": 1.6463,
+      "delivered_usd_per_ccf": 4.52403,
+      "delivered_usd_per_therm": 1.79923,
+      "hdd": 0.54
+    },
+    {
+      "date": "2026-10-19",
+      "mont_belvieu_usd_per_gal": 0.8294,
+      "rack_usd_per_gal": 0.9694,
+      "delivered_usd_per_gal": 1.6494,
+      "delivered_usd_per_ccf": 4.53255,
+      "delivered_usd_per_therm": 1.80262,
+      "hdd": 0.78
+    },
+    {
+      "date": "2026-10-20",
+      "mont_belvieu_usd_per_gal": 0.8323,
+      "rack_usd_per_gal": 0.9723,
+      "delivered_usd_per_gal": 1.6523,
+      "delivered_usd_per_ccf": 4.54052,
+      "delivered_usd_per_therm": 1.80579,
+      "hdd": 1.02
+    },
+    {
+      "date": "2026-10-21",
+      "mont_belvieu_usd_per_gal": 0.8352,
+      "rack_usd_per_gal": 0.9752,
+      "delivered_usd_per_gal": 1.6552,
+      "delivered_usd_per_ccf": 4.54849,
+      "delivered_usd_per_therm": 1.80896,
+      "hdd": 1.26
+    },
+    {
+      "date": "2026-10-22",
+      "mont_belvieu_usd_per_gal": 0.8378,
+      "rack_usd_per_gal": 0.9778,
+      "delivered_usd_per_gal": 1.6578,
+      "delivered_usd_per_ccf": 4.55563,
+      "delivered_usd_per_therm": 1.8118,
+      "hdd": 1.5
+    },
+    {
+      "date": "2026-10-23",
+      "mont_belvieu_usd_per_gal": 0.8404,
+      "rack_usd_per_gal": 0.9804,
+      "delivered_usd_per_gal": 1.6604,
+      "delivered_usd_per_ccf": 4.56278,
+      "delivered_usd_per_therm": 1.81464,
+      "hdd": 1.74
+    },
+    {
+      "date": "2026-10-24",
+      "mont_belvieu_usd_per_gal": 0.8428,
+      "rack_usd_per_gal": 0.9828,
+      "delivered_usd_per_gal": 1.6628,
+      "delivered_usd_per_ccf": 4.56937,
+      "delivered_usd_per_therm": 1.81727,
+      "hdd": 1.98
+    },
+    {
+      "date": "2026-10-25",
+      "mont_belvieu_usd_per_gal": 0.8451,
+      "rack_usd_per_gal": 0.9851,
+      "delivered_usd_per_gal": 1.6651,
+      "delivered_usd_per_ccf": 4.57569,
+      "delivered_usd_per_therm": 1.81978,
+      "hdd": 2.22
+    },
+    {
+      "date": "2026-10-26",
+      "mont_belvieu_usd_per_gal": 0.8473,
+      "rack_usd_per_gal": 0.9873,
+      "delivered_usd_per_gal": 1.6673,
+      "delivered_usd_per_ccf": 4.58174,
+      "delivered_usd_per_therm": 1.82219,
+      "hdd": 2.46
+    },
+    {
+      "date": "2026-10-27",
+      "mont_belvieu_usd_per_gal": 0.8492,
+      "rack_usd_per_gal": 0.9892,
+      "delivered_usd_per_gal": 1.6692,
+      "delivered_usd_per_ccf": 4.58696,
+      "delivered_usd_per_therm": 1.82426,
+      "hdd": 2.69
+    },
+    {
+      "date": "2026-10-28",
+      "mont_belvieu_usd_per_gal": 0.8511,
+      "rack_usd_per_gal": 0.9911,
+      "delivered_usd_per_gal": 1.6711,
+      "delivered_usd_per_ccf": 4.59218,
+      "delivered_usd_per_therm": 1.82634,
+      "hdd": 2.93
+    },
+    {
+      "date": "2026-10-29",
+      "mont_belvieu_usd_per_gal": 0.8527,
+      "rack_usd_per_gal": 0.9927,
+      "delivered_usd_per_gal": 1.6727,
+      "delivered_usd_per_ccf": 4.59658,
+      "delivered_usd_per_therm": 1.82809,
+      "hdd": 3.17
+    },
+    {
+      "date": "2026-10-30",
+      "mont_belvieu_usd_per_gal": 0.8542,
+      "rack_usd_per_gal": 0.9942,
+      "delivered_usd_per_gal": 1.6742,
+      "delivered_usd_per_ccf": 4.6007,
+      "delivered_usd_per_therm": 1.82973,
+      "hdd": 3.4
+    },
+    {
+      "date": "2026-10-31",
+      "mont_belvieu_usd_per_gal": 0.8556,
+      "rack_usd_per_gal": 0.9956,
+      "delivered_usd_per_gal": 1.6756,
+      "delivered_usd_per_ccf": 4.60455,
+      "delivered_usd_per_therm": 1.83126,
+      "hdd": 3.63
+    },
+    {
+      "date": "2026-11-01",
+      "mont_belvieu_usd_per_gal": 0.8567,
+      "rack_usd_per_gal": 0.9967,
+      "delivered_usd_per_gal": 1.6767,
+      "delivered_usd_per_ccf": 4.60757,
+      "delivered_usd_per_therm": 1.83246,
+      "hdd": 3.87
+    },
+    {
+      "date": "2026-11-02",
+      "mont_belvieu_usd_per_gal": 0.8577,
+      "rack_usd_per_gal": 0.9977,
+      "delivered_usd_per_gal": 1.6777,
+      "delivered_usd_per_ccf": 4.61032,
+      "delivered_usd_per_therm": 1.83355,
+      "hdd": 4.1
+    },
+    {
+      "date": "2026-11-03",
+      "mont_belvieu_usd_per_gal": 0.8585,
+      "rack_usd_per_gal": 0.9985,
+      "delivered_usd_per_gal": 1.6785,
+      "delivered_usd_per_ccf": 4.61252,
+      "delivered_usd_per_therm": 1.83443,
+      "hdd": 4.33
+    },
+    {
+      "date": "2026-11-04",
+      "mont_belvieu_usd_per_gal": 0.8592,
+      "rack_usd_per_gal": 0.9992,
+      "delivered_usd_per_gal": 1.6792,
+      "delivered_usd_per_ccf": 4.61444,
+      "delivered_usd_per_therm": 1.83519,
+      "hdd": 4.55
+    },
+    {
+      "date": "2026-11-05",
+      "mont_belvieu_usd_per_gal": 0.8596,
+      "rack_usd_per_gal": 0.9996,
+      "delivered_usd_per_gal": 1.6796,
+      "delivered_usd_per_ccf": 4.61554,
+      "delivered_usd_per_therm": 1.83563,
+      "hdd": 4.78
+    },
+    {
+      "date": "2026-11-06",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 5.01
+    },
+    {
+      "date": "2026-11-07",
+      "mont_belvieu_usd_per_gal": 0.86,
+      "rack_usd_per_gal": 1.0,
+      "delivered_usd_per_gal": 1.68,
+      "delivered_usd_per_ccf": 4.61664,
+      "delivered_usd_per_therm": 1.83607,
+      "hdd": 5.23
+    },
+    {
+      "date": "2026-11-08",
+      "mont_belvieu_usd_per_gal": 0.8599,
+      "rack_usd_per_gal": 0.9999,
+      "delivered_usd_per_gal": 1.6799,
+      "delivered_usd_per_ccf": 4.61637,
+      "delivered_usd_per_therm": 1.83596,
+      "hdd": 5.45
+    },
+    {
+      "date": "2026-11-09",
+      "mont_belvieu_usd_per_gal": 0.8596,
+      "rack_usd_per_gal": 0.9996,
+      "delivered_usd_per_gal": 1.6796,
+      "delivered_usd_per_ccf": 4.61554,
+      "delivered_usd_per_therm": 1.83563,
+      "hdd": 5.68
+    },
+    {
+      "date": "2026-11-10",
+      "mont_belvieu_usd_per_gal": 0.8592,
+      "rack_usd_per_gal": 0.9992,
+      "delivered_usd_per_gal": 1.6792,
+      "delivered_usd_per_ccf": 4.61444,
+      "delivered_usd_per_therm": 1.83519,
+      "hdd": 5.9
+    },
+    {
+      "date": "2026-11-11",
+      "mont_belvieu_usd_per_gal": 0.8586,
+      "rack_usd_per_gal": 0.9986,
+      "delivered_usd_per_gal": 1.6786,
+      "delivered_usd_per_ccf": 4.61279,
+      "delivered_usd_per_therm": 1.83454,
+      "hdd": 6.11
+    },
+    {
+      "date": "2026-11-12",
+      "mont_belvieu_usd_per_gal": 0.8578,
+      "rack_usd_per_gal": 0.9978,
+      "delivered_usd_per_gal": 1.6778,
+      "delivered_usd_per_ccf": 4.61059,
+      "delivered_usd_per_therm": 1.83366,
+      "hdd": 6.33
+    },
+    {
+      "date": "2026-11-13",
+      "mont_belvieu_usd_per_gal": 0.8568,
+      "rack_usd_per_gal": 0.9968,
+      "delivered_usd_per_gal": 1.6768,
+      "delivered_usd_per_ccf": 4.60785,
+      "delivered_usd_per_therm": 1.83257,
+      "hdd": 6.54
+    },
+    {
+      "date": "2026-11-14",
+      "mont_belvieu_usd_per_gal": 0.8556,
+      "rack_usd_per_gal": 0.9956,
+      "delivered_usd_per_gal": 1.6756,
+      "delivered_usd_per_ccf": 4.60455,
+      "delivered_usd_per_therm": 1.83126,
+      "hdd": 6.76
+    },
+    {
+      "date": "2026-11-15",
+      "mont_belvieu_usd_per_gal": 0.8543,
+      "rack_usd_per_gal": 0.9943,
+      "delivered_usd_per_gal": 1.6743,
+      "delivered_usd_per_ccf": 4.60098,
+      "delivered_usd_per_therm": 1.82984,
+      "hdd": 6.97
+    },
+    {
+      "date": "2026-11-16",
+      "mont_belvieu_usd_per_gal": 0.8528,
+      "rack_usd_per_gal": 0.9928,
+      "delivered_usd_per_gal": 1.6728,
+      "delivered_usd_per_ccf": 4.59685,
+      "delivered_usd_per_therm": 1.8282,
+      "hdd": 7.17
+    },
+    {
+      "date": "2026-11-17",
+      "mont_belvieu_usd_per_gal": 0.8511,
+      "rack_usd_per_gal": 0.9911,
+      "delivered_usd_per_gal": 1.6711,
+      "delivered_usd_per_ccf": 4.59218,
+      "delivered_usd_per_therm": 1.82634,
+      "hdd": 7.38
+    },
+    {
+      "date": "2026-11-18",
+      "mont_belvieu_usd_per_gal": 0.8493,
+      "rack_usd_per_gal": 0.9893,
+      "delivered_usd_per_gal": 1.6693,
+      "delivered_usd_per_ccf": 4.58724,
+      "delivered_usd_per_therm": 1.82437,
+      "hdd": 7.58
+    },
+    {
+      "date": "2026-11-19",
+      "mont_belvieu_usd_per_gal": 0.8473,
+      "rack_usd_per_gal": 0.9873,
+      "delivered_usd_per_gal": 1.6673,
+      "delivered_usd_per_ccf": 4.58174,
+      "delivered_usd_per_therm": 1.82219,
+      "hdd": 7.78
+    },
+    {
+      "date": "2026-11-20",
+      "mont_belvieu_usd_per_gal": 0.8452,
+      "rack_usd_per_gal": 0.9852,
+      "delivered_usd_per_gal": 1.6652,
+      "delivered_usd_per_ccf": 4.57597,
+      "delivered_usd_per_therm": 1.81989,
+      "hdd": 7.98
+    },
+    {
+      "date": "2026-11-21",
+      "mont_belvieu_usd_per_gal": 0.8429,
+      "rack_usd_per_gal": 0.9829,
+      "delivered_usd_per_gal": 1.6629,
+      "delivered_usd_per_ccf": 4.56965,
+      "delivered_usd_per_therm": 1.81738,
+      "hdd": 8.18
+    },
+    {
+      "date": "2026-11-22",
+      "mont_belvieu_usd_per_gal": 0.8405,
+      "rack_usd_per_gal": 0.9805,
+      "delivered_usd_per_gal": 1.6605,
+      "delivered_usd_per_ccf": 4.56305,
+      "delivered_usd_per_therm": 1.81475,
+      "hdd": 8.37
+    },
+    {
+      "date": "2026-11-23",
+      "mont_belvieu_usd_per_gal": 0.8379,
+      "rack_usd_per_gal": 0.9779,
+      "delivered_usd_per_gal": 1.6579,
+      "delivered_usd_per_ccf": 4.55591,
+      "delivered_usd_per_therm": 1.81191,
+      "hdd": 8.57
+    },
+    {
+      "date": "2026-11-24",
+      "mont_belvieu_usd_per_gal": 0.8352,
+      "rack_usd_per_gal": 0.9752,
+      "delivered_usd_per_gal": 1.6552,
+      "delivered_usd_per_ccf": 4.54849,
+      "delivered_usd_per_therm": 1.80896,
+      "hdd": 8.76
+    },
+    {
+      "date": "2026-11-25",
+      "mont_belvieu_usd_per_gal": 0.8324,
+      "rack_usd_per_gal": 0.9724,
+      "delivered_usd_per_gal": 1.6524,
+      "delivered_usd_per_ccf": 4.5408,
+      "delivered_usd_per_therm": 1.8059,
+      "hdd": 8.94
+    },
+    {
+      "date": "2026-11-26",
+      "mont_belvieu_usd_per_gal": 0.8295,
+      "rack_usd_per_gal": 0.9695,
+      "delivered_usd_per_gal": 1.6495,
+      "delivered_usd_per_ccf": 4.53283,
+      "delivered_usd_per_therm": 1.80273,
+      "hdd": 9.13
+    },
+    {
+      "date": "2026-11-27",
+      "mont_belvieu_usd_per_gal": 0.8264,
+      "rack_usd_per_gal": 0.9664,
+      "delivered_usd_per_gal": 1.6464,
+      "delivered_usd_per_ccf": 4.52431,
+      "delivered_usd_per_therm": 1.79934,
+      "hdd": 9.31
+    },
+    {
+      "date": "2026-11-28",
+      "mont_belvieu_usd_per_gal": 0.8233,
+      "rack_usd_per_gal": 0.9633,
+      "delivered_usd_per_gal": 1.6433,
+      "delivered_usd_per_ccf": 4.51579,
+      "delivered_usd_per_therm": 1.79596,
+      "hdd": 9.49
+    },
+    {
+      "date": "2026-11-29",
+      "mont_belvieu_usd_per_gal": 0.82,
+      "rack_usd_per_gal": 0.96,
+      "delivered_usd_per_gal": 1.64,
+      "delivered_usd_per_ccf": 4.50672,
+      "delivered_usd_per_therm": 1.79235,
+      "hdd": 9.66
+    },
+    {
+      "date": "2026-11-30",
+      "mont_belvieu_usd_per_gal": 0.8167,
+      "rack_usd_per_gal": 0.9567,
+      "delivered_usd_per_gal": 1.6367,
+      "delivered_usd_per_ccf": 4.49765,
+      "delivered_usd_per_therm": 1.78874,
+      "hdd": 9.84
+    },
+    {
+      "date": "2026-12-01",
+      "mont_belvieu_usd_per_gal": 0.8132,
+      "rack_usd_per_gal": 0.9532,
+      "delivered_usd_per_gal": 1.6332,
+      "delivered_usd_per_ccf": 4.48803,
+      "delivered_usd_per_therm": 1.78492,
+      "hdd": 10.01
+    },
+    {
+      "date": "2026-12-02",
+      "mont_belvieu_usd_per_gal": 0.8097,
+      "rack_usd_per_gal": 0.9497,
+      "delivered_usd_per_gal": 1.6297,
+      "delivered_usd_per_ccf": 4.47842,
+      "delivered_usd_per_therm": 1.78109,
+      "hdd": 10.17
+    },
+    {
+      "date": "2026-12-03",
+      "mont_belvieu_usd_per_gal": 0.8062,
+      "rack_usd_per_gal": 0.9462,
+      "delivered_usd_per_gal": 1.6262,
+      "delivered_usd_per_ccf": 4.4688,
+      "delivered_usd_per_therm": 1.77727,
+      "hdd": 10.34
+    },
+    {
+      "date": "2026-12-04",
+      "mont_belvieu_usd_per_gal": 0.8025,
+      "rack_usd_per_gal": 0.9425,
+      "delivered_usd_per_gal": 1.6225,
+      "delivered_usd_per_ccf": 4.45863,
+      "delivered_usd_per_therm": 1.77322,
+      "hdd": 10.5
+    },
+    {
+      "date": "2026-12-05",
+      "mont_belvieu_usd_per_gal": 0.7989,
+      "rack_usd_per_gal": 0.9389,
+      "delivered_usd_per_gal": 1.6189,
+      "delivered_usd_per_ccf": 4.44874,
+      "delivered_usd_per_therm": 1.76929,
+      "hdd": 10.66
+    },
+    {
+      "date": "2026-12-06",
+      "mont_belvieu_usd_per_gal": 0.7951,
+      "rack_usd_per_gal": 0.9351,
+      "delivered_usd_per_gal": 1.6151,
+      "delivered_usd_per_ccf": 4.43829,
+      "delivered_usd_per_therm": 1.76514,
+      "hdd": 10.81
+    },
+    {
+      "date": "2026-12-07",
+      "mont_belvieu_usd_per_gal": 0.7914,
+      "rack_usd_per_gal": 0.9314,
+      "delivered_usd_per_gal": 1.6114,
+      "delivered_usd_per_ccf": 4.42813,
+      "delivered_usd_per_therm": 1.76109,
+      "hdd": 10.96
+    },
+    {
+      "date": "2026-12-08",
+      "mont_belvieu_usd_per_gal": 0.7876,
+      "rack_usd_per_gal": 0.9276,
+      "delivered_usd_per_gal": 1.6076,
+      "delivered_usd_per_ccf": 4.41768,
+      "delivered_usd_per_therm": 1.75694,
+      "hdd": 11.11
+    },
+    {
+      "date": "2026-12-09",
+      "mont_belvieu_usd_per_gal": 0.7838,
+      "rack_usd_per_gal": 0.9238,
+      "delivered_usd_per_gal": 1.6038,
+      "delivered_usd_per_ccf": 4.40724,
+      "delivered_usd_per_therm": 1.75279,
+      "hdd": 11.25
+    },
+    {
+      "date": "2026-12-10",
+      "mont_belvieu_usd_per_gal": 0.78,
+      "rack_usd_per_gal": 0.92,
+      "delivered_usd_per_gal": 1.6,
+      "delivered_usd_per_ccf": 4.3968,
+      "delivered_usd_per_therm": 1.74863,
+      "hdd": 11.4
+    }
+  ]
+}
