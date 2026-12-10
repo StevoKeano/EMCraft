@@ -1,0 +1,31 @@
+name: Update Propane Billing Feed
+
+on:
+  schedule:
+    - cron: '0 12 * * *' # 06:00 CST / 07:00 CDT daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-feed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout EMCraft
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Fetch FRED & Open-Meteo data and push JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/update_propane_data.py \
+            --keanapps-dir . \
+            --emcraft-dir . \
+            --cache-dir /tmp/propane-cache \
+            --override-file /tmp/no-overrides.json
