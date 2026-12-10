@@ -271,12 +271,16 @@
   flex: 0 0 24px !important;
   width: 24px !important;
   height: 24px !important;
+  min-width: 24px !important;
   padding: 0 !important;
-  margin-left: 2px;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.131825">
+  <meta name="app-version" content="2026.12.10.132007">
 </head>
 <body>
 <header>
@@ -1103,6 +1107,7 @@ const BillingController = (() => {
       btn.addEventListener("click", () => update({ avgMode: btn.dataset.avg }));
     }
     document.getElementById("compute-btn").addEventListener("click", recompute);
+    document.getElementById("avg-help-btn")?.addEventListener("click", openAvgModeModal);
     document.getElementById("reset-btn").addEventListener("click", () => update(defaults()));
     for (const id of ["begin-date", "end-date", "begin-read", "end-read",
                       "transport-gal", "distribution-gal", "monthly-fee", "tax-rate", "actual-total"]) {
@@ -1118,7 +1123,8 @@ const BillingController = (() => {
   }
 
 
-  function ensureHelpModal() {
+  function openAvgModeModal() {
+    if (!lastResult) recompute();
     let backdrop = document.getElementById("variance-modal-backdrop");
     if (!backdrop) {
       backdrop = document.createElement("div");
@@ -1143,16 +1149,9 @@ const BillingController = (() => {
         if (ev.key === "Escape") backdrop.classList.remove("open");
       });
     }
-    return backdrop;
-  }
 
-  function openAvgModeModal() {
-    if (!lastResult) recompute();
-    const backdrop = ensureHelpModal();
-    const titleEl = document.getElementById("vm-title");
-    if (titleEl) titleEl.textContent = "Averaging Modes — SMA, Lagging WMA & HDD-Weighted";
-    const titleEl = document.getElementById("vm-title");
-    if (titleEl) titleEl.textContent = "Variance & Tariff Reconciliation Audit";
+    const modalTitle = document.getElementById("vm-title");
+    if (modalTitle) modalTitle.textContent = "Averaging Modes — SMA, Lagging WMA & HDD-Weighted";
     const body = document.getElementById("variance-modal-body");
 
     let liveHtml = "";
@@ -1266,6 +1265,8 @@ const BillingController = (() => {
       });
     }
 
+    const vmTitle = document.getElementById("vm-title");
+    if (vmTitle) vmTitle.textContent = "Variance & Tariff Reconciliation Audit";
     const body = document.getElementById("variance-modal-body");
     if (!res || !state) {
       body.innerHTML = `<p>Enter valid billing dates and meter reads first to inspect the reconciliation breakdown.</p>`;
@@ -1397,7 +1398,6 @@ const BillingController = (() => {
     row.innerHTML = `<button type="button" id="variance-help-btn" class="variance-help-btn" title="Explain variance &amp; tariff reconciliation" aria-label="Explain variance and tariff reconciliation">?</button>`;
     parent.insertBefore(row, tile);
     document.getElementById("variance-help-btn")?.addEventListener("click", openVarianceModal);
-    document.getElementById("avg-help-btn")?.addEventListener("click", openAvgModeModal);
   }
 
   function init() {
