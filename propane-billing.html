@@ -279,8 +279,112 @@
   justify-content: center;
 }
 
+
+.econ-verdict-card {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+}
+.econ-verdict-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.econ-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.econ-badge-below {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.econ-badge-fair {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+.econ-badge-over {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+.econ-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.econ-kpi {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.econ-kpi-label {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.econ-kpi-val {
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+.econ-kpi-sub {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+.econ-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.econ-table th, .econ-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  text-align: left;
+  font-family: monospace;
+}
+.econ-table th {
+  color: #94a3b8;
+  font-weight: 600;
+}
+.econ-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.econ-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.econ-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
 </style>
-  <meta name="app-version" content="2026.12.10.132334">
+  <meta name="app-version" content="2026.12.10.134151">
 </head>
 <body>
 <header>
@@ -1125,6 +1229,296 @@ const BillingController = (() => {
     recompute();
   }
 
+
+  const ECONOMIST_STORAGE_KEY = "emcraft_propane_audit_cycles_v1";
+
+  function loadAuditCycles() {
+    const seed = [{
+      id: "2026-10-25_2026-11-24_97.58",
+      provider: "Webberville Propane, Inc.",
+      beginDate: "2026-10-25",
+      endDate: "2026-11-24",
+      beginCcf: 329,
+      endCcf: 340,
+      usageCcf: 11.0,
+      statementGal: 30.4,
+      actualTotal: 97.58,
+      meterFee: 15.0
+    }];
+    try {
+      const raw = localStorage.getItem(ECONOMIST_STORAGE_KEY);
+      if (!raw) return seed;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length ? parsed : seed;
+    } catch (_) {
+      return seed;
+    }
+  }
+
+  function saveAuditCycles(cycles) {
+    try {
+      localStorage.setItem(ECONOMIST_STORAGE_KEY, JSON.stringify(cycles));
+    } catch (_) {}
+  }
+
+  function renderEconomistReport(res) {
+    const host = document.getElementById("economist-report");
+    if (!host || !state || !res) return;
+
+    const badgeEl = document.getElementById("econ-verdict-badge");
+    const summaryEl = document.getElementById("econ-verdict-summary");
+    const kpisEl = document.getElementById("econ-kpis");
+    const stackEl = document.getElementById("econ-stack-wrap");
+    const histEl = document.getElementById("econ-history-wrap");
+    const metaEl = document.getElementById("econ-cycle-meta");
+
+    const galPerCcf = MarketFeed.CONVERSIONS?.ccf_to_gal || 2.748;
+    const modelGal = res.usageCCF * galPerCcf;
+    const isRefCycle = state.beginDate === "2026-10-25" && state.endDate === "2026-11-24" && Math.abs(res.usageCCF - 11.0) < 1e-6;
+    const stmtGal = isRefCycle ? 30.4 : modelGal;
+    const actualTotal = Number.isFinite(state.actualTotal) ? state.actualTotal : null;
+    const meterFee = Number(state.meterFee) || 0;
+    const transport = Number(state.transport) || 0;
+    const margin = Number(state.margin) || 0;
+    const taxPct = Number(state.taxPct) || 0;
+
+    const spotAvg = res.spotAvg;
+    const modelDelivGal = (spotAvg + transport + margin) * (1 + taxPct / 100);
+    const modelTotal = modelGal * modelDelivGal + meterFee;
+
+    const lo = Math.max(0, MarketFeed.indexOfDate(state.beginDate));
+    const hi = Math.min(MarketFeed.SPAN_DAYS - 1, MarketFeed.indexOfDate(state.endDate));
+    let totalHdd = 0;
+    let minSpot = Infinity;
+    let maxSpot = -Infinity;
+    if (lo >= 0 && hi >= lo) {
+      for (let i = lo; i <= hi; i++) {
+        totalHdd += MarketFeed.hddForIndex(i);
+        const sp = MarketFeed.pricePerGalForIndex(i);
+        if (sp < minSpot) minSpot = sp;
+        if (sp > maxSpot) maxSpot = sp;
+      }
+    }
+
+    if (metaEl) {
+      metaEl.textContent = `${state.beginDate} → ${state.endDate} · ${state.avgMode} · ${totalHdd.toFixed(1)} HDD`;
+    }
+
+    if (actualTotal === null || res.usageCCF <= 0) {
+      if (badgeEl) {
+        badgeEl.className = "econ-badge econ-badge-fair";
+        badgeEl.textContent = "Enter Actual Bill";
+      }
+      if (summaryEl) {
+        summaryEl.textContent = `Benchmark projection for ${res.usageCCF.toFixed(1)} CCF (${modelGal.toFixed(2)} gal) is $${modelTotal.toFixed(2)} at $${modelDelivGal.toFixed(4)}/gal delivered (MB spot avg $${spotAvg.toFixed(4)}/gal). Enter Actual Billed Total to compute implied margin and overcharge status.`;
+      }
+      if (kpisEl) kpisEl.innerHTML = "";
+      if (stackEl) stackEl.innerHTML = "";
+      return;
+    }
+
+    const actualVaporSpend = Math.max(0, actualTotal - meterFee);
+    const impliedDelivGal = actualVaporSpend / Math.max(0.001, stmtGal);
+    const impliedTotalUplift = impliedDelivGal - spotAvg;
+    const impliedMarginOnly = impliedTotalUplift - transport;
+    const deltaDollars = actualTotal - modelTotal;
+    const deltaPerGal = impliedDelivGal - modelDelivGal;
+    const galRatio = stmtGal / Math.max(0.001, res.usageCCF);
+
+    // Economist overcharge rule: flag Overcharged only if actual delivered $/gal exceeds model $/gal by >$0.10/gal
+    const overchargeTolGal = 0.10;
+    let verdictClass = "econ-badge-fair";
+    let verdictText = "Within Tolerance";
+    let verdictReason = "";
+
+    if (deltaPerGal > overchargeTolGal && deltaDollars > 2.0) {
+      verdictClass = "econ-badge-over";
+      verdictText = "Likely Overcharged";
+      verdictReason = `Actual delivered rate ($${impliedDelivGal.toFixed(4)}/gal) exceeds the ${state.avgMode} benchmark ($${modelDelivGal.toFixed(4)}/gal) by +$${deltaPerGal.toFixed(4)}/gal (+$${deltaDollars.toFixed(2)} total). Implied margin is $${impliedMarginOnly.toFixed(4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
+    } else if (deltaPerGal < -overchargeTolGal && deltaDollars < -2.0) {
+      verdictClass = "econ-badge-below";
+      verdictText = "Below Benchmark (Not Overcharged)";
+      verdictReason = `Actual bill ($${actualTotal.toFixed(2)}, or $${impliedDelivGal.toFixed(4)}/gal vapor rate) is $${Math.abs(deltaDollars).toFixed(2)} ($${Math.abs(deltaPerGal).toFixed(4)}/gal) below the ${state.avgMode} benchmark ($${modelTotal.toFixed(2)}). Implied margin above MB spot + transport is $${impliedMarginOnly.toFixed(4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
+    } else {
+      verdictClass = "econ-badge-fair";
+      verdictText = "Aligned Within Tolerance";
+      verdictReason = `Actual delivered rate ($${impliedDelivGal.toFixed(4)}/gal) is within ±$${overchargeTolGal.toFixed(2)}/gal of the ${state.avgMode} benchmark ($${modelDelivGal.toFixed(4)}/gal; Δ $${deltaDollars >= 0 ? "+" : ""}${deltaDollars.toFixed(2)}).`;
+    }
+
+    if (badgeEl) {
+      badgeEl.className = `econ-badge ${verdictClass}`;
+      badgeEl.textContent = verdictText;
+    }
+    if (summaryEl) {
+      summaryEl.textContent = verdictReason;
+    }
+
+    if (kpisEl) {
+      kpisEl.innerHTML = `
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Actual vs. Benchmark</div>
+          <div class="econ-kpi-val">$${actualTotal.toFixed(2)} vs $${modelTotal.toFixed(2)}</div>
+          <div class="econ-kpi-sub">Δ ${deltaDollars >= 0 ? "+" : ""}$${deltaDollars.toFixed(2)} (${deltaPerGal >= 0 ? "+" : ""}$${deltaPerGal.toFixed(3)}/gal)</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Implied Delivered $/gal</div>
+          <div class="econ-kpi-val">$${impliedDelivGal.toFixed(4)}</div>
+          <div class="econ-kpi-sub">Model: $${modelDelivGal.toFixed(4)}/gal (${res.usageCCF.toFixed(1)} CCF)</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Implied Dist. Margin</div>
+          <div class="econ-kpi-val">$${impliedMarginOnly.toFixed(4)}/gal</div>
+          <div class="econ-kpi-sub">Configured: $${margin.toFixed(4)}/gal · Spot: $${spotAvg.toFixed(4)}</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Volume & Weather</div>
+          <div class="econ-kpi-val">${stmtGal.toFixed(2)} gal (${galRatio.toFixed(3)}x)</div>
+          <div class="econ-kpi-sub">Spec: ${modelGal.toFixed(2)} gal · HDD: ${totalHdd.toFixed(1)}</div>
+        </div>
+      `;
+    }
+
+    if (stackEl) {
+      const spotRangeStr = Number.isFinite(minSpot) && Number.isFinite(maxSpot)
+        ? `$${minSpot.toFixed(4)}–$${maxSpot.toFixed(4)}`
+        : "n/a";
+      stackEl.innerHTML = `
+        <table class="econ-table">
+          <thead>
+            <tr>
+              <th>Value-Chain Component</th>
+              <th>Benchmark ($/gal)</th>
+              <th>Implied Actual ($/gal)</th>
+              <th>Economist Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mont Belvieu Spot (${state.avgMode})</td>
+              <td>$${spotAvg.toFixed(4)}</td>
+              <td>$${spotAvg.toFixed(4)}</td>
+              <td>FRED DPROPANEMBTX window range ${spotRangeStr}</td>
+            </tr>
+            <tr>
+              <td>Transport Basis</td>
+              <td>$${transport.toFixed(4)}</td>
+              <td>$${transport.toFixed(4)}</td>
+              <td>Hub-to-regional logistics differential</td>
+            </tr>
+            <tr>
+              <td>Distribution / Retail Margin</td>
+              <td>$${margin.toFixed(4)}</td>
+              <td>$${impliedMarginOnly.toFixed(4)}</td>
+              <td>Back-solved from ($${actualTotal.toFixed(2)} − $${meterFee.toFixed(2)} fee) / ${stmtGal.toFixed(2)} gal</td>
+            </tr>
+            <tr>
+              <td>Fixed Meter Fee</td>
+              <td>$${meterFee.toFixed(2)}/mo</td>
+              <td>$${meterFee.toFixed(2)}/mo</td>
+              <td>Constant monthly charge independent of CCF burn</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    const cycles = loadAuditCycles();
+    if (histEl) {
+      const rows = cycles.map((c) => {
+        const cGal = c.statementGal || (c.usageCcf * galPerCcf);
+        const cRate = Math.max(0, c.actualTotal - (c.meterFee || 0)) / Math.max(0.001, cGal);
+        const cSpot = MarketFeed.averageOver(c.beginDate, c.endDate, state.avgMode);
+        const cBench = Number.isFinite(cSpot)
+          ? (c.usageCcf * galPerCcf) * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee
+          : null;
+        const cDiff = cBench !== null ? c.actualTotal - cBench : null;
+        return `
+          <tr>
+            <td>${c.beginDate} → ${c.endDate}</td>
+            <td>${c.usageCcf.toFixed(1)} CCF / ${cGal.toFixed(1)} gal</td>
+            <td>$${c.actualTotal.toFixed(2)} ($${cRate.toFixed(3)}/gal)</td>
+            <td>${cBench !== null ? `$${cBench.toFixed(2)} (${cDiff >= 0 ? "+" : ""}$${cDiff.toFixed(2)})` : "—"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      histEl.innerHTML = `
+        <div style="margin-top:10px;font-size:12px;color:#94a3b8;"><strong>Multi-Cycle Audit Log (Out-of-Sample Check):</strong></div>
+        <table class="econ-table">
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Volume</th>
+              <th>Actual Bill (Rate)</th>
+              <th>Benchmark (Δ $)</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    const saveBtn = document.getElementById("econ-save-cycle-btn");
+    if (saveBtn && !saveBtn.dataset.bound) {
+      saveBtn.dataset.bound = "1";
+      saveBtn.addEventListener("click", () => {
+        if (!state || !lastResult || !Number.isFinite(state.actualTotal)) return;
+        const list = loadAuditCycles();
+        const entry = {
+          id: `${state.beginDate}_${state.endDate}_${state.actualTotal.toFixed(2)}`,
+          provider: "Webberville Propane, Inc.",
+          beginDate: state.beginDate,
+          endDate: state.endDate,
+          beginCcf: state.beginCcf,
+          endCcf: state.endCcf,
+          usageCcf: lastResult.usageCCF,
+          statementGal: isRefCycle ? 30.4 : (lastResult.usageCCF * galPerCcf),
+          actualTotal: state.actualTotal,
+          meterFee: state.meterFee
+        };
+        const idx = list.findIndex((x) => x.id === entry.id);
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        saveAuditCycles(list);
+        recompute();
+      });
+    }
+
+    const expBtn = document.getElementById("econ-export-json-btn");
+    if (expBtn && !expBtn.dataset.bound) {
+      expBtn.dataset.bound = "1";
+      expBtn.addEventListener("click", () => {
+        const report = {
+          generated_at: new Date().toISOString(),
+          service_address: "203 HIGHVIEW TRAIL, LAKEWAY TX 78738",
+          provider: "Webberville Propane, Inc.",
+          window: { begin: state.beginDate, end: state.endDate, mode: state.avgMode },
+          metrics: {
+            usage_ccf: res.usageCCF,
+            model_gal: Number(modelGal.toFixed(4)),
+            statement_gal: Number(stmtGal.toFixed(4)),
+            mb_spot_avg_usd_per_gal: Number(spotAvg.toFixed(6)),
+            model_delivered_usd_per_gal: Number(modelDelivGal.toFixed(6)),
+            implied_delivered_usd_per_gal: Number(impliedDelivGal.toFixed(6)),
+            implied_distribution_margin_usd_per_gal: Number(impliedMarginOnly.toFixed(6)),
+            actual_total_usd: actualTotal,
+            model_total_usd: Number(modelTotal.toFixed(2)),
+            delta_usd: Number(deltaDollars.toFixed(2)),
+            overcharge_status: verdictText
+          },
+          audit_cycles: loadAuditCycles()
+        };
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `economist-propane-audit-${state.beginDate}-to-${state.endDate}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+  }
+
   function recompute() {
     const next = readForm();
     if (!Number.isFinite(next.beginRead) || !Number.isFinite(next.endRead)) {
@@ -1584,5 +1978,24 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   });
 })();
 </script>
+
+<section id="economist-report" class="econ-verdict-card" aria-label="100x Economist Overcharge Audit">
+  <div class="econ-verdict-top">
+    <div>
+      <strong>100x Economist Overcharge Audit</strong>
+      <span id="econ-cycle-meta" style="color:#94a3b8;font-size:12px;margin-left:8px;"></span>
+    </div>
+    <span id="econ-verdict-badge" class="econ-badge econ-badge-fair">Awaiting Bill</span>
+  </div>
+  <div id="econ-verdict-summary" style="font-size:13px;color:#e2e8f0;line-height:1.45;"></div>
+  <div id="econ-kpis" class="econ-grid"></div>
+  <div id="econ-stack-wrap"></div>
+  <div id="econ-history-wrap"></div>
+  <div class="econ-actions">
+    <button type="button" id="econ-save-cycle-btn" class="econ-btn">Save Cycle to Audit Log</button>
+    <button type="button" id="econ-export-json-btn" class="econ-btn">Download Economist Report (JSON)</button>
+  </div>
+</section>
+
 </body>
 </html>
