@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.134658">
+  <meta name="app-version" content="2026.12.10.134957">
 </head>
 <body>
 <header>
@@ -663,7 +663,7 @@ const MarketFeed = (() => {
     return s / (hi - lo + 1);
   }
 
-  function seriesForChart(beginIso, endIso) {
+  function seriesForChart(beginIso, endIso, avgMode = "SMA") {
     const lo = Math.max(0, indexOfDate(beginIso));
     const hi = Math.min(SPAN_DAYS - 1, indexOfDate(endIso));
     const from = Math.max(0, hi - 179);
@@ -679,7 +679,7 @@ const MarketFeed = (() => {
         inWindow: i >= lo && i <= hi,
       });
     }
-    const mode = state?.avgMode || "SMA";
+    const mode = avgMode || "SMA";
     const winAvg = averageOver(beginIso, endIso, mode);
     return { points: pts, windowLo: Math.max(from, lo), windowHi: hi, winAvg, mode };
   }
@@ -1240,7 +1240,7 @@ const BillingController = (() => {
     const spread = Number.isFinite(trailing) ? result.commodityPerGal - trailing : NaN;
     AnalogInstrumentation.setSpread(spread);
     AnalogInstrumentation.renderMeter(result.usageCCF);
-    ChartCanvas.setData(MarketFeed.seriesForChart(state.beginDate, state.endDate));
+    ChartCanvas.setData(MarketFeed.seriesForChart(state.beginDate, state.endDate, state.avgMode));
   }
 
   function setError(msg) {
