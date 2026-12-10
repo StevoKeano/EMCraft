@@ -970,6 +970,7 @@ async function refreshPropaneFeed() {
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const feed = await resp.json();
     window.__PROPANE_LIVE_DATA__ = feed;
+    window.dispatchEvent(new CustomEvent("propane-feed-updated", { detail: feed }));
     if (badge) {
       const latest = feed.summary?.latest_date || "loaded";
       const spot = feed.daily_series?.[feed.daily_series.length - 1]?.mont_belvieu_usd_per_gal;
