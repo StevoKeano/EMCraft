@@ -99,6 +99,66 @@
   #chart { width: 100%; height: 320px; display: block; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
   .conversions { font-size: 11px; color: var(--ink-dim); margin-top: 10px; line-height: 1.6; }
   footer { padding: 0 20px 20px; font-size: 11px; color: var(--ink-dim); }
+
+#update-bubble {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 10000;
+  max-width: 340px;
+  background: rgba(15, 23, 42, 0.96);
+  color: #e2e8f0;
+  border: 1px solid #38bdf8;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  font: 12.5px/1.4 system-ui, -apple-system, sans-serif;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(-10px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#update-bubble.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+#update-bubble .ub-dot {
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  flex-shrink: 0;
+}
+#update-bubble.warn .ub-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+#update-bubble .ub-title {
+  font-weight: 600;
+  color: #f8fafc;
+}
+#update-bubble .ub-sub {
+  color: #94a3b8;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+#update-bubble .ub-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  margin-left: auto;
+}
+
 </style>
 </head>
 <body>
@@ -945,21 +1005,61 @@ const BillingController = (() => {
 
 BillingController.init();
 
-async function refreshPropaneFeed() {
+let updateBubbleTimer = null;
+function showUpdateBubble(title, subtitle, isWarn = false) {
+  let bubble = document.getElementById("update-bubble");
+  if (!bubble) {
+    bubble = document.createElement("div");
+    bubble.id = "update-bubble";
+    bubble.setAttribute("role", "status");
+    bubble.innerHTML = `
+      <span class="ub-dot"></span>
+      <div>
+        <div class="ub-title"></div>
+        <div class="ub-sub"></div>
+      </div>
+      <button type="button" class="ub-close" aria-label="Dismiss">&times;</button>
+    `;
+    document.body.appendChild(bubble);
+    bubble.querySelector(".ub-close")?.addEventListener("click", () => {
+      bubble.classList.remove("show");
+    });
+  }
+  bubble.classList.toggle("warn", Boolean(isWarn));
+  bubble.querySelector(".ub-title").textContent = title;
+  bubble.querySelector(".ub-sub").textContent = subtitle;
+  requestAnimationFrame(() => bubble.classList.add("show"));
+  clearTimeout(updateBubbleTimer);
+  updateBubbleTimer = setTimeout(() => bubble.classList.remove("show"), 6500);
+}
+
+async function refreshPropaneFeed(reason = "Page refreshed") {
   const badge = document.getElementById("live-feed-badge");
+  const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   try {
     const resp = await fetch("./propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const feed = await resp.json();
     const count = MarketFeed.loadLiveFeed(feed);
     BillingController.recompute();
+    const latest = feed.summary?.latest_date || "loaded";
+    const spot = feed.daily_series?.[feed.daily_series.length - 1]?.mont_belvieu_usd_per_gal;
+    const spotTxt = Number.isFinite(spot) ? ` · MB $${spot.toFixed(3)}/gal` : "";
     if (badge) {
-      const latest = feed.summary?.latest_date || "loaded";
-      const spot = feed.daily_series?.[feed.daily_series.length - 1]?.mont_belvieu_usd_per_gal;
-      badge.textContent = `Feed: ${latest} (${count}d)${spot ? " | MB $" + spot.toFixed(3) + "/gal" : ""}`;
+      badge.textContent = `Feed: ${latest} (${count}d)${spotTxt}`;
     }
+    showUpdateBubble(
+      `Updated · ${reason}`,
+      `Feed ${latest}${spotTxt} · Synced ${stamp}`,
+      false
+    );
   } catch (err) {
     if (badge) badge.textContent = "Feed: offline/synthetic";
+    showUpdateBubble(
+      `Updated · ${reason}`,
+      `Using local/cached model · ${stamp}`,
+      true
+    );
   }
 }
 
@@ -968,8 +1068,11 @@ async function refreshPropaneFeed() {
   bar.style.cssText = "position:fixed;bottom:10px;right:12px;z-index:9999;background:#131926;color:#9fb3c8;border:1px solid #263244;border-radius:6px;padding:6px 10px;font:12px/1.3 monospace;display:flex;gap:8px;align-items:center;";
   bar.innerHTML = `<span id="live-feed-badge">Feed: loading...</span><button type="button" id="live-feed-refresh" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:2px 7px;cursor:pointer;font:inherit;">Refresh</button>`;
   document.body.appendChild(bar);
-  document.getElementById("live-feed-refresh")?.addEventListener("click", refreshPropaneFeed);
-  refreshPropaneFeed();
+  document.getElementById("live-feed-refresh")?.addEventListener("click", () => refreshPropaneFeed("Manual refresh"));
+  window.addEventListener("pageshow", (ev) => {
+    if (ev.persisted) refreshPropaneFeed("Page restored");
+  });
+  refreshPropaneFeed("Page refreshed");
 })();
 </script>
 </body>

@@ -105,6 +105,7 @@
     "file": "propane-billing.html",
     "title": "Neighborhood Propane Billing",
     "category": "Utility & Billing",
-    "description": "Metered propane billing calculator with Mont Belvieu benchmarks, moving averages, and SVG/Canvas instrumentation."
+    "description": "Metered propane billing calculator with Mont Belvieu benchmarks, moving averages, and SVG/Canvas instrumentation.",
+    "version": "1.0.3"
   }
 ]
