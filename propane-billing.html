@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.140930">
+  <meta name="app-version" content="2026.12.10.153038">
 </head>
 <body>
 <header>
@@ -1267,7 +1267,6 @@ const BillingController = (() => {
       beginCcf: 329,
       endCcf: 340,
       usageCcf: 11.0,
-      statementGal: 30.4,
       actualTotal: 97.58,
       meterFee: 15.0
     }];
@@ -1313,12 +1312,7 @@ const BillingController = (() => {
     };
 
     const usageCcf = safeNum(res.usageCCF, 0);
-    const modelGal = safeNum(res.usageGal, usageCcf * 2.748);
-    const isRefCycle =
-      state.beginDate === "2026-10-25" &&
-      state.endDate === "2026-11-24" &&
-      Math.abs(usageCcf - 11.0) < 1e-6;
-    const stmtGal = isRefCycle ? 30.4 : modelGal;
+    const modelGal = safeNum(res.usageGal, usageCcf * Conversions.GAL_PER_CCF);
 
     const meterFee = safeNum(
       res.monthlyFee,
@@ -1382,14 +1376,14 @@ const BillingController = (() => {
     }
 
     const actualVaporSpend = Math.max(0, actualTotal - meterFee);
-    const impliedDelivGal = actualVaporSpend / Math.max(0.001, stmtGal);
+    const impliedDelivGal = actualVaporSpend / Math.max(0.001, modelGal);
     const impliedMarginOnly = impliedDelivGal - spotAvg - transport;
     const deltaDollars =
       variance && Number.isFinite(variance.deltaDollars)
         ? variance.deltaDollars
         : actualTotal - modelTotal;
-    const deltaPerGal = impliedDelivGal - modelDelivGal;
-    const galRatio = stmtGal / Math.max(0.001, usageCcf);
+    const deltaPerGal = deltaDollars / Math.max(0.001, modelGal);
+    const galRatio = modelGal / Math.max(0.001, usageCcf);
 
     const overchargeTolGal = 0.10;
     const overchargeTolUsd = 2.00;
@@ -1460,8 +1454,8 @@ const BillingController = (() => {
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Volume & Weather</div>
-          <div class="econ-kpi-val">${fmt(stmtGal, 2)} gal (${fmt(galRatio, 3)}x)</div>
-          <div class="econ-kpi-sub">Spec: ${fmt(modelGal, 2)} gal · HDD: ${fmt(totalHdd, 1)}</div>
+          <div class="econ-kpi-val">${fmt(modelGal, 2)} gal (${fmt(galRatio, 3)}x)</div>
+          <div class="econ-kpi-sub">${fmt(usageCcf, 1)} CCF × ${fmt(Conversions.GAL_PER_CCF, 3)} · HDD: ${fmt(totalHdd, 1)}</div>
         </div>
       `;
     }
@@ -1486,7 +1480,7 @@ const BillingController = (() => {
               <td>Mont Belvieu Spot (${state.avgMode})</td>
               <td>$${fmt(spotAvg, 4)}</td>
               <td>$${fmt(spotAvg, 4)}</td>
-              <td>FRED DPROPANEMBTX range ${spotRangeStr}</td>
+              <td>FRED DPROPANEMBTX ${state.beginDate}→${state.endDate} window range ${spotRangeStr}</td>
             </tr>
             <tr>
               <td>Transport Basis</td>
@@ -1498,7 +1492,7 @@ const BillingController = (() => {
               <td>Distribution / Retail Margin</td>
               <td>$${fmt(margin, 4)}</td>
               <td>$${fmt(impliedMarginOnly, 4)}</td>
-              <td>Back-solved from ($${fmt(actualTotal, 2)} − $${fmt(meterFee, 2)} fee) / ${fmt(stmtGal, 2)} gal</td>
+              <td>Back-solved from ($${fmt(actualTotal, 2)} − $${fmt(meterFee, 2)} fee) / ${fmt(modelGal, 2)} gal</td>
             </tr>
             <tr>
               <td>Fixed Meter Fee</td>
@@ -1514,16 +1508,16 @@ const BillingController = (() => {
     const cycles = loadAuditCycles();
     if (histEl) {
       const rows = cycles.map((c) => {
-        const cGal = safeNum(c.statementGal, safeNum(c.usageCcf, 0) * 2.748);
+        const cGal = safeNum(c.usageCcf, 0) * Conversions.GAL_PER_CCF;
         const cRate = Math.max(0, safeNum(c.actualTotal, 0) - safeNum(c.meterFee, meterFee)) / Math.max(0.001, cGal);
         const cSpot = safeNum(MarketFeed.averageOver(c.beginDate, c.endDate, state.avgMode), spotAvg);
         const cBench =
-          safeNum(c.usageCcf, 0) * 2.748 * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee;
+          cGal * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee;
         const cDiff = safeNum(c.actualTotal, 0) - cBench;
         return `
           <tr>
             <td>${c.beginDate} → ${c.endDate}</td>
-            <td>${fmt(c.usageCcf, 1)} CCF / ${fmt(cGal, 1)} gal</td>
+            <td>${fmt(c.usageCcf, 1)} CCF / ${fmt(cGal, 2)} gal</td>
             <td>$${fmt(c.actualTotal, 2)} ($${fmt(cRate, 3)}/gal)</td>
             <td>$${fmt(cBench, 2)} (${cDiff >= 0 ? "+$" : "-$"}${fmt(Math.abs(cDiff), 2)})</td>
           </tr>
@@ -1591,7 +1585,7 @@ const BillingController = (() => {
     const d = defaults();
     switch (name) {
       case "last30":
-        update({ beginDate: isoDaysAgo(30), endDate: isoToday() });
+        update({ beginDate: isoDaysAgo(29), endDate: isoToday() });
         break;
       case "mtd":
         update({ beginDate: d._mtdStart, endDate: d.endDate });
@@ -1923,20 +1917,34 @@ const BillingController = (() => {
 BillingController.init();
 
 
+function latestFeedObservation(feed) {
+  const rows = Array.isArray(feed?.daily_series) ? feed.daily_series : [];
+  const fred = (Array.isArray(feed?.source_status) ? feed.source_status : [])
+    .find((s) => /fred|DPROPANE/i.test(String(s?.source || "")));
+  const obsCount = Number.isFinite(fred?.observations) ? fred.observations : rows.length;
+  const lastRow = rows[rows.length - 1] || null;
+  let latest = feed?.summary?.latest_observation_date || feed?.latest_observation_date || null;
+  if (!latest && lastRow) {
+    const lastSpot = lastRow.mont_belvieu_usd_per_gal;
+    let i = rows.length - 1;
+    while (i > 0 && rows[i - 1].mont_belvieu_usd_per_gal === lastSpot) i--;
+    latest = rows[i]?.date || lastRow.date;
+  }
+  return { latest: latest || "loaded", obsCount, spot: lastRow?.mont_belvieu_usd_per_gal };
+}
+
 async function refreshPropaneFeed(reason = "Page refreshed") {
   const badge = document.getElementById("live-feed-badge");
-  const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   try {
     const resp = await fetch("./propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const feed = await resp.json();
-    const count = MarketFeed.loadLiveFeed(feed);
+    MarketFeed.loadLiveFeed(feed);
     BillingController.recompute();
-    const latest = feed.summary?.latest_date || "loaded";
-    const spot = feed.daily_series?.[feed.daily_series.length - 1]?.mont_belvieu_usd_per_gal;
+    const { latest, obsCount, spot } = latestFeedObservation(feed);
     const spotTxt = Number.isFinite(spot) ? ` · MB $${spot.toFixed(3)}/gal` : "";
     if (badge) {
-      badge.textContent = `Feed: ${latest} (${count}d)${spotTxt}`;
+      badge.textContent = `Feed: ${latest} (${obsCount} obs)${spotTxt}`;
     }
   } catch (err) {
     if (badge) badge.textContent = "Feed: offline/synthetic";
