@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.134957">
+  <meta name="app-version" content="2026.12.10.135238">
 </head>
 <body>
 <header>
@@ -1298,6 +1298,9 @@ const BillingController = (() => {
     const histEl = document.getElementById("econ-history-wrap");
     const metaEl = document.getElementById("econ-cycle-meta");
 
+
+    const safeNum = (v, fb = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fb);
+    const fmt = (v, d = 4, fb = 0) => safeNum(v, fb).toFixed(d);
     const galPerCcf = MarketFeed.CONVERSIONS?.ccf_to_gal || 2.748;
     const modelGal = res.usageCCF * galPerCcf;
     const isRefCycle = state.beginDate === "2026-10-25" && state.endDate === "2026-11-24" && Math.abs(res.usageCCF - 11.0) < 1e-6;
@@ -1308,7 +1311,8 @@ const BillingController = (() => {
     const margin = Number(state.margin) || 0;
     const taxPct = Number(state.taxPct) || 0;
 
-    const spotAvg = res.spotAvg;
+    const _rawSpot = typeof res.spotAvg === "number" && Number.isFinite(res.spotAvg) ? res.spotAvg : MarketFeed.averageOver(state.beginDate, state.endDate, state.avgMode);
+    const spotAvg = Number.isFinite(_rawSpot) ? _rawSpot : 0;
     const modelDelivGal = (spotAvg + transport + margin) * (1 + taxPct / 100);
     const modelTotal = modelGal * modelDelivGal + meterFee;
 
@@ -1327,7 +1331,7 @@ const BillingController = (() => {
     }
 
     if (metaEl) {
-      metaEl.textContent = `${state.beginDate} → ${state.endDate} · ${state.avgMode} · ${totalHdd.toFixed(1)} HDD`;
+      metaEl.textContent = `${state.beginDate} → ${state.endDate} · ${state.avgMode} · ${fmt(totalHdd, 1)} HDD`;
     }
 
     if (actualTotal === null || res.usageCCF <= 0) {
@@ -1336,7 +1340,7 @@ const BillingController = (() => {
         badgeEl.textContent = "Enter Actual Bill";
       }
       if (summaryEl) {
-        summaryEl.textContent = `Benchmark projection for ${res.usageCCF.toFixed(1)} CCF (${modelGal.toFixed(2)} gal) is $${modelTotal.toFixed(2)} at $${modelDelivGal.toFixed(4)}/gal delivered (MB spot avg $${spotAvg.toFixed(4)}/gal). Enter Actual Billed Total to compute implied margin and overcharge status.`;
+        summaryEl.textContent = `Benchmark projection for ${res.usageCCF.toFixed(1)} CCF (${fmt(modelGal, 2)} gal) is $${modelTotal.toFixed(2)} at $${fmt(modelDelivGal, 4)}/gal delivered (MB spot avg $${fmt(spotAvg, 4)}/gal). Enter Actual Billed Total to compute implied margin and overcharge status.`;
       }
       if (kpisEl) kpisEl.innerHTML = "";
       if (stackEl) stackEl.innerHTML = "";
@@ -1360,15 +1364,15 @@ const BillingController = (() => {
     if (deltaPerGal > overchargeTolGal && deltaDollars > 2.0) {
       verdictClass = "econ-badge-over";
       verdictText = "Likely Overcharged";
-      verdictReason = `Actual delivered rate ($${impliedDelivGal.toFixed(4)}/gal) exceeds the ${state.avgMode} benchmark ($${modelDelivGal.toFixed(4)}/gal) by +$${deltaPerGal.toFixed(4)}/gal (+$${deltaDollars.toFixed(2)} total). Implied margin is $${impliedMarginOnly.toFixed(4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
+      verdictReason = `Actual delivered rate ($${fmt(impliedDelivGal, 4)}/gal) exceeds the ${state.avgMode} benchmark ($${fmt(modelDelivGal, 4)}/gal) by +$${fmt(deltaPerGal, 4)}/gal (+$${fmt(deltaDollars, 2)} total). Implied margin is $${fmt(impliedMarginOnly, 4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
     } else if (deltaPerGal < -overchargeTolGal && deltaDollars < -2.0) {
       verdictClass = "econ-badge-below";
       verdictText = "Below Benchmark (Not Overcharged)";
-      verdictReason = `Actual bill ($${actualTotal.toFixed(2)}, or $${impliedDelivGal.toFixed(4)}/gal vapor rate) is $${Math.abs(deltaDollars).toFixed(2)} ($${Math.abs(deltaPerGal).toFixed(4)}/gal) below the ${state.avgMode} benchmark ($${modelTotal.toFixed(2)}). Implied margin above MB spot + transport is $${impliedMarginOnly.toFixed(4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
+      verdictReason = `Actual bill ($${actualTotal.toFixed(2)}, or $${fmt(impliedDelivGal, 4)}/gal vapor rate) is $${Math.abs(deltaDollars).toFixed(2)} ($${Math.abs(deltaPerGal).toFixed(4)}/gal) below the ${state.avgMode} benchmark ($${modelTotal.toFixed(2)}). Implied margin above MB spot + transport is $${fmt(impliedMarginOnly, 4)}/gal vs. configured $${margin.toFixed(4)}/gal.`;
     } else {
       verdictClass = "econ-badge-fair";
       verdictText = "Aligned Within Tolerance";
-      verdictReason = `Actual delivered rate ($${impliedDelivGal.toFixed(4)}/gal) is within ±$${overchargeTolGal.toFixed(2)}/gal of the ${state.avgMode} benchmark ($${modelDelivGal.toFixed(4)}/gal; Δ $${deltaDollars >= 0 ? "+" : ""}${deltaDollars.toFixed(2)}).`;
+      verdictReason = `Actual delivered rate ($${fmt(impliedDelivGal, 4)}/gal) is within ±$${overchargeTolGal.toFixed(2)}/gal of the ${state.avgMode} benchmark ($${fmt(modelDelivGal, 4)}/gal; Δ $${deltaDollars >= 0 ? "+" : ""}${fmt(deltaDollars, 2)}).`;
     }
 
     if (badgeEl) {
@@ -1384,29 +1388,29 @@ const BillingController = (() => {
         <div class="econ-kpi">
           <div class="econ-kpi-label">Actual vs. Benchmark</div>
           <div class="econ-kpi-val">$${actualTotal.toFixed(2)} vs $${modelTotal.toFixed(2)}</div>
-          <div class="econ-kpi-sub">Δ ${deltaDollars >= 0 ? "+" : ""}$${deltaDollars.toFixed(2)} (${deltaPerGal >= 0 ? "+" : ""}$${deltaPerGal.toFixed(3)}/gal)</div>
+          <div class="econ-kpi-sub">Δ ${deltaDollars >= 0 ? "+" : ""}$${fmt(deltaDollars, 2)} (${deltaPerGal >= 0 ? "+" : ""}$${fmt(deltaPerGal, 3)}/gal)</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Implied Delivered $/gal</div>
-          <div class="econ-kpi-val">$${impliedDelivGal.toFixed(4)}</div>
-          <div class="econ-kpi-sub">Model: $${modelDelivGal.toFixed(4)}/gal (${res.usageCCF.toFixed(1)} CCF)</div>
+          <div class="econ-kpi-val">$${fmt(impliedDelivGal, 4)}</div>
+          <div class="econ-kpi-sub">Model: $${fmt(modelDelivGal, 4)}/gal (${res.usageCCF.toFixed(1)} CCF)</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Implied Dist. Margin</div>
-          <div class="econ-kpi-val">$${impliedMarginOnly.toFixed(4)}/gal</div>
-          <div class="econ-kpi-sub">Configured: $${margin.toFixed(4)}/gal · Spot: $${spotAvg.toFixed(4)}</div>
+          <div class="econ-kpi-val">$${fmt(impliedMarginOnly, 4)}/gal</div>
+          <div class="econ-kpi-sub">Configured: $${margin.toFixed(4)}/gal · Spot: $${fmt(spotAvg, 4)}</div>
         </div>
         <div class="econ-kpi">
           <div class="econ-kpi-label">Volume & Weather</div>
-          <div class="econ-kpi-val">${stmtGal.toFixed(2)} gal (${galRatio.toFixed(3)}x)</div>
-          <div class="econ-kpi-sub">Spec: ${modelGal.toFixed(2)} gal · HDD: ${totalHdd.toFixed(1)}</div>
+          <div class="econ-kpi-val">${fmt(stmtGal, 2)} gal (${fmt(galRatio, 3)}x)</div>
+          <div class="econ-kpi-sub">Spec: ${fmt(modelGal, 2)} gal · HDD: ${fmt(totalHdd, 1)}</div>
         </div>
       `;
     }
 
     if (stackEl) {
       const spotRangeStr = Number.isFinite(minSpot) && Number.isFinite(maxSpot)
-        ? `$${minSpot.toFixed(4)}–$${maxSpot.toFixed(4)}`
+        ? `$${fmt(minSpot, 4)}–$${fmt(maxSpot, 4)}`
         : "n/a";
       stackEl.innerHTML = `
         <table class="econ-table">
@@ -1421,8 +1425,8 @@ const BillingController = (() => {
           <tbody>
             <tr>
               <td>Mont Belvieu Spot (${state.avgMode})</td>
-              <td>$${spotAvg.toFixed(4)}</td>
-              <td>$${spotAvg.toFixed(4)}</td>
+              <td>$${fmt(spotAvg, 4)}</td>
+              <td>$${fmt(spotAvg, 4)}</td>
               <td>FRED DPROPANEMBTX window range ${spotRangeStr}</td>
             </tr>
             <tr>
@@ -1434,8 +1438,8 @@ const BillingController = (() => {
             <tr>
               <td>Distribution / Retail Margin</td>
               <td>$${margin.toFixed(4)}</td>
-              <td>$${impliedMarginOnly.toFixed(4)}</td>
-              <td>Back-solved from ($${actualTotal.toFixed(2)} − $${meterFee.toFixed(2)} fee) / ${stmtGal.toFixed(2)} gal</td>
+              <td>$${fmt(impliedMarginOnly, 4)}</td>
+              <td>Back-solved from ($${actualTotal.toFixed(2)} − $${meterFee.toFixed(2)} fee) / ${fmt(stmtGal, 2)} gal</td>
             </tr>
             <tr>
               <td>Fixed Meter Fee</td>
@@ -1521,15 +1525,15 @@ const BillingController = (() => {
           window: { begin: state.beginDate, end: state.endDate, mode: state.avgMode },
           metrics: {
             usage_ccf: res.usageCCF,
-            model_gal: Number(modelGal.toFixed(4)),
-            statement_gal: Number(stmtGal.toFixed(4)),
-            mb_spot_avg_usd_per_gal: Number(spotAvg.toFixed(6)),
-            model_delivered_usd_per_gal: Number(modelDelivGal.toFixed(6)),
-            implied_delivered_usd_per_gal: Number(impliedDelivGal.toFixed(6)),
-            implied_distribution_margin_usd_per_gal: Number(impliedMarginOnly.toFixed(6)),
+            model_gal: Number(fmt(modelGal, 4)),
+            statement_gal: Number(fmt(stmtGal, 4)),
+            mb_spot_avg_usd_per_gal: Number(fmt(spotAvg, 6)),
+            model_delivered_usd_per_gal: Number(fmt(modelDelivGal, 6)),
+            implied_delivered_usd_per_gal: Number(fmt(impliedDelivGal, 6)),
+            implied_distribution_margin_usd_per_gal: Number(fmt(impliedMarginOnly, 6)),
             actual_total_usd: actualTotal,
             model_total_usd: Number(modelTotal.toFixed(2)),
-            delta_usd: Number(deltaDollars.toFixed(2)),
+            delta_usd: Number(fmt(deltaDollars, 2)),
             overcharge_status: verdictText
           },
           audit_cycles: loadAuditCycles()
