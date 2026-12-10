@@ -405,41 +405,54 @@ const MarketFeed = (() => {
  * TariffEngine — pure pricing math for a billing window.
  * ============================================================ */
 const TariffEngine = Object.freeze({
-  // Returns null when usage/days are non-positive so callers never divide by zero.
-  expectedBill(state, commodityPerGal) {
-    const usageCCF = state.endRead - state.beginRead;
-    const days = MarketFeed.indexOfDate(state.endDate) - MarketFeed.indexOfDate(state.beginDate) + 1;
-    if (!(usageCCF > 0) || !(days > 0) || !Number.isFinite(commodityPerGal)) return null;
+  expectedBill(input, commodityPerGal) {
+    if (!input || !Number.isFinite(commodityPerGal)) return null;
+    const usageCCF = input.endRead - input.beginRead;
+    if (!Number.isFinite(usageCCF) || usageCCF <= 0) return null;
 
-    const gallons = usageCCF * Conversions.GAL_PER_CCF;
-    const therms = gallons * Conversions.THERMS_PER_GAL;
-    const deliveredPerGal = commodityPerGal * Conversions.CCF_PER_GAL
-      + state.transportPerGal + state.distributionPerGal;
-    const proratedFee = state.monthlyFee * (days / 30);
-    const subtotal = deliveredPerGal * gallons + proratedFee;
-    const tax = subtotal * state.taxRate;
-    const expectedTotal = subtotal + tax;
+    const t0 = Date.parse(input.beginDate + "T00:00:00Z");
+    const t1 = Date.parse(input.endDate + "T00:00:00Z");
+    if (Number.isNaN(t0) || Number.isNaN(t1) || t1 < t0) return null;
+    const days = Math.round((t1 - t0) / 86400000) + 1;
+
+    const usageGal = usageCCF * Conversions.GAL_PER_CCF;
+    const usageTherms = usageCCF * Conversions.THERMS_PER_CCF;
+    const deliveredPerGal =
+      commodityPerGal +
+      (Number.isFinite(input.transportPerGal) ? input.transportPerGal : 0) +
+      (Number.isFinite(input.distributionPerGal) ? input.distributionPerGal : 0);
+
+    const monthlyFee = Number.isFinite(input.monthlyFee) ? input.monthlyFee : 0;
+    const taxRate = Number.isFinite(input.taxRate) ? input.taxRate : 0;
+
+    const commoditySubtotal = usageGal * deliveredPerGal;
+    const preTaxTotal = commoditySubtotal + monthlyFee;
+    const expectedTotal = preTaxTotal * (1 + taxRate);
 
     return {
-      usageCCF, gallons, therms, days,
+      days,
+      usageCCF,
+      usageGal,
+      usageTherms,
       commodityPerGal,
       deliveredPerGal,
-      proratedFee, tax,
+      commoditySubtotal,
+      monthlyFee,
       expectedTotal,
       perCCF: expectedTotal / usageCCF,
-      perGal: expectedTotal / gallons,
-      perTherm: expectedTotal / therms,
+      perGal: expectedTotal / usageGal,
+      perTherm: expectedTotal / usageTherms,
       perDay: expectedTotal / days,
-      dailySeries: dailyRateSeries(expectedTotal, days),
     };
   },
 
-  variance(expected, actualTotal) {
-    if (!expected || !(actualTotal > 0)) return null;
-    return {
-      deltaDollars: actualTotal - expected.expectedTotal,
-      deltaPerUnit: deltaDollars / result.usageGal,
-    };
+  variance(result, actualTotal) {
+    if (!result || actualTotal === null || actualTotal === undefined || !Number.isFinite(actualTotal)) {
+      return null;
+    }
+    const deltaDollars = actualTotal - result.expectedTotal;
+    const deltaPerUnit = deltaDollars / result.usageGal;
+    return { deltaDollars, deltaPerUnit };
   },
 });
 
