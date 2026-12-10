@@ -33,72 +33,78 @@
     "file": "EM-TRANSMISSION-LINES.html",
     "title": "EM-TRANSMISSION-LINES",
     "category": "Simulation",
-    "description": "Interactive 3D electromagnetics lab for transmission lines—covering distributed RLCG models, TEM fields, VSWR, Smith charts, stub matching, quarter-wave transformers, and TDR transients from Kraus & Fleisch Chapter 3.",
+    "description": "Interactive 3D electromagnetics lab for transmission lines\u2014covering distributed RLCG models, TEM fields, VSWR, Smith charts, stub matching, quarter-wave transformers, and TDR transients from Kraus & Fleisch Chapter 3."
   },
   {
     "file": "EM-WAVE-PROPAGATION.html",
     "title": "EM-WAVE-PROPAGATION",
     "category": "Simulation",
-    "description": "propagation of waves through space and media, their polarization, reflection, refraction, and diffraction",
+    "description": "propagation of waves through space and media, their polarization, reflection, refraction, and diffraction"
   },
   {
     "file": "EM-ANTENNAS-CH5.html",
     "title": "EM-ANTENNAS-CH5",
     "category": "Simulation",
-    "description": "Chapter 5 explores the physics of electromagnetic radiation and antenna engineering, covering fundamental radiation parameters, wire and aperture antenna architectures, and phased-array beam steering.",
+    "description": "Chapter 5 explores the physics of electromagnetic radiation and antenna engineering, covering fundamental radiation parameters, wire and aperture antenna architectures, and phased-array beam steering."
   },
   {
     "file": "EM-ELECTRODYNAMICS-CH6.html",
     "title": "EM-ELECTRODYNAMICS-CH6",
     "category": "Simulation",
-    "description": "Chapter 6 of Kraus and Fleisch's Electromagnetics with Applications covers time-varying electromagnetic fields, Maxwell's equations, and plane-wave propagation, polarization, reflection, and power flow (the Poynting vector) across free space, dielectrics, and conductors.",
+    "description": "Chapter 6 of Kraus and Fleisch's Electromagnetics with Applications covers time-varying electromagnetic fields, Maxwell's equations, and plane-wave propagation, polarization, reflection, and power flow (the Poynting vector) across free space, dielectrics, and conductors."
   },
   {
     "file": "EM-DIELECTRICS-MAGNETICS-CH7.html",
     "title": "EM-DIELECTRICS-MAGNETICS-CH7",
     "category": "Simulation",
-    "description": "Chapter 7 of Kraus and Fleisch's Electromagnetics with Applications examines how dielectric and magnetic materials respond to electric and magnetic fields—covering polarization, permittivity, dielectric breakdown, magnetic dipole moments, magnetization, hysteresis, boundary conditions, and stored field energy.",
+    "description": "Chapter 7 of Kraus and Fleisch's Electromagnetics with Applications examines how dielectric and magnetic materials respond to electric and magnetic fields\u2014covering polarization, permittivity, dielectric breakdown, magnetic dipole moments, magnetization, hysteresis, boundary conditions, and stored field energy."
   },
   {
     "file": "EM-WAVEGUIDES-RESONATORS-FIBER-CH8.html",
     "title": "EM-WAVEGUIDES-RESONATORS-FIBER-CH8",
     "category": "Simulation",
-    "description": "Chapter 8 of Kraus and Fleisch's Electromagnetics with Applications explains how electromagnetic waves are confined and guided through hollow metallic waveguides, surface-wave structures, dielectric slabs, and optical fibers—covering TE/TM cutoff modes, dispersion, waveguide devices, and resonant cavities.",
+    "description": "Chapter 8 of Kraus and Fleisch's Electromagnetics with Applications explains how electromagnetic waves are confined and guided through hollow metallic waveguides, surface-wave structures, dielectric slabs, and optical fibers\u2014covering TE/TM cutoff modes, dispersion, waveguide devices, and resonant cavities."
   },
   {
     "file": "bioelectromagnetics.html",
     "title": "bioelectromagnetics",
     "category": "Simulation",
-    "description": "Interactive 3D simulations exploring how electric and magnetic fields interact with living tissue—from nerve axon transmission lines, retinal waveguides, and cardiac dipole fields to defibrillator pulses, biomagnetic sensing, and RF SAR safety limits.",
+    "description": "Interactive 3D simulations exploring how electric and magnetic fields interact with living tissue\u2014from nerve axon transmission lines, retinal waveguides, and cardiac dipole fields to defibrillator pulses, biomagnetic sensing, and RF SAR safety limits."
   },
   {
     "file": "em-high-speed-digital-systems.html",
     "title": "em-high-speed-digital-systems",
     "category": "Simulation",
-    "description": "Interactive 3D and 2D simulations exploring electromagnetic wave propagation on high-speed circuit boards—covering lumped versus distributed circuit thresholds, signal rise time and knee frequency, transmission line reflections, capacitive loading, impedance terminations, PCB stack-ups, crosstalk, and EMI shielding.",
+    "description": "Interactive 3D and 2D simulations exploring electromagnetic wave propagation on high-speed circuit boards\u2014covering lumped versus distributed circuit thresholds, signal rise time and knee frequency, transmission line reflections, capacitive loading, impedance terminations, PCB stack-ups, crosstalk, and EMI shielding."
   },
   {
     "file": "em_ch11_numerical.html",
     "title": "em_ch11_numerical",
     "category": "Simulation",
-    "description": "Chapter 11 covers numerical methods in electromagnetics—contrasting analytical separation of variables with the Finite Difference Method (FDM), Moment Method (MM), Generalized Multipole Technique (GMT), Finite-Difference Time-Domain (FD-TD), and Finite Element Method (FEM) across boundary-value and wave problems.",
+    "description": "Chapter 11 covers numerical methods in electromagnetics\u2014contrasting analytical separation of variables with the Finite Difference Method (FDM), Moment Method (MM), Generalized Multipole Technique (GMT), Finite-Difference Time-Domain (FD-TD), and Finite Element Method (FEM) across boundary-value and wave problems."
   },
   {
     "file": "em_programs.html",
     "title": "EM-PROGRAMS",
     "category": "Simulation",
-    "description": "The 13 textbook programs provide interactive simulators spanning transmission-line wave behavior and impedance matching (COAX, VSWR, Bouncing Pulses, Traveling Waves, Lossy Line, V-LEVEL, SMITH CHART, and QWT), high-speed digital transients (Ground Bounce), phased-array radiation (ARRAYPATGAIN), waveguide scattering (Post), and numerical electrostatics (LAPLACE and Charged Plates).",
+    "description": "The 13 textbook programs provide interactive simulators spanning transmission-line wave behavior and impedance matching (COAX, VSWR, Bouncing Pulses, Traveling Waves, Lossy Line, V-LEVEL, SMITH CHART, and QWT), high-speed digital transients (Ground Bounce), phased-array radiation (ARRAYPATGAIN), waveguide scattering (Post), and numerical electrostatics (LAPLACE and Charged Plates)."
   },
   {
     "file": "da_gauss.html",
     "title": "Disquisitiones Arithmeticae",
     "category": "Simulation",
-    "description": "da_gauss.html is an 8-module interactive 3D and 2D number theory lab covering the major sections of Carl Friedrich Gauss's Disquisitiones Arithmeticae (1801)—including modular congruences, linear congruences and the Chinese Remainder Theorem, power residues and primitive roots, quadratic residues and Quadratic Reciprocity, binary quadratic forms and class-number reduction, Gauss sums, cyclotomy and constructible polygons, and Gaussian integers.",
+    "description": "da_gauss.html is an 8-module interactive 3D and 2D number theory lab covering the major sections of Carl Friedrich Gauss's Disquisitiones Arithmeticae (1801)\u2014including modular congruences, linear congruences and the Chinese Remainder Theorem, power residues and primitive roots, quadratic residues and Quadratic Reciprocity, binary quadratic forms and class-number reduction, Gauss sums, cyclotomy and constructible polygons, and Gaussian integers."
   },
   {
     "file": "cycle-engine.html",
     "title": "cycle-engine",
     "category": "Simulation",
-    "description": "Interactive Big Cycle macro model tracking 18 leaf determinants (with adjustable weights, level Z-scores, and 12M deltas) rolled up into 8 core powers, 5 forces, and 3 big cycles with optional tail-risk stress penalties.",
+    "description": "Interactive Big Cycle macro model tracking 18 leaf determinants (with adjustable weights, level Z-scores, and 12M deltas) rolled up into 8 core powers, 5 forces, and 3 big cycles with optional tail-risk stress penalties."
   },
+  {
+    "file": "propane-billing.html",
+    "title": "Neighborhood Propane Billing",
+    "category": "Utility & Billing",
+    "description": "Metered propane billing calculator with Mont Belvieu benchmarks, moving averages, and SVG/Canvas instrumentation."
+  }
 ]
