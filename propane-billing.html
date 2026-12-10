@@ -100,64 +100,6 @@
   .conversions { font-size: 11px; color: var(--ink-dim); margin-top: 10px; line-height: 1.6; }
   footer { padding: 0 20px 20px; font-size: 11px; color: var(--ink-dim); }
 
-#update-bubble {
-  position: fixed;
-  top: 14px;
-  right: 16px;
-  z-index: 10000;
-  max-width: 340px;
-  background: rgba(15, 23, 42, 0.96);
-  color: #e2e8f0;
-  border: 1px solid #38bdf8;
-  border-radius: 10px;
-  padding: 10px 14px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  font: 12.5px/1.4 system-ui, -apple-system, sans-serif;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  opacity: 0;
-  transform: translateY(-10px) scale(0.98);
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-#update-bubble.show {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-#update-bubble .ub-dot {
-  width: 9px;
-  height: 9px;
-  margin-top: 4px;
-  border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
-  flex-shrink: 0;
-}
-#update-bubble.warn .ub-dot {
-  background: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
-}
-#update-bubble .ub-title {
-  font-weight: 600;
-  color: #f8fafc;
-}
-#update-bubble .ub-sub {
-  color: #94a3b8;
-  font-size: 11.5px;
-  margin-top: 2px;
-}
-#update-bubble .ub-close {
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1;
-  padding: 0 2px;
-  margin-left: auto;
-}
 
 
 .variance-help-row {
@@ -291,7 +233,32 @@
   color: #38bdf8;
 }
 
+
+)();
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
 </style>
+  <meta name="app-version" content="2026.12.10.131019">
 </head>
 <body>
 <header>
@@ -1306,33 +1273,6 @@ const BillingController = (() => {
 
 BillingController.init();
 
-let updateBubbleTimer = null;
-function showUpdateBubble(title, subtitle, isWarn = false) {
-  let bubble = document.getElementById("update-bubble");
-  if (!bubble) {
-    bubble = document.createElement("div");
-    bubble.id = "update-bubble";
-    bubble.setAttribute("role", "status");
-    bubble.innerHTML = `
-      <span class="ub-dot"></span>
-      <div>
-        <div class="ub-title"></div>
-        <div class="ub-sub"></div>
-      </div>
-      <button type="button" class="ub-close" aria-label="Dismiss">&times;</button>
-    `;
-    document.body.appendChild(bubble);
-    bubble.querySelector(".ub-close")?.addEventListener("click", () => {
-      bubble.classList.remove("show");
-    });
-  }
-  bubble.classList.toggle("warn", Boolean(isWarn));
-  bubble.querySelector(".ub-title").textContent = title;
-  bubble.querySelector(".ub-sub").textContent = subtitle;
-  requestAnimationFrame(() => bubble.classList.add("show"));
-  clearTimeout(updateBubbleTimer);
-  updateBubbleTimer = setTimeout(() => bubble.classList.remove("show"), 6500);
-}
 
 async function refreshPropaneFeed(reason = "Page refreshed") {
   const badge = document.getElementById("live-feed-badge");
@@ -1349,18 +1289,8 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     if (badge) {
       badge.textContent = `Feed: ${latest} (${count}d)${spotTxt}`;
     }
-    showUpdateBubble(
-      `Updated · ${reason}`,
-      `Feed ${latest}${spotTxt} · Synced ${stamp}`,
-      false
-    );
   } catch (err) {
     if (badge) badge.textContent = "Feed: offline/synthetic";
-    showUpdateBubble(
-      `Updated · ${reason}`,
-      `Using local/cached model · ${stamp}`,
-      true
-    );
   }
 }
 
@@ -1374,6 +1304,58 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     if (ev.persisted) refreshPropaneFeed("Page restored");
   });
   refreshPropaneFeed("Page refreshed");
+})();
+</script>
+
+<div id="appUpdateBanner" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  if (!meta) return;
+  const CURRENT_VERSION = meta.content.trim();
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hardReloadToVersion(ver) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver);
+    window.location.replace(url.toString());
+  }
+
+  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn.addEventListener('click', () => {
+    dismissed = true;
+    banner.style.display = 'none';
+  });
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (match && match[1].trim() !== CURRENT_VERSION) {
+        latestVersion = match[1].trim();
+        banner.style.display = 'flex';
+      }
+    } catch (_) {
+      // Ignore offline/network blips
+    }
+  }
+
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
 })();
 </script>
 </body>
