@@ -279,6 +279,22 @@ const Conversions = Object.freeze({
  * ============================================================ */
 const MarketFeed = (() => {
   const SPAN_DAYS = 400;
+  const liveFeedMap = new Map();
+
+  function loadLiveFeed(payload) {
+    if (!payload || !Array.isArray(payload.daily_series)) return 0;
+    liveFeedMap.clear();
+    for (const row of payload.daily_series) {
+      if (!row || !row.date) continue;
+      const spot = Number(row.mont_belvieu_usd_per_gal);
+      const hdd = Number(row.hdd);
+      liveFeedMap.set(String(row.date), {
+        spot: Number.isFinite(spot) && spot > 0 ? spot : null,
+        hdd: Number.isFinite(hdd) && hdd >= 0 ? hdd : null,
+      });
+    }
+    return liveFeedMap.size;
+  }
 
   // mulberry32 seeded PRNG: deterministic per index, no wall-clock dependence.
   function hash01(seed) {
@@ -311,6 +327,8 @@ const MarketFeed = (() => {
 
   // Seasonal commodity price in $/gal: colder day-of-year => higher price, plus noise.
   function pricePerGalForIndex(i) {
+    const live = liveFeedMap.get(isoForIndex(i));
+    if (live && live.spot !== null) return live.spot;
     const d = dateForIndex(i);
     const doy = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
     const seasonal = 2.1 - 0.55 * Math.cos((2 * Math.PI * (doy - 15)) / 365); // peak mid-January
@@ -320,6 +338,8 @@ const MarketFeed = (() => {
 
   // Heating degree days for the day (base 65F), derived from a synthetic temperature.
   function hddForIndex(i) {
+    const live = liveFeedMap.get(isoForIndex(i));
+    if (live && live.hdd !== null) return live.hdd;
     const d = dateForIndex(i);
     const doy = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
     const avgTempF = 52 + 28 * Math.cos((2 * Math.PI * (doy - 15)) / 365) + (hash01(i * 104729 + 7) - 0.5) * 14;
@@ -377,6 +397,7 @@ const MarketFeed = (() => {
     averageOver,
     trailingAveragePerGal,
     seriesForChart,
+    loadLiveFeed,
   });
 })();
 
@@ -688,16 +709,16 @@ const BillingController = (() => {
   const el = (id) => document.getElementById(id);
 
   const DEFAULTS = Object.freeze({
-    beginDate: null, // filled by initRelativeDates()
-    endDate: null,
-    beginRead: 1250.0,
-    endRead: 1370.0,
+    beginDate: "2026-10-25",
+    endDate: "2026-11-24",
+    beginRead: 329.0,
+    endRead: 340.0,
     avgMode: "SMA",
-    transportPerGal: 0.18,
-    distributionPerGal: 0.42,
-    monthlyFee: 12.5,
-    taxRate: 0.0725,
-    actualTotal: null,
+    transportPerGal: 0.14,
+    distributionPerGal: 1.82,
+    monthlyFee: 15.0,
+    taxRate: 0.0,
+    actualTotal: 97.58,
   });
 
   let state = null;
@@ -712,8 +733,8 @@ const BillingController = (() => {
     const m = now.getUTCMonth();
     return {
       ...DEFAULTS,
-      beginDate: isoDaysAgo(30),
-      endDate: isoToday(),
+      beginDate: DEFAULTS.beginDate || isoDaysAgo(30),
+      endDate: DEFAULTS.endDate || isoToday(),
       // Winter Peak preset needs stable dates; others are relative to today.
       _mtdStart: new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10),
       _priorEnd: isoDaysAgo(31),
@@ -867,7 +888,7 @@ const BillingController = (() => {
     const d = defaults();
     switch (name) {
       case "last30":
-        update({ beginDate: d.beginDate, endDate: d.endDate });
+        update({ beginDate: isoDaysAgo(30), endDate: isoToday() });
         break;
       case "mtd":
         update({ beginDate: d._mtdStart, endDate: d.endDate });
@@ -910,84 +931,33 @@ const BillingController = (() => {
 })();
 
 BillingController.init();
-</script>
-<script id="webberville-defaults">
-window.__PROPANE_DEFAULTS__ = Object.assign({}, window.__PROPANE_DEFAULTS__ || {}, {
-  "account": "397600",
-  "customer": "STEPHEN KEAN",
-  "address": "203 HIGHVIEW TRAIL, LAKEWAY TX 78738",
-  "statement_date": "2026-11-30",
-  "read_date": "2026-11-24",
-  "due_date": "2026-12-31",
-  "begin_date": "2026-10-25",
-  "end_date": "2026-11-24",
-  "prev_read": 32900.0,
-  "pres_read": 34000.0,
-  "begin_ccf": 329.0,
-  "end_ccf": 340.0,
-  "usage_ccf": 11.0,
-  "billed_gallons": 30.4,
-  "billed_rate_per_gal": 2.72,
-  "billed_vapor_charge": 82.58,
-  "service_fee": 15.0,
-  "meter_fee": 15.0,
-  "tax_rate_pct": 0.0,
-  "actual_bill_total": 97.58
-});
-document.addEventListener("DOMContentLoaded", () => {
-  const d = window.__PROPANE_DEFAULTS__;
-  const setVal = (el, val) => {
-    if (!el || val === undefined || val === null) return;
-    if (el.value !== String(val)) {
-      el.value = String(val);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-  };
-  const matchers = [
-    [/begin.*date|start.*date/i, d.begin_date],
-    [/end.*date|close.*date|stmt.*date/i, d.end_date],
-    [/prev.*read|begin.*ccf|start.*meter|begin.*meter/i, d.begin_ccf],
-    [/pres.*read|end.*ccf|end.*meter|current.*meter/i, d.end_ccf],
-    [/meter.*fee|service.*fee|monthly.*fee/i, d.meter_fee],
-    [/tax|franchise/i, d.tax_rate_pct],
-    [/actual.*total|billed.*total|amount.*due/i, d.actual_bill_total],
-    [/actual.*rate|billed.*rate|rate.*gal/i, d.billed_rate_per_gal],
-  ];
-  for (const el of document.querySelectorAll("input, select")) {
-    const key = [el.id, el.name, el.placeholder, el.getAttribute("aria-label"), el.closest("label")?.textContent || ""].join(" ");
-    for (const [rx, val] of matchers) {
-      if (rx.test(key)) { setVal(el, val); break; }
-    }
-  }
-});
-</script>
-<script id="live-feed-loader">
+
 async function refreshPropaneFeed() {
   const badge = document.getElementById("live-feed-badge");
   try {
     const resp = await fetch("./propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const feed = await resp.json();
-    window.__PROPANE_LIVE_DATA__ = feed;
-    window.dispatchEvent(new CustomEvent("propane-feed-updated", { detail: feed }));
+    const count = MarketFeed.loadLiveFeed(feed);
+    BillingController.recompute();
     if (badge) {
       const latest = feed.summary?.latest_date || "loaded";
       const spot = feed.daily_series?.[feed.daily_series.length - 1]?.mont_belvieu_usd_per_gal;
-      badge.textContent = `Feed: ${latest}${spot ? " | MB $" + spot.toFixed(3) + "/gal" : ""}`;
+      badge.textContent = `Feed: ${latest} (${count}d)${spot ? " | MB $" + spot.toFixed(3) + "/gal" : ""}`;
     }
   } catch (err) {
-    if (badge) badge.textContent = "Feed: offline/local";
+    if (badge) badge.textContent = "Feed: offline/synthetic";
   }
 }
-document.addEventListener("DOMContentLoaded", () => {
+
+(() => {
   const bar = document.createElement("div");
   bar.style.cssText = "position:fixed;bottom:10px;right:12px;z-index:9999;background:#131926;color:#9fb3c8;border:1px solid #263244;border-radius:6px;padding:6px 10px;font:12px/1.3 monospace;display:flex;gap:8px;align-items:center;";
   bar.innerHTML = `<span id="live-feed-badge">Feed: loading...</span><button type="button" id="live-feed-refresh" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:2px 7px;cursor:pointer;font:inherit;">Refresh</button>`;
   document.body.appendChild(bar);
   document.getElementById("live-feed-refresh")?.addEventListener("click", refreshPropaneFeed);
   refreshPropaneFeed();
-});
+})();
 </script>
 </body>
 </html>
