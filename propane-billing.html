@@ -384,7 +384,7 @@
 }
 
 </style>
-  <meta name="app-version" content="2026.12.10.134151">
+  <meta name="app-version" content="2026.12.10.134658">
 </head>
 <body>
 <header>
@@ -679,7 +679,9 @@ const MarketFeed = (() => {
         inWindow: i >= lo && i <= hi,
       });
     }
-    return { points: pts, windowLo: Math.max(from, lo), windowHi: hi };
+    const mode = state?.avgMode || "SMA";
+    const winAvg = averageOver(beginIso, endIso, mode);
+    return { points: pts, windowLo: Math.max(from, lo), windowHi: hi, winAvg, mode };
   }
 
   return Object.freeze({
@@ -867,7 +869,7 @@ const ChartCanvas = (() => {
   let hoverIdx = -1;
 
   function pad() {
-    return { left: 54, right: 16, top: 18, bottom: 28 };
+    return { left: 56, right: 18, top: 20, bottom: 28 };
   }
 
   function layout(w, h) {
@@ -881,13 +883,17 @@ const ChartCanvas = (() => {
       if (pt.price < minY) minY = pt.price;
       if (pt.price > maxY) maxY = pt.price;
     }
+    if (Number.isFinite(data?.winAvg)) {
+      minY = Math.min(minY, data.winAvg);
+      maxY = Math.max(maxY, data.winAvg);
+    }
     if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
       minY = 0.5;
       maxY = 1.5;
     }
     const span = Math.max(0.02, maxY - minY);
-    minY = Math.max(0, minY - span * 0.12);
-    maxY = maxY + span * 0.14;
+    minY = Math.max(0, minY - span * 0.14);
+    maxY = maxY + span * 0.16;
 
     const xOf = (idx) => p.left + (pts.length <= 1 ? plotW / 2 : (idx / (pts.length - 1)) * plotW);
     const yOf = (val) => p.top + plotH - ((val - minY) / (maxY - minY)) * plotH;
@@ -911,7 +917,6 @@ const ChartCanvas = (() => {
 
     const { p, plotW, plotH, pts, minY, maxY, xOf, yOf } = layout(w, h);
 
-    // Horizontal grid & exact Y-axis labels ($/gal)
     ctx.font = "11px monospace";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -952,7 +957,7 @@ const ChartCanvas = (() => {
       const x1 = xOf(winEnd);
       ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
       ctx.fillRect(x0, p.top, Math.max(2, x1 - x0), plotH);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.38)";
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.moveTo(x0, p.top);
@@ -963,7 +968,7 @@ const ChartCanvas = (() => {
       ctx.setLineDash([]);
     }
 
-    // Unsmoothed daily polyline (exact straight segments between daily postings, no Bezier smoothing)
+    // Raw daily FRED Mont Belvieu spot polyline (exact vertices, no spline smoothing)
     ctx.strokeStyle = "#38bdf8";
     ctx.lineWidth = 1.75;
     ctx.lineJoin = "miter";
@@ -976,7 +981,6 @@ const ChartCanvas = (() => {
     }
     ctx.stroke();
 
-    // Daily vertex dots so exact daily steps/flat weekends are visible
     for (let i = 0; i < pts.length; i++) {
       const x = xOf(i);
       const y = yOf(pts[i].price);
@@ -986,7 +990,29 @@ const ChartCanvas = (() => {
       ctx.fill();
     }
 
+    // Overlay: active window average benchmark line (SMA / Lagging WMA / HDD-Weighted)
+    if (winStart !== -1 && winEnd >= winStart && Number.isFinite(data?.winAvg)) {
+      const ay = yOf(data.winAvg);
+      const x0 = xOf(winStart);
+      const x1 = xOf(winEnd);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x0, ay);
+      ctx.lineTo(x1, ay);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = "10.5px monospace";
+      ctx.fillStyle = "#fde68a";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${data.mode} $${data.winAvg.toFixed(4)}`, x0 + 4, Math.max(p.top + 12, ay - 3));
+    }
+
     // X-axis date labels
+    ctx.font = "11px monospace";
     ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -995,7 +1021,7 @@ const ChartCanvas = (() => {
       ctx.fillText(pts[idx].iso, xOf(idx), p.top + plotH + 8);
     }
 
-    // Exact daily hover crosshair & readout (snapped strictly to nearest daily index)
+    // Exact daily hover crosshair & readout
     if (hoverIdx >= 0 && hoverIdx < pts.length) {
       const pt = pts[hoverIdx];
       const hx = xOf(hoverIdx);
@@ -1021,7 +1047,7 @@ const ChartCanvas = (() => {
       const tr = parseFloat(document.getElementById("transport-gal")?.value) || 0;
       const dist = parseFloat(document.getElementById("distribution-gal")?.value) || 0;
       const delivered = pt.price + tr + dist;
-      const tag = pt.isLive ? "FRED" : "Model";
+      const tag = pt.isLive ? "FRED DPROPANEMBTX" : "Model";
       const line1 = `${pt.iso} (${tag})`;
       const line2 = `MB Spot: $${pt.price.toFixed(4)}/gal · Deliv: $${delivered.toFixed(4)}/gal · HDD: ${pt.hdd.toFixed(1)}`;
 
@@ -1556,6 +1582,7 @@ const BillingController = (() => {
     }
     const variance = TariffEngine.variance(result, next.actualTotal);
     render(result, variance);
+    renderEconomistReport(lastResult);
   }
 
   function applyPreset(name) {
