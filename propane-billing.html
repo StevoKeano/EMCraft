@@ -383,8 +383,8 @@
   color: #ffffff;
 }
 
-/* Ask Gemini floating assistant (selection-aware) */
-#askGeminiPill {
+/* Propane billing assistant (selection-aware) */
+#askBillPill {
   position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
   background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
@@ -392,16 +392,16 @@
   box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
   transition: transform 0.12s ease, background 0.15s ease;
 }
-#askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
-#askGeminiUnhide {
+#askBillPill:hover { transform: translateY(-1px); background: #21426d; }
+#askBillUnhide {
   position: fixed; right: 16px; bottom: 52px; z-index: 9999; display: none;
   align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
   border: 1px solid #5ab0ff; background: #132238; color: #eaf4ff;
   font: 600 12px/1 system-ui, -apple-system, sans-serif;
   box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; user-select: none;
 }
-#askGeminiUnhide:hover { background: #21426d; }
-#askGeminiBox {
+#askBillUnhide:hover { background: #21426d; }
+#askBillBox {
   position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
   width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
   padding: 12px; border-radius: 12px;
@@ -409,23 +409,23 @@
   font: 13px/1.45 system-ui, -apple-system, sans-serif;
   box-shadow: 0 16px 40px rgba(0,0,0,0.65);
 }
-#askGeminiBox .ag-head {
+#askBillBox .ag-head {
   display: flex; justify-content: space-between; align-items: center;
   font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
 }
-#askGeminiBox .ag-actions { display: flex; align-items: center; gap: 6px; }
-#askGeminiBox .ag-clear,
-#askGeminiBox .ag-hide {
+#askBillBox .ag-actions { display: flex; align-items: center; gap: 6px; }
+#askBillBox .ag-clear,
+#askBillBox .ag-hide {
   background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
   font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
 }
-#askGeminiBox .ag-clear:hover,
-#askGeminiBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
-#askGeminiBox .ag-close {
+#askBillBox .ag-clear:hover,
+#askBillBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
+#askBillBox .ag-close {
   background: none; border: none; color: #8fa6c4; font-size: 17px;
   cursor: pointer; padding: 0 4px; line-height: 1;
 }
-#askGeminiBox .ag-quote {
+#askBillBox .ag-quote {
   font-size: 11.5px; color: #b7c8df; background: #0b121c;
   border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
   max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
@@ -450,26 +450,26 @@
 .ag-msg.err {
   background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
 }
-#askGeminiBox textarea {
+#askBillBox textarea {
   width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
   background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
   border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
   outline: none; flex-shrink: 0;
 }
-#askGeminiBox textarea:focus { border-color: #5ab0ff; }
-#askGeminiBox .ag-foot {
+#askBillBox textarea:focus { border-color: #5ab0ff; }
+#askBillBox .ag-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
 }
-#askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
-#askGeminiBox .ag-send {
+#askBillBox .ag-hint { font-size: 11px; color: #7e96b5; }
+#askBillBox .ag-send {
   background: #2b7de9; color: #fff; border: none; border-radius: 7px;
   padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
 }
-#askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
-#askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+#askBillBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+#askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
 
 </style>
-  <meta name="app-version" content="2026.12.10.182203">
+  <meta name="app-version" content="2026.12.10.182720">
 </head>
 <body>
 <header>
@@ -2173,11 +2173,11 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   </div>
 </section>
 
-<button id="askGeminiPill" type="button">✦ Ask Gemini</button>
-<button id="askGeminiUnhide" type="button" title="Unhide Ask Gemini popup">✦ Unhide Gemini</button>
-<div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
+<button id="askBillPill" type="button">✦ Ask Propane</button>
+<button id="askBillUnhide" type="button" title="Unhide billing assistant">✦ Unhide Assistant</button>
+<div id="askBillBox" role="dialog" aria-label="Propane Billing Assistant">
   <div class="ag-head">
-    <span>✦ Ask Gemini (Propane Billing)</span>
+    <span>✦ Propane Billing Assistant</span>
     <div class="ag-actions">
       <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
       <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
@@ -2194,10 +2194,10 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 </div>
 <script>
 (() => {
-  const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
-  const pill = document.getElementById('askGeminiPill');
-  const unhideBtn = document.getElementById('askGeminiUnhide');
-  const box = document.getElementById('askGeminiBox');
+  const ASK_ENDPOINT = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const pill = document.getElementById('askBillPill');
+  const unhideBtn = document.getElementById('askBillUnhide');
+  const box = document.getElementById('askBillBox');
   const quoteEl = document.getElementById('agQuote');
   const threadEl = document.getElementById('agThread');
   const inputEl = document.getElementById('agInput');
@@ -2290,15 +2290,6 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     div.className = `ag-msg ${isError ? 'err' : role}`;
     if (role === 'model' && !isError) {
       div.innerHTML = formatReplyHtml(text);
-      if (typeof renderMathInElement === 'function') {
-        renderMathInElement(div, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false }
-          ],
-          throwOnError: false
-        });
-      }
     } else {
       div.textContent = text;
     }
@@ -2323,7 +2314,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     }
     selectedText = txt;
     lastRect = rect;
-    pill.textContent = '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Propane';
     positionNearRect(pill, rect, 8);
   }
 
@@ -2337,7 +2328,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     isHidden = false;
     if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
-    pill.textContent = '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Propane';
     quoteEl.style.display = selectedText ? 'block' : 'none';
     quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
     if (!wasHidden) {
@@ -2358,7 +2349,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     isHidden = false;
     if (unhideBtn) unhideBtn.style.display = 'none';
     pill.style.display = 'none';
-    pill.textContent = '✦ Ask Gemini';
+    pill.textContent = '✦ Ask Propane';
     box.style.display = 'flex';
     if (!box.style.left || !box.style.top) {
       positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
@@ -2388,7 +2379,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     }
   });
 
-  async function submitToGemini() {
+  async function submitQuestion() {
     const extra = inputEl.value.trim();
     if (!extra && !selectedText) { inputEl.focus(); return; }
 
@@ -2410,7 +2401,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     const thinkingEl = appendMessage('model', 'Thinking…');
 
     try {
-      const resp = await fetch(WORKER_URL, {
+      const resp = await fetch(ASK_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents: chatHistory })
@@ -2438,11 +2429,11 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     }
   }
 
-  sendBtn.addEventListener('click', submitToGemini);
+  sendBtn.addEventListener('click', submitQuestion);
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      submitToGemini();
+      submitQuestion();
     } else if (e.key === 'Escape') {
       hideBox();
     }
