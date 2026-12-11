@@ -481,8 +481,35 @@
 #askBillBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
 #askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
 
+#import-panel .hint { margin: 0 0 8px; color: var(--ink-dim); font-size: 11px; line-height: 1.55; }
+#import-panel input[type="password"],
+#import-panel input[type="file"],
+#import-panel textarea {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+#import-panel input[type="file"] { font-size: 11px; cursor: pointer; }
+#import-panel textarea {
+  min-height: 150px;
+  resize: vertical;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+#import-panel input[type="password"]:focus,
+#import-panel input[type="file"]:focus,
+#import-panel textarea:focus { outline: 1px solid var(--accent-2); }
+#import-panel button:disabled { opacity: 0.55; cursor: wait; }
+.import-status { min-height: 17px; margin-top: 8px; color: var(--ink-dim); font-size: 11px; line-height: 1.45; }
+.import-status.ok { color: var(--good); }
+.import-status.err { color: var(--bad); }
+
 </style>
-  <meta name="app-version" content="2026.12.10.191517">
+  <meta name="app-version" content="2026.12.10.193508">
 </head>
 <body>
 <header>
@@ -590,6 +617,15 @@
       <label class="field" for="actual-total">Actual Billed Total ($, optional)</label>
       <input type="number" id="actual-total" step="0.01" min="0" placeholder="leave blank to skip variance" />
 
+      <h2 style="margin-top:14px">User Profile Defaults</h2>
+      <label class="field" for="user-profile-key">User Profile / Account Key</label>
+      <input type="text" id="user-profile-key" value="webberville-default" placeholder="webberville-default" autocomplete="username" />
+      <div class="btnrow">
+        <button type="button" id="save-profile-default-btn">Save Current as My Default</button>
+        <button type="button" id="reset-profile-default-btn">Reset Profile Default</button>
+      </div>
+      <div class="import-status" id="profile-status" role="status" aria-live="polite"></div>
+
       <div class="btnrow" style="margin-top:14px">
         <button type="button" id="compute-btn" class="primary">COMPUTE BILL</button>
         <button type="button" id="reset-btn">RESET DEFAULTS</button>
@@ -599,6 +635,29 @@
         1 Gal @ 60&deg;F = 36.39 cu. ft. = 0.3639 CCF = 0.915 Therms<br />
         1 CCF = 2.748 Gal &middot; 1 CCF = 2.5144 Therms
       </div>
+    </section>
+
+    <section class="panel" id="import-panel" style="margin-top:12px">
+      <h2>Statement Import &amp; Per-User Defaults</h2>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. Gemini fills only fields it can read; review the preview before saving.</p>
+      <div class="grid2">
+        <div>
+          <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
+          <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
+        </div>
+        <div>
+          <label class="field" for="gemini-api-key">Gemini API Key</label>
+          <input type="password" id="gemini-api-key" autocomplete="off" placeholder="AIza..." />
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" id="extract-bill-btn" class="primary">Extract from Bill (Gemini)</button>
+        <button type="button" id="apply-bill-json-btn">Apply JSON to Form</button>
+        <button type="button" id="save-extracted-default-btn">Save Extracted as My Default</button>
+      </div>
+      <label class="field" for="bill-json-preview">JSON Paste / Preview</label>
+      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
+      <div class="import-status" id="bill-import-status" role="status" aria-live="polite"></div>
     </section>
   </div>
 
@@ -1294,17 +1353,72 @@ const BillingController = (() => {
   let state = null;
   let lastResult = null;
 
+  const PROFILE_DEFAULTS_PREFIX = "propane_user_defaults:";
+  const ACTIVE_PROFILE_STORAGE_KEY = "propane_active_profile_key";
+  const PROFILE_STRING_FIELDS = new Set(["beginDate", "endDate", "avgMode"]);
+  const PROFILE_NUMERIC_FIELDS = new Set([
+    "beginRead", "endRead", "transportPerGal", "distributionPerGal", "monthlyFee", "taxRate"
+  ]);
+  let activeProfileKey = "webberville-default";
+
   function isoToday() { return MarketFeed.isoForIndex(MarketFeed.SPAN_DAYS - 1); }
   function isoDaysAgo(n) { return MarketFeed.isoForIndex(MarketFeed.SPAN_DAYS - 1 - n); }
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }
+  function storageRemove(key) {
+    try { localStorage.removeItem(key); return true; } catch { return false; }
+  }
+  function normalizeProfileKey(raw) {
+    const value = String(raw || "").trim();
+    return value || "webberville-default";
+  }
+  function profileStorageKey(profileKey) {
+    return `${PROFILE_DEFAULTS_PREFIX}${encodeURIComponent(normalizeProfileKey(profileKey))}`;
+  }
+  function isIsoDate(value) {
+    return typeof value === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  }
+  function validProfileValue(field, value) {
+    if (field === "actualTotal") return value === null || (Number.isFinite(value) && value >= 0);
+    if (field === "beginDate" || field === "endDate") return isIsoDate(value);
+    if (field === "avgMode") return value === "SMA" || value === "WMA" || value === "HDD";
+    if (PROFILE_NUMERIC_FIELDS.has(field)) return Number.isFinite(value) && value >= 0;
+    return typeof value === "string";
+  }
+  function readProfileOverrides(profileKey) {
+    const raw = storageGet(profileStorageKey(profileKey));
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      const out = {};
+      for (const field of [...PROFILE_STRING_FIELDS, ...PROFILE_NUMERIC_FIELDS, "actualTotal"]) {
+        if (!(field in parsed)) continue;
+        const value = parsed[field];
+        if (validProfileValue(field, value)) out[field] = value;
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
 
   function defaults() {
     const now = new Date();
     const y = now.getUTCFullYear();
     const m = now.getUTCMonth();
+    const base = { ...DEFAULTS, ...readProfileOverrides(activeProfileKey) };
     return {
-      ...DEFAULTS,
-      beginDate: DEFAULTS.beginDate || isoDaysAgo(30),
-      endDate: DEFAULTS.endDate || isoToday(),
+      ...base,
+      beginDate: base.beginDate || isoDaysAgo(30),
+      endDate: base.endDate || isoToday(),
       // Winter Peak preset needs stable dates; others are relative to today.
       _mtdStart: new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10),
       _priorEnd: isoDaysAgo(31),
@@ -1349,6 +1463,61 @@ const BillingController = (() => {
     for (const btn of document.querySelectorAll("#avg-row button")) {
       btn.classList.toggle("active", btn.dataset.avg === next.avgMode);
     }
+  }
+
+  function setProfileStatus(message, kind = "") {
+    const node = el("profile-status");
+    if (!node) return;
+    node.textContent = message || "";
+    node.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function currentProfileKey() {
+    return normalizeProfileKey(el("user-profile-key")?.value || activeProfileKey);
+  }
+
+  function saveCurrentAsProfile() {
+    const profileKey = currentProfileKey();
+    activeProfileKey = profileKey;
+    const input = el("user-profile-key");
+    if (input) input.value = profileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, profileKey);
+    const form = readForm();
+    const data = {};
+    for (const field of [...PROFILE_STRING_FIELDS, ...PROFILE_NUMERIC_FIELDS, "actualTotal"]) {
+      if (!(field in form)) continue;
+      if (form[field] === null || validProfileValue(field, form[field])) data[field] = form[field];
+    }
+    const saved = storageSet(profileStorageKey(profileKey), JSON.stringify(data));
+    return { profileKey, data, saved };
+  }
+
+  function resetActiveProfile() {
+    const profileKey = currentProfileKey();
+    activeProfileKey = profileKey;
+    const input = el("user-profile-key");
+    if (input) input.value = profileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, profileKey);
+    storageRemove(profileStorageKey(profileKey));
+    state = defaults();
+    writeForm(state);
+    recompute();
+    return profileKey;
+  }
+
+  function switchProfile() {
+    activeProfileKey = currentProfileKey();
+    const input = el("user-profile-key");
+    if (input) input.value = activeProfileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, activeProfileKey);
+    state = defaults();
+    writeForm(state);
+    recompute();
+    const hasSaved = Object.keys(readProfileOverrides(activeProfileKey)).length > 0;
+    setProfileStatus(
+      hasSaved ? `Loaded saved defaults for "${activeProfileKey}".` : `No saved defaults for "${activeProfileKey}"; using built-in defaults.`,
+      hasSaved ? "ok" : ""
+    );
   }
 
   function fmtMoney(v) { return Number.isFinite(v) ? "$" + v.toFixed(2) : "\u2014"; }
@@ -1775,6 +1944,23 @@ const BillingController = (() => {
                       "transport-gal", "distribution-gal", "monthly-fee", "tax-rate", "actual-total"]) {
       el(id).addEventListener("change", recompute);
     }
+
+    const profileKeyInput = document.getElementById("user-profile-key");
+    profileKeyInput?.addEventListener("change", switchProfile);
+    profileKeyInput?.addEventListener("blur", () => {
+      if (!profileKeyInput.value.trim()) profileKeyInput.value = activeProfileKey;
+    });
+    document.getElementById("save-profile-default-btn")?.addEventListener("click", () => {
+      const { profileKey, saved } = saveCurrentAsProfile();
+      setProfileStatus(
+        saved ? `Saved current values for "${profileKey}".` : `Could not save defaults for "${profileKey}" (storage unavailable).`,
+        saved ? "ok" : "err"
+      );
+    });
+    document.getElementById("reset-profile-default-btn")?.addEventListener("click", () => {
+      const profileKey = resetActiveProfile();
+      setProfileStatus(`Cleared saved defaults for "${profileKey}". Using built-in defaults.`, "ok");
+    });
   }
 
 
@@ -2063,15 +2249,27 @@ const BillingController = (() => {
   }
 
   function init() {
+    const storedProfileKey = storageGet(ACTIVE_PROFILE_STORAGE_KEY);
+    const profileKeyInput = el("user-profile-key");
+    activeProfileKey = normalizeProfileKey(storedProfileKey || profileKeyInput?.value);
+    if (profileKeyInput) profileKeyInput.value = activeProfileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, activeProfileKey);
     state = defaults();
     writeForm(state);
     mountVarianceHelpButton();
     wireButtons();
     ChartCanvas.init();
     recompute();
+    if (Object.keys(readProfileOverrides(activeProfileKey)).length > 0) {
+      setProfileStatus(`Loaded saved defaults for "${activeProfileKey}".`, "ok");
+    }
   }
 
-  return Object.freeze({ init, update, recompute, openVarianceModal, openAvgModeModal });
+  return Object.freeze({
+    init, update, recompute, openVarianceModal, openAvgModeModal,
+    saveCurrentAsProfile, resetActiveProfile, switchProfile,
+    getActiveProfileKey: () => activeProfileKey
+  });
 })();
 
 BillingController.init();
@@ -2121,6 +2319,300 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     if (ev.persisted) refreshPropaneFeed("Page restored");
   });
   refreshPropaneFeed("Page refreshed");
+})();
+
+/* ============================================================
+ * Statement import — Gemini extraction + localStorage preview.
+ * ============================================================ */
+(() => {
+  const GEMINI_KEY_STORAGE = "propane_gemini_api_key";
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
+  const EXTRACT_FIELDS = [
+    "beginDate", "endDate", "beginRead", "endRead", "transportPerGal",
+    "distributionPerGal", "monthlyFee", "taxRate", "actualTotal", "notes"
+  ];
+  const NUMERIC_FIELDS = [
+    "beginRead", "endRead", "transportPerGal", "distributionPerGal",
+    "monthlyFee", "taxRate", "actualTotal"
+  ];
+  const EXTRACTION_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD format." },
+      endDate: { type: "STRING", nullable: true, description: "Billing period end date in YYYY-MM-DD format." },
+      beginRead: { type: "NUMBER", nullable: true, description: "Beginning meter read in CCF." },
+      endRead: { type: "NUMBER", nullable: true, description: "Ending meter read in CCF." },
+      transportPerGal: { type: "NUMBER", nullable: true, description: "Transport rate in dollars per gallon, if shown." },
+      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or delivery margin in dollars per gallon, if shown or derivable." },
+      monthlyFee: { type: "NUMBER", nullable: true, description: "Monthly, meter, or base charge in dollars." },
+      taxRate: { type: "NUMBER", nullable: true, description: "Tax rate as a decimal fraction, e.g. 0.0625 for 6.25%; 0 if none." },
+      actualTotal: { type: "NUMBER", nullable: true, description: "Total amount due or billed total in dollars." },
+      notes: { type: "STRING", nullable: true, description: "Brief note about low-confidence or missing fields." }
+    },
+    required: EXTRACT_FIELDS.slice()
+  };
+  const EXTRACTION_PROMPT = [
+    "Extract residential propane billing fields from this statement.",
+    "Return only JSON that matches the response schema.",
+    "Use null for any field that is missing, illegible, or not stated. Do not guess.",
+    "Dates must be YYYY-MM-DD. Meter reads are in CCF.",
+    "transportPerGal and distributionPerGal are dollars per gallon.",
+    "monthlyFee and actualTotal are dollars.",
+    "taxRate must be a decimal fraction: 6.25% becomes 0.0625; use 0 if no tax or exempt.",
+    "If a rate is not printed but can be derived from statement line items, derive it; otherwise use null.",
+    "Keep notes brief and mention any low-confidence or missing fields."
+  ].join(" ");
+
+  const fileInput = document.getElementById("bill-file-input");
+  const keyInput = document.getElementById("gemini-api-key");
+  const preview = document.getElementById("bill-json-preview");
+  const extractBtn = document.getElementById("extract-bill-btn");
+  const applyBtn = document.getElementById("apply-bill-json-btn");
+  const saveDefaultBtn = document.getElementById("save-extracted-default-btn");
+  const statusEl = document.getElementById("bill-import-status");
+  if (!fileInput || !preview || !extractBtn || !applyBtn || !saveDefaultBtn) return;
+
+  let busy = false;
+
+  function setImportStatus(message, kind = "") {
+    if (!statusEl) return;
+    statusEl.textContent = message || "";
+    statusEl.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }
+
+  const storedKey = storageGet(GEMINI_KEY_STORAGE);
+  if (storedKey && keyInput) keyInput.value = storedKey;
+  keyInput?.addEventListener("input", () => {
+    storageSet(GEMINI_KEY_STORAGE, keyInput.value.trim());
+  });
+
+  function getApiKey() {
+    return ((keyInput && keyInput.value) || storageGet(GEMINI_KEY_STORAGE) || "").trim();
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return "unknown size";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function fileMime(file) {
+    const type = String(file.type || "").toLowerCase();
+    if (ALLOWED_MIME.has(type)) return type === "image/jpg" ? "image/jpeg" : type;
+    const name = String(file.name || "").toLowerCase();
+    if (name.endsWith(".pdf")) return "application/pdf";
+    if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+    if (name.endsWith(".png")) return "image/png";
+    if (name.endsWith(".webp")) return "image/webp";
+    return "";
+  }
+
+  function toNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      const isPercent = trimmed.endsWith("%");
+      const parsed = Number(trimmed.replace(/[$,%\s,]/g, ""));
+      if (!Number.isFinite(parsed)) return null;
+      return isPercent ? parsed / 100 : parsed;
+    }
+    return null;
+  }
+
+  function normalizeExtracted(raw) {
+    const out = {};
+    for (const field of EXTRACT_FIELDS) out[field] = null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+
+    for (const field of ["beginDate", "endDate"]) {
+      const value = raw[field];
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+        out[field] = value.trim();
+      }
+    }
+    for (const field of NUMERIC_FIELDS) {
+      const value = toNumber(raw[field]);
+      out[field] = value !== null && value >= 0 ? value : null;
+    }
+    if (typeof raw.notes === "string" && raw.notes.trim()) out.notes = raw.notes.trim();
+    return out;
+  }
+
+  function writePreview(values) {
+    preview.value = JSON.stringify(values, null, 2);
+  }
+
+  function parsePreview() {
+    const text = preview.value.trim();
+    if (!text) {
+      setImportStatus("Paste extracted JSON or run Extract from Bill first.", "err");
+      return null;
+    }
+    try {
+      return normalizeExtracted(JSON.parse(text));
+    } catch (err) {
+      setImportStatus(`Invalid JSON: ${err.message}`, "err");
+      return null;
+    }
+  }
+
+  function applyToForm(values) {
+    const patch = {};
+    for (const field of [
+      "beginDate", "endDate", "beginRead", "endRead", "transportPerGal",
+      "distributionPerGal", "monthlyFee", "taxRate", "actualTotal"
+    ]) {
+      if (values[field] !== null && values[field] !== undefined) patch[field] = values[field];
+    }
+    const count = Object.keys(patch).length;
+    if (count) BillingController.update(patch);
+    return count;
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || "");
+        const comma = result.indexOf(",");
+        if (comma < 0) reject(new Error("Could not read file data."));
+        else resolve(result.slice(comma + 1));
+      };
+      reader.onerror = () => reject(reader.error || new Error("Could not read file."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) { setImportStatus(""); return; }
+    setImportStatus(`Selected ${file.name} (${formatBytes(file.size)}). Click Extract from Bill.`);
+  });
+
+  extractBtn.addEventListener("click", async () => {
+    if (busy) return;
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      setImportStatus("Enter a Gemini API key first.", "err");
+      keyInput?.focus();
+      return;
+    }
+    const file = fileInput.files?.[0];
+    if (!file) {
+      setImportStatus("Choose a PDF or image file first.", "err");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setImportStatus(`File is too large (${formatBytes(file.size)}). Maximum is 10 MB.`, "err");
+      return;
+    }
+    const mime = fileMime(file);
+    if (!mime) {
+      setImportStatus("Unsupported file type. Use PDF, JPG, PNG, or WEBP.", "err");
+      return;
+    }
+
+    busy = true;
+    extractBtn.disabled = true;
+    try {
+      setImportStatus("Reading file…");
+      const base64 = await readFileAsBase64(file);
+      setImportStatus("Extracting fields with Gemini…");
+      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="
+        + encodeURIComponent(apiKey);
+      const body = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: EXTRACTION_PROMPT },
+            { inline_data: { mime_type: mime, data: base64 } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0,
+          response_mime_type: "application/json",
+          responseSchema: EXTRACTION_SCHEMA
+        }
+      };
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const raw = await resp.text();
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        throw new Error(`Gemini returned non-JSON (HTTP ${resp.status}).`);
+      }
+      if (!resp.ok) {
+        const detail = data?.error?.message || raw.slice(0, 220) || "unknown error";
+        throw new Error(`Gemini error ${resp.status}: ${detail}`);
+      }
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .map((part) => part.text || "")
+        .join("")
+        .trim();
+      if (!text) throw new Error("Gemini returned no extraction text.");
+      let parsed;
+      try {
+        parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim());
+      } catch {
+        throw new Error("Gemini returned malformed JSON. Try a clearer scan or paste the JSON manually.");
+      }
+      const values = normalizeExtracted(parsed);
+      writePreview(values);
+      const applied = applyToForm(values);
+      const missing = EXTRACT_FIELDS
+        .filter((field) => field !== "notes" && values[field] === null)
+        .length;
+      setImportStatus(
+        `Extracted and applied ${applied} field(s).${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
+        "ok"
+      );
+    } catch (err) {
+      setImportStatus(err?.message || String(err), "err");
+    } finally {
+      busy = false;
+      extractBtn.disabled = false;
+    }
+  });
+
+  applyBtn.addEventListener("click", () => {
+    const values = parsePreview();
+    if (!values) return;
+    const applied = applyToForm(values);
+    setImportStatus(
+      applied ? `Applied ${applied} non-null field(s) from the JSON preview.` : "JSON has no non-null fields to apply.",
+      applied ? "ok" : "err"
+    );
+  });
+
+  saveDefaultBtn.addEventListener("click", () => {
+    const values = parsePreview();
+    if (!values) return;
+    const applied = applyToForm(values);
+    if (!applied) {
+      setImportStatus("Extract or paste non-null JSON before saving a default.", "err");
+      return;
+    }
+    const { profileKey, saved } = BillingController.saveCurrentAsProfile();
+    setImportStatus(
+      saved ? `Saved extracted values as defaults for "${profileKey}".` : `Could not save defaults for "${profileKey}" (storage unavailable).`,
+      saved ? "ok" : "err"
+    );
+  });
 })();
 </script>
 
