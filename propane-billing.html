@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.213338">
+  <meta name="app-version" content="2026.12.10.214036">
 </head>
 <body>
 <header>
@@ -2482,7 +2482,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     if (!explicitDist) {
       BillingController.update({ distributionPerGal: margin });
       applyImpliedBtn.disabled = true;
-      applyImpliedBtn.textContent = `Applied Implied Margin ($${margin.toFixed(2)}/gal)`;
+      applyImpliedBtn.textContent = `Applied Implied Margin ($${margin.toFixed(4)}/gal)`;
       setImpliedStatus(
         `Implied Dist. Margin $${margin.toFixed(4)}/gal applied. Configured: $${margin.toFixed(4)}/gal · Spot: $${spot.toFixed(4)} (${avgMode}) · ${gallonNote}.`,
         "ok"
@@ -2491,12 +2491,12 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     }
 
     applyImpliedBtn.disabled = false;
-    applyImpliedBtn.textContent = `Use Implied Margin ($${margin.toFixed(2)}/gal)`;
+    applyImpliedBtn.textContent = `Use Implied Margin ($${margin.toFixed(4)}/gal)`;
     const configured = Number.isFinite(state.distributionPerGal)
-      ? ` Configured: $${state.distributionPerGal.toFixed(2)}/gal.`
+      ? ` Configured: $${state.distributionPerGal.toFixed(4)}/gal.`
       : "";
     setImpliedStatus(
-      `Back-solve: $${allInRate.toFixed(4)}/gal ${basis} − $${spot.toFixed(4)} spot (${avgMode}) − $${transport.toFixed(2)} transport = $${margin.toFixed(2)}/gal implied distribution, using ${gallonNote}.${configured} Review before applying.`,
+      `Back-solve: $${allInRate.toFixed(4)}/gal ${basis} − $${spot.toFixed(4)} spot (${avgMode}) − $${transport.toFixed(2)} transport = $${margin.toFixed(4)}/gal implied distribution, using ${gallonNote}.${configured} Review before applying.`,
       "ok"
     );
     return margin;
@@ -2789,7 +2789,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
       const implied = computeImpliedMargin(values);
       const impliedApplied = !Number.isFinite(values.distributionPerGal) && Number.isFinite(implied);
       setImportStatus(
-        `Extracted and applied ${applied} field(s).${impliedApplied ? ` Implied distribution margin $${implied.toFixed(2)}/gal applied.` : ""}${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
+        `Extracted and applied ${applied} field(s).${impliedApplied ? ` Implied distribution margin $${implied.toFixed(4)}/gal applied.` : ""}${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
         "ok"
       );
     } catch (err) {
@@ -2833,9 +2833,9 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     const applied = lastImpliedMargin;
     BillingController.update({ distributionPerGal: applied });
     applyImpliedBtn.disabled = true;
-    applyImpliedBtn.textContent = `Applied Implied Margin ($${applied.toFixed(2)}/gal)`;
-    setImportStatus(`Applied implied distribution margin $${applied.toFixed(2)}/gal. Save the profile if you want to keep it.`, "ok");
-    setImpliedStatus(`Applied $${applied.toFixed(2)}/gal to Distribution Margin.`, "ok");
+    applyImpliedBtn.textContent = `Applied Implied Margin ($${applied.toFixed(4)}/gal)`;
+    setImportStatus(`Applied implied distribution margin $${applied.toFixed(4)}/gal. Save the profile if you want to keep it.`, "ok");
+    setImpliedStatus(`Applied $${applied.toFixed(4)}/gal to Distribution Margin.`, "ok");
   });
 })();
 </script>
