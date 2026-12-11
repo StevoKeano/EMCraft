@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.203011">
+  <meta name="app-version" content="2026.12.10.213338">
 </head>
 <body>
 <header>
@@ -2438,31 +2438,35 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     const convertedGallons = Number.isFinite(usageCcf) && usageCcf > 0
       ? usageCcf * Conversions.GAL_PER_CCF
       : null;
-    const gallons = billedGallons || convertedGallons;
+    const gallons = convertedGallons || billedGallons;
     if (!Number.isFinite(gallons) || gallons <= 0) {
       setImpliedStatus("Need billed gallons or valid CCF usage to back-solve the margin.", "err");
       return null;
     }
 
-    let allInRate = Number.isFinite(values.vaporRatePerGal) ? values.vaporRatePerGal : null;
-    let basis = "VAPO rate";
-    if (!Number.isFinite(allInRate)) {
-      const actual = Number.isFinite(values.actualTotal)
-        ? values.actualTotal
-        : (Number.isFinite(state.actualTotal) ? state.actualTotal : null);
-      const monthly = Number.isFinite(values.monthlyFee)
-        ? values.monthlyFee
-        : (Number.isFinite(state.monthlyFee) ? state.monthlyFee : 0);
-      const taxRate = Number.isFinite(values.taxRate)
-        ? values.taxRate
-        : (Number.isFinite(state.taxRate) ? state.taxRate : 0);
-      if (!Number.isFinite(actual)) {
-        setImpliedStatus("Need a VAPO rate or actual bill total to back-solve the margin.", "err");
-        return null;
-      }
+    const actual = Number.isFinite(values.actualTotal)
+      ? values.actualTotal
+      : (Number.isFinite(state.actualTotal) ? state.actualTotal : null);
+    const monthly = Number.isFinite(values.monthlyFee)
+      ? values.monthlyFee
+      : (Number.isFinite(state.monthlyFee) ? state.monthlyFee : 0);
+    const taxRate = Number.isFinite(values.taxRate)
+      ? values.taxRate
+      : (Number.isFinite(state.taxRate) ? state.taxRate : 0);
+
+    let allInRate = null;
+    let basis = "";
+    if (Number.isFinite(actual)) {
       const preTax = taxRate > 0 ? actual / (1 + taxRate) : actual;
       allInRate = (preTax - monthly) / gallons;
       basis = taxRate > 0 ? "pre-tax bill total" : "bill total";
+    } else if (Number.isFinite(values.vaporRatePerGal)) {
+      allInRate = values.vaporRatePerGal;
+      basis = "VAPO rate";
+    }
+    if (!Number.isFinite(allInRate)) {
+      setImpliedStatus("Need a VAPO rate or actual bill total to back-solve the margin.", "err");
+      return null;
     }
 
     const transport = Number.isFinite(state.transportPerGal) ? state.transportPerGal : 0.14;
@@ -2473,9 +2477,21 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     }
 
     lastImpliedMargin = margin;
+    const gallonNote = convertedGallons ? `${convertedGallons.toFixed(3)} converted gal` : `${billedGallons.toFixed(2)} billed gal`;
+    const explicitDist = Number.isFinite(values?.distributionPerGal);
+    if (!explicitDist) {
+      BillingController.update({ distributionPerGal: margin });
+      applyImpliedBtn.disabled = true;
+      applyImpliedBtn.textContent = `Applied Implied Margin ($${margin.toFixed(2)}/gal)`;
+      setImpliedStatus(
+        `Implied Dist. Margin $${margin.toFixed(4)}/gal applied. Configured: $${margin.toFixed(4)}/gal · Spot: $${spot.toFixed(4)} (${avgMode}) · ${gallonNote}.`,
+        "ok"
+      );
+      return margin;
+    }
+
     applyImpliedBtn.disabled = false;
     applyImpliedBtn.textContent = `Use Implied Margin ($${margin.toFixed(2)}/gal)`;
-    const gallonNote = billedGallons ? `${billedGallons.toFixed(2)} billed gal` : `${gallons.toFixed(3)} converted gal`;
     const configured = Number.isFinite(state.distributionPerGal)
       ? ` Configured: $${state.distributionPerGal.toFixed(2)}/gal.`
       : "";
@@ -2770,11 +2786,12 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
       const missing = EXTRACT_FIELDS
         .filter((field) => field !== "notes" && !AUX_FIELDS.has(field) && values[field] === null)
         .length;
+      const implied = computeImpliedMargin(values);
+      const impliedApplied = !Number.isFinite(values.distributionPerGal) && Number.isFinite(implied);
       setImportStatus(
-        `Extracted and applied ${applied} field(s).${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
+        `Extracted and applied ${applied} field(s).${impliedApplied ? ` Implied distribution margin $${implied.toFixed(2)}/gal applied.` : ""}${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
         "ok"
       );
-      computeImpliedMargin(values);
     } catch (err) {
       setImportStatus(err?.message || String(err), "err");
     } finally {
