@@ -24,7 +24,7 @@ CONVERSIONS = {
 
 TARIFF_CONFIG = {
     "transport_diff_usd_per_gal": 0.14,
-    "distribution_margin_usd_per_gal": 1.82,
+    "distribution_margin_usd_per_gal": 1.4876,
     "monthly_meter_fee_usd": 15.0,
     "tax_franchise_rate_pct": 0.0,
     "default_averaging_mode": "SMA",

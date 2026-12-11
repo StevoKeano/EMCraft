@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.214036">
+  <meta name="app-version" content="2026.12.10.215202">
 </head>
 <body>
 <header>
@@ -564,17 +564,17 @@
         <div>
           <span style="display:inline-flex;align-items:center;gap:6px;position:relative;">
             <label class="field" for="distribution-gal" style="margin:0;">Distribution Margin ($/gal)</label>
-            <button type="button" id="dist-margin-help-btn" aria-label="Distribution Margin (1.82) details"
+            <button type="button" id="dist-margin-help-btn" aria-label="Distribution Margin (1.4876) details"
               onclick="const pop=document.getElementById('dist-margin-popover');pop.hidden=!pop.hidden;"
               style="width:16px;height:16px;border-radius:999px;border:1px solid #38bdf8;background:rgba(56,189,248,0.12);color:#38bdf8;font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:0 0 auto;">?</button>
             <div id="dist-margin-popover" hidden
               style="position:fixed;z-index:999;width:320px;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:8px;background:#0f172a;border:1px solid #334155;color:#e2e8f0;font-size:12px;font-weight:400;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,0.55);">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="color:#38bdf8;">Distribution Margin ($1.82/gal)</strong>
+                <strong style="color:#38bdf8;">Distribution Margin ($1.4876/gal)</strong>
                 <button type="button" onclick="document.getElementById('dist-margin-popover').hidden=true;"
                   style="background:none;border:none;color:#94a3b8;font-size:14px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
               </div>
-              <p style="margin:0 0 6px;">Default is <strong>$1.82/gal</strong>, calibrated to your <strong>Webberville Propane</strong> statement (<code>2026-10-25</code> &rarr; <code>2026-11-24</code>, <code>329.0</code> &rarr; <code>340.0</code> CCF, <code>$97.58</code> total, with <code>$0.14/gal</code> transport and <code>$15.00/mo</code> meter fee).</p>
+              <p style="margin:0 0 6px;">Default is <strong>$1.4876/gal</strong>, calibrated to your <strong>Webberville Propane</strong> statement (<code>2026-10-25</code> &rarr; <code>2026-11-24</code>, <code>329.0</code> &rarr; <code>340.0</code> CCF, <code>$97.58</code> total, with <code>$0.14/gal</code> transport and <code>$15.00/mo</code> meter fee).</p>
               <p style="margin:0 0 6px;"><strong>How to find / verify it:</strong> Check your bill's per-gallon vapor/delivery breakdown or back-solve from a statement: <code>(Bill Total &minus; Monthly Fee) &divide; Gallons &minus; Spot Avg &minus; Transport</code>. Tariff adders only change when your provider revises rates (unlike daily FRED spot &amp; HDD updates).</p>
               <div style="display:flex;gap:12px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #1e293b;">
                 <a href="https://directpropaneservices.com/" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">Webberville Propane (Direct Propane Services) &nearr;</a>
@@ -599,7 +599,7 @@
               });
             })();
           </script>
-          <input type="number" id="distribution-gal" step="0.01" min="0" />
+          <input type="number" id="distribution-gal" step="0.0001" min="0" />
         </div>
         <div>
           <label class="field" for="monthly-fee">Monthly Meter Fee ($)</label>
@@ -1336,7 +1336,7 @@ const BillingController = (() => {
     endRead: 340.0,
     avgMode: "SMA",
     transportPerGal: 0.14,
-    distributionPerGal: 1.82,
+    distributionPerGal: 1.4876,
     monthlyFee: 15.0,
     taxRate: 0.0,
     actualTotal: 97.58,
@@ -1645,7 +1645,7 @@ const BillingController = (() => {
     );
     const margin = safeNum(
       res.distributionPerGal,
-      readNum(["distribution-gal", "distribution-margin", "margin"], state.distributionPerGal ?? 1.82)
+      readNum(["distribution-gal", "distribution-margin", "margin"], state.distributionPerGal ?? 1.4876)
     );
     const taxPct = readNum(["tax-rate", "tax-pct", "tax"], (safeNum(state.taxRate, 0)) * 100);
 
