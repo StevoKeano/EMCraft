@@ -62,8 +62,12 @@ def fetch_fred_observations(series_id: str, start_date: str, api_key: str) -> di
     })
     url = f"https://api.stlouisfed.org/fred/series/observations?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": "EMCraft-Propane/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"FRED HTTP {exc.code} for {series_id}: {detail[:400]}") from exc 
     out: dict[str, float] = {}
     for obs in payload.get("observations", []):
         d = obs.get("date")
