@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.215202">
+  <meta name="app-version" content="2026.12.11.094049">
 </head>
 <body>
 <header>
@@ -2286,19 +2286,42 @@ function latestFeedObservation(feed) {
 
 async function refreshPropaneFeed(reason = "Page refreshed") {
   const badge = document.getElementById("live-feed-badge");
+  const btn = document.getElementById("live-feed-refresh");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "...";
+  }
+  if (badge && reason === "Manual refresh") {
+    badge.textContent = "Feed: checking...";
+  }
   try {
     const resp = await fetch("./propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const feed = await resp.json();
-    MarketFeed.loadLiveFeed(feed);
-    BillingController.recompute();
+
+    try {
+      MarketFeed.loadLiveFeed(feed);
+      BillingController.recompute();
+    } catch (uiErr) {
+      console.warn("Feed UI sync warning:", uiErr);
+    }
+
     const { latest, obsCount, spot } = latestFeedObservation(feed);
     const spotTxt = Number.isFinite(spot) ? ` · MB $${spot.toFixed(3)}/gal` : "";
+    const checkedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     if (badge) {
-      badge.textContent = `Feed: ${latest} (${obsCount} obs)${spotTxt}`;
+      badge.textContent =
+        reason === "Manual refresh"
+          ? `Feed: ${latest} (${obsCount} obs)${spotTxt} · synced ${checkedAt}`
+          : `Feed: ${latest} (${obsCount} obs)${spotTxt}`;
     }
   } catch (err) {
     if (badge) badge.textContent = "Feed: offline/synthetic";
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Refresh";
+    }
   }
 }
 
