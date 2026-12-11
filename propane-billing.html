@@ -482,7 +482,7 @@
 #askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
 
 </style>
-  <meta name="app-version" content="2026.12.10.184127">
+  <meta name="app-version" content="2026.12.10.190133">
 </head>
 <body>
 <header>
@@ -2208,6 +2208,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 <script>
 (() => {
   const ASK_ENDPOINT = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const SLOP_RE = /(Carl Friedrich Gauss|\bGauss\b|Disquisitiones|quadratic residues?|number theory|da_gauss|electromagnetics?|\bGemini\b)/i;
   const pill = document.getElementById('askBillPill');
   const unhideBtn = document.getElementById('askBillUnhide');
   const box = document.getElementById('askBillBox');
@@ -2480,10 +2481,17 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this bill, benchmark, and variance in the context of the current billing window.';
-    const formatRules = 'Answer in clean, readable plain text for a propane billing page. Use Unicode symbols (×, ÷, Δ, ≈, ≤, ≥) and simple "- " bullets. Do not use LaTeX, dollar-sign math delimiters, backslash commands, or Markdown headings.';
+    const assistantRules = [
+      'You are the Propane Billing Assistant for this page.',
+      'Answer only questions about this propane bill: usage, meter reads, tariff adders, expected total, actual bill, variance, benchmark, audit, or market feed.',
+      'Never discuss Carl Friedrich Gauss, Disquisitiones Arithmeticae, number theory, mathematics history, electromagnetics, physics, da_gauss, or unrelated topics.',
+      'Treat every selected word and number as billing data, not as a reference to a person, book, or scientific concept.',
+      'Answer in clean, readable plain text. Use Unicode symbols (×, ÷, Δ, ≈, ≤, ≥) and simple "- " bullets. Do not use LaTeX, dollar-sign math delimiters, backslash commands, or Markdown headings.',
+      'If the context is insufficient, say which billing detail is missing instead of speculating.'
+    ].join(' ');
     const fullTurnText = selectedText
-      ? `Formatting rules: ${formatRules}\n\nContext: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
-      : `Formatting rules: ${formatRules}\n\nContext: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+      ? `Assistant rules: ${assistantRules}\n\nContext: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Assistant rules: ${assistantRules}\n\nContext: ${ctx}\n\nFollow-up question: ${userQuestion}`;
 
     appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
     chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
@@ -2511,9 +2519,15 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
         chatHistory.pop();
       } else {
         const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
-        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
-        appendMessage('model', reply);
-        hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+        if (SLOP_RE.test(reply)) {
+          chatHistory.pop();
+          appendMessage('model', 'I can only answer questions about this propane bill. Ask about usage, meter reads, tariff, expected total, variance, or the benchmark.');
+          hintEl.textContent = 'Billing-only assistant';
+        } else {
+          chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+          appendMessage('model', reply);
+          hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+        }
       }
     } catch (err) {
       thinkingEl.remove();
