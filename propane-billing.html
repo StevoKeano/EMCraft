@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.194513">
+  <meta name="app-version" content="2026.12.10.201643">
 </head>
 <body>
 <header>
@@ -637,17 +637,19 @@
 
     <section class="panel" id="import-panel" style="margin-top:12px">
       <h2>Statement Import &amp; Per-User Defaults</h2>
-      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service fills only fields it can read; review the preview before saving.</p>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the PRES RD date for the end date, normalizes PRES RD/PREV RD to CCF, captures VAPO as an all-in rate, and fills only fields it can read. The app can back-solve a suggested distribution margin for review.</p>
       <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
       <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
       <div class="btnrow">
         <button type="button" id="extract-bill-btn" class="primary">Extract from Bill</button>
         <button type="button" id="apply-bill-json-btn">Apply JSON to Form</button>
         <button type="button" id="save-extracted-default-btn">Save Extracted as My Default</button>
+        <button type="button" id="apply-implied-margin-btn" disabled>Use Implied Margin</button>
       </div>
       <label class="field" for="bill-json-preview">JSON Paste / Preview</label>
-      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
+      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;vaporRatePerGal&quot;: null,&#10;  &quot;billedGallons&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
       <div class="import-status" id="bill-import-status" role="status" aria-live="polite"></div>
+      <div class="import-status" id="implied-margin-status" role="status" aria-live="polite"></div>
     </section>
   </div>
 
@@ -2258,7 +2260,8 @@ const BillingController = (() => {
   return Object.freeze({
     init, update, recompute, openVarianceModal, openAvgModeModal,
     saveCurrentAsProfile, resetActiveProfile, switchProfile,
-    getActiveProfileKey: () => activeProfileKey
+    getActiveProfileKey: () => activeProfileKey,
+    getState: () => (state ? { ...state } : null)
   });
 })();
 
@@ -2321,24 +2324,28 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
   const EXTRACT_FIELDS = [
     "beginDate", "endDate", "beginRead", "endRead", "transportPerGal",
-    "distributionPerGal", "monthlyFee", "taxRate", "actualTotal", "notes"
+    "distributionPerGal", "monthlyFee", "taxRate", "actualTotal",
+    "vaporRatePerGal", "billedGallons", "notes"
   ];
+  const AUX_FIELDS = new Set(["vaporRatePerGal", "billedGallons"]);
   const NUMERIC_FIELDS = [
     "beginRead", "endRead", "transportPerGal", "distributionPerGal",
-    "monthlyFee", "taxRate", "actualTotal"
+    "monthlyFee", "taxRate", "actualTotal", "vaporRatePerGal", "billedGallons"
   ];
   const EXTRACTION_SCHEMA = {
     type: "OBJECT",
     properties: {
-      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD format." },
-      endDate: { type: "STRING", nullable: true, description: "Billing period end date in YYYY-MM-DD format." },
-      beginRead: { type: "NUMBER", nullable: true, description: "Beginning meter read in CCF." },
-      endRead: { type: "NUMBER", nullable: true, description: "Ending meter read in CCF." },
+      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD. If not explicitly printed, use one calendar month before endDate." },
+      endDate: { type: "STRING", nullable: true, description: "Billing period end date in YYYY-MM-DD. Use the date printed on the same line/row as PRES RD." },
+      beginRead: { type: "NUMBER", nullable: true, description: "Previous meter read (PREV RD) normalized to CCF. Example: 32900.0 becomes 329.0 when USAGE is 1100 (11.00 CCF)." },
+      endRead: { type: "NUMBER", nullable: true, description: "Present meter read (PRES RD) normalized to CCF. Example: 34000.0 becomes 340.0 when USAGE is 1100 (11.00 CCF)." },
       transportPerGal: { type: "NUMBER", nullable: true, description: "Transport rate in dollars per gallon, if shown." },
-      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or delivery margin in dollars per gallon, if shown or derivable." },
+      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or retail margin in dollars per gallon. Leave null unless the statement explicitly labels a distribution or margin rate; do not use a VAPO/delivered-fuel rate." },
       monthlyFee: { type: "NUMBER", nullable: true, description: "Monthly, meter, or base charge in dollars." },
       taxRate: { type: "NUMBER", nullable: true, description: "Tax rate as a decimal fraction, e.g. 0.0625 for 6.25%; 0 if none." },
       actualTotal: { type: "NUMBER", nullable: true, description: "Total amount due or billed total in dollars." },
+      vaporRatePerGal: { type: "NUMBER", nullable: true, description: "All-in vapor/delivered rate from a VAPO or delivered-fuel line such as 30.4@2.7200; this is not distribution margin." },
+      billedGallons: { type: "NUMBER", nullable: true, description: "Gallons delivered on the VAPO or delivered-fuel line." },
       notes: { type: "STRING", nullable: true, description: "Brief note about low-confidence or missing fields." }
     },
     required: EXTRACT_FIELDS.slice()
@@ -2346,12 +2353,20 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   const EXTRACTION_PROMPT = [
     "Extract residential propane billing fields from this statement.",
     "Return only JSON that matches the response schema.",
-    "Use null for any field that is missing, illegible, or not stated. Do not guess.",
+    "Find the line-item table. PRES RD is the present meter read and PREV RD is the previous meter read.",
+    "The date printed on the same line/row as PRES RD is the meter-read date and must be endDate.",
+    "If a separate billing-period start is not printed, subtract one calendar month from endDate and use that as beginDate; clamp to the last valid day if needed.",
+    "Normalize PRES RD and PREV RD to CCF so their difference matches the printed CCF usage.",
+    "Example: PRES RD 34000.0, PREV RD 32900.0, and USAGE 1100 mean endRead 340.0 and beginRead 329.0, because the usage is 11.00 CCF.",
+    "Do not return null for beginRead/endRead when PRES RD/PREV RD or a CCF usage value is present.",
     "Dates must be YYYY-MM-DD. Meter reads are in CCF.",
+    "Capture a VAPO or delivered-fuel line such as 30.4@2.7200 as billedGallons 30.4 and vaporRatePerGal 2.72; that all-in rate is not distributionPerGal.",
+    "Use distributionPerGal only when the statement explicitly labels a distribution, margin, or retail-margin rate; do not infer it from VAPO.",
     "transportPerGal and distributionPerGal are dollars per gallon.",
     "monthlyFee and actualTotal are dollars.",
     "taxRate must be a decimal fraction: 6.25% becomes 0.0625; use 0 if no tax or exempt.",
     "If a rate is not printed but can be derived from statement line items, derive it; otherwise use null.",
+    "Use null only for fields that are genuinely missing or illegible; do not guess.",
     "Keep notes brief and mention any low-confidence or missing fields."
   ].join(" ");
 
@@ -2360,15 +2375,111 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   const extractBtn = document.getElementById("extract-bill-btn");
   const applyBtn = document.getElementById("apply-bill-json-btn");
   const saveDefaultBtn = document.getElementById("save-extracted-default-btn");
+  const applyImpliedBtn = document.getElementById("apply-implied-margin-btn");
   const statusEl = document.getElementById("bill-import-status");
-  if (!fileInput || !preview || !extractBtn || !applyBtn || !saveDefaultBtn) return;
+  const impliedStatusEl = document.getElementById("implied-margin-status");
+  if (!fileInput || !preview || !extractBtn || !applyBtn || !saveDefaultBtn || !applyImpliedBtn) return;
 
   let busy = false;
+  let lastImpliedMargin = null;
 
   function setImportStatus(message, kind = "") {
     if (!statusEl) return;
     statusEl.textContent = message || "";
     statusEl.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function setImpliedStatus(message, kind = "") {
+    if (!impliedStatusEl) return;
+    impliedStatusEl.textContent = message || "";
+    impliedStatusEl.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function resetImpliedMargin() {
+    lastImpliedMargin = null;
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = "Use Implied Margin";
+    setImpliedStatus("");
+  }
+
+  function computeImpliedMargin(values) {
+    lastImpliedMargin = null;
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = "Use Implied Margin";
+    const state = BillingController.getState?.();
+    if (!state) {
+      setImpliedStatus("Could not read current billing state.", "err");
+      return null;
+    }
+    const begin = state.beginDate;
+    const end = state.endDate;
+    if (!begin || !end) {
+      setImpliedStatus("Apply valid billing dates before back-solving the margin.", "err");
+      return null;
+    }
+    const avgMode = state.avgMode || "SMA";
+    let spot = MarketFeed.averageOver(begin, end, avgMode);
+    if (spot === null && avgMode === "HDD") spot = MarketFeed.averageOver(begin, end, "SMA");
+    if (!Number.isFinite(spot)) {
+      setImpliedStatus("Market spot average is unavailable for this billing window.", "err");
+      return null;
+    }
+
+    const billedGallons = Number.isFinite(values.billedGallons) && values.billedGallons > 0
+      ? values.billedGallons
+      : null;
+    const usageCcf = Number.isFinite(state.endRead) && Number.isFinite(state.beginRead)
+      ? state.endRead - state.beginRead
+      : null;
+    const convertedGallons = Number.isFinite(usageCcf) && usageCcf > 0
+      ? usageCcf * Conversions.GAL_PER_CCF
+      : null;
+    const gallons = billedGallons || convertedGallons;
+    if (!Number.isFinite(gallons) || gallons <= 0) {
+      setImpliedStatus("Need billed gallons or valid CCF usage to back-solve the margin.", "err");
+      return null;
+    }
+
+    let allInRate = Number.isFinite(values.vaporRatePerGal) ? values.vaporRatePerGal : null;
+    let basis = "VAPO rate";
+    if (!Number.isFinite(allInRate)) {
+      const actual = Number.isFinite(values.actualTotal)
+        ? values.actualTotal
+        : (Number.isFinite(state.actualTotal) ? state.actualTotal : null);
+      const monthly = Number.isFinite(values.monthlyFee)
+        ? values.monthlyFee
+        : (Number.isFinite(state.monthlyFee) ? state.monthlyFee : 0);
+      const taxRate = Number.isFinite(values.taxRate)
+        ? values.taxRate
+        : (Number.isFinite(state.taxRate) ? state.taxRate : 0);
+      if (!Number.isFinite(actual)) {
+        setImpliedStatus("Need a VAPO rate or actual bill total to back-solve the margin.", "err");
+        return null;
+      }
+      const preTax = taxRate > 0 ? actual / (1 + taxRate) : actual;
+      allInRate = (preTax - monthly) / gallons;
+      basis = taxRate > 0 ? "pre-tax bill total" : "bill total";
+    }
+
+    const transport = Number.isFinite(state.transportPerGal) ? state.transportPerGal : 0.14;
+    const margin = allInRate - spot - transport;
+    if (!Number.isFinite(margin)) {
+      setImpliedStatus("Could not calculate an implied margin.", "err");
+      return null;
+    }
+
+    lastImpliedMargin = margin;
+    applyImpliedBtn.disabled = false;
+    applyImpliedBtn.textContent = `Use Implied Margin ($${margin.toFixed(2)}/gal)`;
+    const gallonNote = billedGallons ? `${billedGallons.toFixed(2)} billed gal` : `${gallons.toFixed(3)} converted gal`;
+    const configured = Number.isFinite(state.distributionPerGal)
+      ? ` Configured: $${state.distributionPerGal.toFixed(2)}/gal.`
+      : "";
+    setImpliedStatus(
+      `Back-solve: $${allInRate.toFixed(4)}/gal ${basis} − $${spot.toFixed(4)} spot (${avgMode}) − $${transport.toFixed(2)} transport = $${margin.toFixed(2)}/gal implied distribution, using ${gallonNote}.${configured} Review before applying.`,
+      "ok"
+    );
+    return margin;
   }
 
   try { localStorage.removeItem(LEGACY_GEMINI_KEY_STORAGE); } catch {}
@@ -2404,17 +2515,43 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     return null;
   }
 
+  function isoFromParts(year, month, day) {
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return null;
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function normalizeDate(value) {
+    if (typeof value !== "string") return null;
+    const text = value.trim();
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) return isoFromParts(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    const us = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+    if (us) {
+      let year = Number(us[3]);
+      if (year < 100) year += 2000;
+      return isoFromParts(year, Number(us[1]), Number(us[2]));
+    }
+    return null;
+  }
+
+  function shiftMonthIso(iso, offset) {
+    const [year, month, day] = iso.split("-").map(Number);
+    const target = new Date(Date.UTC(year, month - 1 + offset, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(day, lastDay));
+    return target.toISOString().slice(0, 10);
+  }
+
   function normalizeExtracted(raw) {
     const out = {};
     for (const field of EXTRACT_FIELDS) out[field] = null;
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
 
     for (const field of ["beginDate", "endDate"]) {
-      const value = raw[field];
-      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-        out[field] = value.trim();
-      }
+      out[field] = normalizeDate(raw[field]);
     }
+    if (out.endDate && !out.beginDate) out.beginDate = shiftMonthIso(out.endDate, -1);
     for (const field of NUMERIC_FIELDS) {
       const value = toNumber(raw[field]);
       out[field] = value !== null && value >= 0 ? value : null;
@@ -2470,12 +2607,14 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 
   fileInput.addEventListener("change", () => {
     const file = fileInput.files?.[0];
+    resetImpliedMargin();
     if (!file) { setImportStatus(""); return; }
     setImportStatus(`Selected ${file.name} (${formatBytes(file.size)}). Click Extract from Bill.`);
   });
 
   extractBtn.addEventListener("click", async () => {
     if (busy) return;
+    resetImpliedMargin();
     const file = fileInput.files?.[0];
     if (!file) {
       setImportStatus("Choose a PDF or image file first.", "err");
@@ -2541,12 +2680,13 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
       writePreview(values);
       const applied = applyToForm(values);
       const missing = EXTRACT_FIELDS
-        .filter((field) => field !== "notes" && values[field] === null)
+        .filter((field) => field !== "notes" && !AUX_FIELDS.has(field) && values[field] === null)
         .length;
       setImportStatus(
         `Extracted and applied ${applied} field(s).${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
         "ok"
       );
+      computeImpliedMargin(values);
     } catch (err) {
       setImportStatus(err?.message || String(err), "err");
     } finally {
@@ -2563,6 +2703,8 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
       applied ? `Applied ${applied} non-null field(s) from the JSON preview.` : "JSON has no non-null fields to apply.",
       applied ? "ok" : "err"
     );
+    if (applied) computeImpliedMargin(values);
+    else resetImpliedMargin();
   });
 
   saveDefaultBtn.addEventListener("click", () => {
@@ -2578,6 +2720,16 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
       saved ? `Saved extracted values as defaults for "${profileKey}".` : `Could not save defaults for "${profileKey}" (storage unavailable).`,
       saved ? "ok" : "err"
     );
+  });
+
+  applyImpliedBtn.addEventListener("click", () => {
+    if (!Number.isFinite(lastImpliedMargin)) return;
+    const applied = lastImpliedMargin;
+    BillingController.update({ distributionPerGal: applied });
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = `Applied Implied Margin ($${applied.toFixed(2)}/gal)`;
+    setImportStatus(`Applied implied distribution margin $${applied.toFixed(2)}/gal. Save the profile if you want to keep it.`, "ok");
+    setImpliedStatus(`Applied $${applied.toFixed(2)}/gal to Distribution Margin.`, "ok");
   });
 })();
 </script>
