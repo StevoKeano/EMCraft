@@ -1,0 +1,3390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>Neighborhood Propane Billing</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121826;
+    --panel-2: #0f1420;
+    --line: #24304a;
+    --ink: #d7e0f0;
+    --ink-dim: #7f8ca6;
+    --accent: #f5a623;
+    --accent-2: #37d0c4;
+    --good: #4cd97b;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  header {
+    padding: 14px 20px 10px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  header .sub { font-size: 12px; color: var(--ink-dim); }
+  main {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 16px;
+    padding: 16px 20px 28px;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  section.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  h2 {
+    font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--ink-dim); margin: 4px 0 10px;
+  }
+  label.field { display: block; font-size: 11px; color: var(--ink-dim); margin: 8px 0 2px; }
+  input[type="date"], input[type="number"], input[type="text"] {
+    width: 100%;
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+  input:focus { outline: 1px solid var(--accent-2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button {
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent-2); }
+  button.active { background: var(--accent); color: #14100a; border-color: var(--accent); font-weight: bold; }
+  button.primary { background: var(--accent-2); color: #06201d; border-color: var(--accent-2); font-weight: bold; }
+  button.primary:hover { background: #52e6da; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .readout {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .readout .k { font-size: 10px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .readout .v { font-size: 18px; margin-top: 2px; }
+  .readout .v.good { color: var(--good); }
+  .readout .v.bad { color: var(--bad); }
+  .error { color: var(--bad); font-size: 12px; min-height: 16px; margin-top: 8px; }
+  .instruments { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .instruments { grid-template-columns: 1fr; } }
+  .gauge-wrap { text-align: center; }
+  .gauge-wrap svg { width: 100%; max-width: 300px; height: auto; }
+  .chart-wrap { position: relative; margin-top: 12px; }
+  #chart { width: 100%; height: 320px; display: block; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+  .conversions { font-size: 11px; color: var(--ink-dim); margin-top: 10px; line-height: 1.6; }
+  footer { padding: 0 20px 20px; font-size: 11px; color: var(--ink-dim); }
+
+
+
+.variance-help-row {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0 -2px;
+}
+.variance-help-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #38bdf8;
+  background: rgba(15, 23, 42, 0.9);
+  color: #38bdf8;
+  font: 700 13px/1 system-ui, -apple-system, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.variance-help-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+#variance-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: rgba(6, 10, 18, 0.78);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#variance-modal-backdrop.open {
+  display: flex;
+}
+#variance-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+  font: 13px/1.5 system-ui, -apple-system, sans-serif;
+}
+#variance-modal .vm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+#variance-modal .vm-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+#variance-modal .vm-close {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+#variance-modal .vm-close:hover {
+  background: #334155;
+  color: #ffffff;
+}
+#variance-modal table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 14px;
+  font-size: 12.5px;
+}
+#variance-modal th,
+#variance-modal td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #1e293b;
+  text-align: right;
+}
+#variance-modal th:first-child,
+#variance-modal td:first-child {
+  text-align: left;
+  color: #cbd5e1;
+}
+#variance-modal th {
+  color: #94a3b8;
+  font-weight: 600;
+  background: rgba(30, 41, 59, 0.45);
+}
+#variance-modal tr.vm-total td {
+  font-weight: 700;
+  color: #f8fafc;
+  border-top: 1px solid #475569;
+  border-bottom: none;
+}
+#variance-modal .vm-notes {
+  margin: 0;
+  padding-left: 18px;
+  color: #cbd5e1;
+}
+#variance-modal .vm-notes li {
+  margin-bottom: 8px;
+}
+#variance-modal .vm-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11.5px;
+  background: #1e293b;
+  color: #38bdf8;
+}
+
+
+)();
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+
+#avg-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#avg-row button[data-avg] {
+  flex: 1 1 auto;
+}
+.avg-help-btn {
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.econ-verdict-card {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+}
+.econ-verdict-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.econ-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.econ-badge-below {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+.econ-badge-fair {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+.econ-badge-over {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+.econ-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.econ-kpi {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.econ-kpi-label {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.econ-kpi-val {
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+.econ-kpi-sub {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+.econ-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.econ-table th, .econ-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  text-align: left;
+  font-family: monospace;
+}
+.econ-table th {
+  color: #94a3b8;
+  font-weight: 600;
+}
+.econ-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.econ-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.econ-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Propane billing assistant (selection-aware) */
+#askBillPill {
+  position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+  background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+  color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+#askBillPill:hover { transform: translateY(-1px); background: #21426d; }
+#askBillUnhide {
+  position: fixed; right: 16px; bottom: 52px; z-index: 9999; display: none;
+  align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+  border: 1px solid #5ab0ff; background: #132238; color: #eaf4ff;
+  font: 600 12px/1 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; user-select: none;
+}
+#askBillUnhide:hover { background: #21426d; }
+#askBillBox {
+  position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+  width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+  padding: 12px; border-radius: 12px;
+  background: #101927; border: 1px solid #355075; color: #e6eef8;
+  font: 13px/1.45 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+}
+#askBillBox .ag-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+}
+#askBillBox .ag-actions { display: flex; align-items: center; gap: 6px; }
+#askBillBox .ag-clear,
+#askBillBox .ag-hide {
+  background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+  font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+}
+#askBillBox .ag-clear:hover,
+#askBillBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
+#askBillBox .ag-close {
+  background: none; border: none; color: #8fa6c4; font-size: 17px;
+  cursor: pointer; padding: 0 4px; line-height: 1;
+}
+#askBillBox .ag-quote {
+  font-size: 11.5px; color: #b7c8df; background: #0b121c;
+  border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+  max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+}
+#agThread {
+  display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+  max-height: 310px; padding-right: 2px;
+}
+#agThread:empty { display: none; }
+.ag-msg {
+  padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+  word-wrap: break-word;
+}
+.ag-msg.user {
+  background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+}
+.ag-msg.model {
+  background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+}
+.ag-msg.model p { margin: 0 0 6px 0; }
+.ag-msg.model p:last-child { margin-bottom: 0; }
+.ag-msg.model h4 {
+  margin: 10px 0 4px; font-size: 12.5px; line-height: 1.3;
+  color: #9ed0ff; text-transform: none; letter-spacing: 0.01em;
+}
+.ag-msg.model h4:first-child { margin-top: 0; }
+.ag-msg.model ul { margin: 4px 0 6px 16px; padding: 0; }
+.ag-msg.model li { margin: 2px 0; }
+.ag-msg.model strong { color: #ffffff; font-weight: 650; }
+.ag-msg.model code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.8px; background: #162337; border: 1px solid #263c59;
+  border-radius: 4px; padding: 0 4px;
+}
+.ag-msg.err {
+  background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+}
+#askBillBox textarea {
+  width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+  background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+  border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+  outline: none; flex-shrink: 0;
+}
+#askBillBox textarea:focus { border-color: #5ab0ff; }
+#askBillBox .ag-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+}
+#askBillBox .ag-hint { font-size: 11px; color: #7e96b5; }
+#askBillBox .ag-send {
+  background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+  padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+}
+#askBillBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+#askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+
+#import-panel .hint { margin: 0 0 8px; color: var(--ink-dim); font-size: 11px; line-height: 1.55; }
+#import-panel input[type="file"],
+#import-panel textarea {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+#import-panel input[type="file"] { font-size: 11px; cursor: pointer; }
+#import-panel textarea {
+  min-height: 150px;
+  resize: vertical;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+#import-panel input[type="file"]:focus,
+#import-panel textarea:focus { outline: 1px solid var(--accent-2); }
+#import-panel button:disabled { opacity: 0.55; cursor: wait; }
+.import-status { min-height: 17px; margin-top: 8px; color: var(--ink-dim); font-size: 11px; line-height: 1.45; }
+.import-status.ok { color: var(--good); }
+.import-status.err { color: var(--bad); }
+
+</style>
+  <meta name="app-version" content="2026.12.11.133501">
+</head>
+<body>
+<header>
+  <h1>Neighborhood Propane Billing</h1>
+  <span class="sub">metered CCF &middot; $/unit &middot; analog instrumentation</span>
+</header>
+<main>
+  <div>
+    <section class="panel" id="controls-panel">
+      <h2>Billing Window</h2>
+      <div class="grid2">
+        <div>
+          <label class="field" for="begin-date">Billing Begin Date</label>
+          <input type="date" id="begin-date" />
+        </div>
+        <div>
+          <label class="field" for="end-date">Billing End Date</label>
+          <input type="date" id="end-date" />
+        </div>
+      </div>
+      <div class="btnrow" id="preset-row">
+        <button type="button" data-preset="last30">Last 30 Days</button>
+        <button type="button" data-preset="mtd">Month to Date</button>
+        <button type="button" data-preset="prior">Prior Billing Cycle</button>
+        <button type="button" data-preset="winter">Winter Peak</button>
+      </div>
+
+      <h2 style="margin-top:14px">Meter Reads (CCF)</h2>
+      <div class="grid2">
+        <div>
+          <label class="field" for="begin-read">Begin Meter Read (CCF)</label>
+          <input type="number" id="begin-read" step="0.1" min="0" />
+        </div>
+        <div>
+          <label class="field" for="end-read">End Meter Read (CCF)</label>
+          <input type="number" id="end-read" step="0.1" min="0" />
+        </div>
+      </div>
+
+      <h2 style="margin-top:14px">Averaging Mode</h2>
+      <div class="btnrow" id="avg-row">
+        <button type="button" data-avg="SMA">SMA</button>
+        <button type="button" data-avg="WMA">Lagging WMA</button>
+        <button type="button" data-avg="HDD">HDD-Weighted</button>
+        <button type="button" id="avg-help-btn" class="variance-help-btn avg-help-btn" title="Explain averaging modes (SMA, Lagging WMA, HDD-Weighted)" aria-label="Explain averaging modes">?</button>
+      </div>
+
+      <h2 style="margin-top:14px">Tariff Adders</h2>
+      <div class="grid2">
+        <div>
+          <label class="field" for="transport-gal">Transport ($/gal)</label>
+          <input type="number" id="transport-gal" step="0.01" min="0" />
+        </div>
+        <div>
+          <span style="display:inline-flex;align-items:center;gap:6px;position:relative;">
+            <label class="field" for="distribution-gal" style="margin:0;">Distribution Margin ($/gal)</label>
+            <button type="button" id="dist-margin-help-btn" aria-label="Distribution Margin (1.4876) details"
+              onclick="const pop=document.getElementById('dist-margin-popover');pop.hidden=!pop.hidden;"
+              style="width:16px;height:16px;border-radius:999px;border:1px solid #38bdf8;background:rgba(56,189,248,0.12);color:#38bdf8;font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:0 0 auto;">?</button>
+            <div id="dist-margin-popover" hidden
+              style="position:fixed;z-index:999;width:320px;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:8px;background:#0f172a;border:1px solid #334155;color:#e2e8f0;font-size:12px;font-weight:400;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,0.55);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="color:#38bdf8;">Distribution Margin ($1.4876/gal)</strong>
+                <button type="button" onclick="document.getElementById('dist-margin-popover').hidden=true;"
+                  style="background:none;border:none;color:#94a3b8;font-size:14px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
+              </div>
+              <p style="margin:0 0 6px;">Default is <strong>$1.4876/gal</strong>, calibrated to your <strong>Webberville Propane</strong> statement (<code>2026-10-25</code> &rarr; <code>2026-11-24</code>, <code>329.0</code> &rarr; <code>340.0</code> CCF, <code>$97.58</code> total, with <code>$0.14/gal</code> transport and <code>$15.00/mo</code> meter fee).</p>
+              <p style="margin:0 0 6px;"><strong>How to find / verify it:</strong> Check your bill's per-gallon vapor/delivery breakdown or back-solve from a statement: <code>(Bill Total &minus; Monthly Fee) &divide; Gallons &minus; Spot Avg &minus; Transport</code>. Tariff adders only change when your provider revises rates (unlike daily FRED spot &amp; HDD updates).</p>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;padding-top:6px;border-top:1px solid #1e293b;">
+                <a href="https://directpropaneservices.com/" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">Webberville Propane (Direct Propane Services) &nearr;</a>
+                <a href="https://fred.stlouisfed.org/series/DPROPANEMBTX" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">FRED DPROPANEMBTX &nearr;</a>
+              </div>
+            </div>
+          </span>
+          <script>
+            (function(){
+              const btn = document.getElementById("dist-margin-help-btn");
+              const pop = document.getElementById("dist-margin-popover");
+              if (!btn || !pop) return;
+              btn.addEventListener("click", () => {
+                if (!pop.hidden) {
+                  const r = btn.getBoundingClientRect();
+                  pop.style.top = Math.min(window.innerHeight - 240, r.bottom + 6) + "px";
+                  pop.style.left = Math.min(window.innerWidth - 332, Math.max(12, r.left)) + "px";
+                }
+              });
+              document.addEventListener("click", (e) => {
+                if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) pop.hidden = true;
+              });
+            })();
+          </script>
+          <input type="number" id="distribution-gal" step="0.0001" min="0" />
+        </div>
+        <div>
+          <label class="field" for="monthly-fee">Monthly Meter Fee ($)</label>
+          <input type="number" id="monthly-fee" step="0.01" min="0" />
+        </div>
+        <div>
+          <label class="field" for="tax-rate">Tax / Franchise Rate (%)</label>
+          <input type="number" id="tax-rate" step="0.01" min="0" />
+        </div>
+      </div>
+
+      <h2 style="margin-top:14px">Variance Audit</h2>
+      <label class="field" for="actual-total">Actual Billed Total ($, optional)</label>
+      <input type="number" id="actual-total" step="0.01" min="0" placeholder="leave blank to skip variance" />
+
+      <h2 style="margin-top:14px">User Profile Defaults</h2>
+      <label class="field" for="user-profile-key">User Profile / Account Key</label>
+      <input type="text" id="user-profile-key" value="webberville-default" placeholder="webberville-default" autocomplete="username" />
+      <div class="btnrow">
+        <button type="button" id="save-profile-default-btn">Save Current as My Default</button>
+        <button type="button" id="reset-profile-default-btn">Reset Profile Default</button>
+      </div>
+      <div class="import-status" id="profile-status" role="status" aria-live="polite"></div>
+
+      <div class="btnrow" style="margin-top:14px">
+        <button type="button" id="compute-btn" class="primary">COMPUTE BILL</button>
+        <button type="button" id="reset-btn">RESET DEFAULTS</button>
+      </div>
+      <div class="error" id="error-line" role="alert"></div>
+      <div class="conversions">
+        1 Gal @ 60&deg;F = 36.39 cu. ft. = 0.3639 CCF = 0.915 Therms<br />
+        1 CCF = 2.748 Gal &middot; 1 CCF = 2.5144 Therms
+      </div>
+    </section>
+
+    <section class="panel" id="import-panel" style="margin-top:12px">
+      <h2>Statement Import &amp; Per-User Defaults</h2>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the meter-reading/charge line date for the end date, normalizes scaled PRES RD/PREV RD registers to CCF, records the raw VAPO line in notes, and fills only fields it can read. The app back-solves the 100x report's implied distribution margin from the bill total and auto-applies it unless the statement supplied an explicit distribution line.</p>
+      <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
+      <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
+      <div class="btnrow">
+        <button type="button" id="extract-bill-btn" class="primary">Extract from Bill</button>
+        <button type="button" id="apply-bill-json-btn">Apply JSON to Form</button>
+        <button type="button" id="save-extracted-default-btn">Save Extracted as My Default</button>
+        <button type="button" id="apply-implied-margin-btn" disabled>Use Implied Margin</button>
+      </div>
+      <label class="field" for="bill-json-preview">JSON Paste / Preview</label>
+      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;usageCcf&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;vaporRatePerGal&quot;: null,&#10;  &quot;billedGallons&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
+      <div class="import-status" id="bill-import-status" role="status" aria-live="polite"></div>
+      <div class="import-status" id="implied-margin-status" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2>Expected Neighborhood Bill</h2>
+      <div class="readouts" id="readouts">
+        <div class="readout"><div class="k">Usage</div><div class="v" id="ro-usage">&mdash;</div></div>
+        <div class="readout"><div class="k">$/CCF</div><div class="v" id="ro-perccf">&mdash;</div></div>
+        <div class="readout"><div class="k">$/gal</div><div class="v" id="ro-pergal">&mdash;</div></div>
+        <div class="readout"><div class="k">$/Therm</div><div class="v" id="ro-pertherm">&mdash;</div></div>
+        <div class="readout"><div class="k">Price / Day</div><div class="v" id="ro-perday">&mdash;</div></div>
+        <div class="readout"><div class="k">Expected Total</div><div class="v" id="ro-total">&mdash;</div></div>
+        <div class="readout"><div class="k">&Delta; $ (actual &minus; expected)</div><div class="v" id="ro-variance-d">&mdash;</div></div>
+        <div class="readout"><div class="k">&Delta; $/unit</div><div class="v" id="ro-variance-u">&mdash;</div></div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:12px">
+      <h2>Analog Instrumentation</h2>
+      <div class="instruments">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 300 190" id="gauge-price" aria-label="Price per unit gauge">
+            <defs>
+              <linearGradient id="gauge-face" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#182136"/><stop offset="1" stop-color="#0d1220"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="292" height="182" rx="10" fill="url(#gauge-face)" stroke="#24304a"/>
+            <path d="M 30 170 A 120 120 0 0 1 270 170" fill="none" stroke="#24304a" stroke-width="10"/>
+            <path d="M 30 170 A 120 120 0 0 1 270 170" fill="none" stroke="#37d0c4" stroke-width="3"
+                  stroke-dasharray="2 8" opacity="0.6"/>
+            <g id="gauge-price-needle" transform="rotate(-120 150 170)">
+              <line x1="150" y1="170" x2="150" y2="62" stroke="#f5a623" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <circle cx="150" cy="170" r="8" fill="#f5a623"/>
+            <text x="150" y="150" text-anchor="middle" fill="#7f8ca6" font-size="11">0</text>
+            <text x="26" y="188" text-anchor="start" fill="#7f8ca6" font-size="11">$0</text>
+            <text x="274" y="188" text-anchor="end" fill="#7f8ca6" font-size="11">$4/gal</text>
+            <text x="150" y="30" text-anchor="middle" fill="#d7e0f0" font-size="16" id="gauge-price-digital">$--.--</text>
+            <text x="150" y="46" text-anchor="middle" fill="#7f8ca6" font-size="10">PRICE PER UNIT ($/gal)</text>
+          </svg>
+        </div>
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 300 190" id="gauge-spread" aria-label="Moving average spread gauge">
+            <rect x="4" y="4" width="292" height="182" rx="10" fill="url(#gauge-face)" stroke="#24304a"/>
+            <path d="M 30 170 A 120 120 0 0 1 270 170" fill="none" stroke="#24304a" stroke-width="10"/>
+            <path d="M 108 66 A 120 120 0 0 1 192 66" fill="none" stroke="#4cd97b" stroke-width="3" opacity="0.7"/>
+            <g id="gauge-spread-needle" transform="rotate(-120 150 170)">
+              <line x1="150" y1="170" x2="150" y2="62" stroke="#37d0c4" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <circle cx="150" cy="170" r="8" fill="#37d0c4"/>
+            <text x="26" y="188" text-anchor="start" fill="#7f8ca6" font-size="11" id="gauge-spread-min">&minus;0.015</text>
+            <text x="150" y="150" text-anchor="middle" fill="#7f8ca6" font-size="11">0</text>
+            <text x="274" y="188" text-anchor="end" fill="#7f8ca6" font-size="11" id="gauge-spread-max">+0.015</text>
+            <text x="150" y="30" text-anchor="middle" fill="#d7e0f0" font-size="16" id="gauge-spread-digital">&Delta; $--.--</text>
+            <text x="150" y="46" text-anchor="middle" fill="#7f8ca6" font-size="10">MOVING-AVG SPREAD (&Delta; $/gal)</text>
+          </svg>
+        </div>
+      </div>
+      <div class="gauge-wrap" style="margin-top:10px">
+        <svg viewBox="0 0 300 96" id="meter-register" aria-label="Vapor meter register">
+          <rect x="4" y="4" width="292" height="88" rx="8" fill="#0d1220" stroke="#24304a"/>
+          <g id="meter-digits"></g>
+          <text x="150" y="92" text-anchor="middle" fill="#7f8ca6" font-size="10">VAPOR METER REGISTER &mdash; CONSUMPTION (CCF)</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel chart-wrap" style="margin-top:12px">
+      <h2>Market Price Chart &mdash; daily $/gal, shaded billing window, hover readout</h2>
+      <canvas id="chart" width="900" height="320"></canvas>
+    </section>
+  </div>
+</main>
+<footer>
+  Self-contained single-file app &middot; zero external resources &middot; namespaces: MarketFeed / TariffEngine / AnalogInstrumentation / BillingController
+</footer>
+
+<script type="module">
+"use strict";
+
+/* ============================================================
+ * Conversion constants (spec.md §2) — exact values.
+ * ============================================================ */
+const Conversions = Object.freeze({
+  CUFT_PER_GAL: 36.39,
+  CCF_PER_GAL: 0.3639,
+  THERMS_PER_GAL: 0.915,
+  GAL_PER_CCF: 2.748,
+  // Derived, documented in the UI: 1 CCF = 2.748 gal * 0.915 therm/gal.
+  THERMS_PER_CCF: 2.748 * 0.915,
+});
+
+/* ============================================================
+ * MarketFeed — deterministic synthetic daily propane market.
+ * Pure/idempotent queries: same inputs always yield same outputs.
+ * ============================================================ */
+const MarketFeed = (() => {
+  const SPAN_DAYS = 400;
+  const liveFeedMap = new Map();
+
+  function loadLiveFeed(payload) {
+    if (!payload || !Array.isArray(payload.daily_series)) return 0;
+    liveFeedMap.clear();
+    for (const row of payload.daily_series) {
+      if (!row || !row.date) continue;
+      const spot = Number(row.mont_belvieu_usd_per_gal);
+      const hdd = Number(row.hdd);
+      liveFeedMap.set(String(row.date), {
+        spot: Number.isFinite(spot) && spot > 0 ? spot : null,
+        hdd: Number.isFinite(hdd) && hdd >= 0 ? hdd : null,
+      });
+    }
+    return liveFeedMap.size;
+  }
+
+  // mulberry32 seeded PRNG: deterministic per index, no wall-clock dependence.
+  function hash01(seed) {
+    let t = (seed + 0x6d2b79f5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  // Day index 0 == today - (SPAN_DAYS - 1); index SPAN_DAYS - 1 == today (UTC).
+  const todayUTC = (() => {
+    const now = new Date();
+    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  })();
+
+  function dateForIndex(i) {
+    return new Date(todayUTC - (SPAN_DAYS - 1 - i) * 86400000);
+  }
+
+  function isoForIndex(i) {
+    return dateForIndex(i).toISOString().slice(0, 10);
+  }
+
+  function indexOfDate(iso) {
+    const ts = Date.parse(iso + "T00:00:00Z");
+    if (Number.isNaN(ts)) return -1;
+    const idx = SPAN_DAYS - 1 - Math.round((todayUTC - ts) / 86400000);
+    return idx;
+  }
+
+  // Seasonal commodity price in $/gal: colder day-of-year => higher price, plus noise.
+  function pricePerGalForIndex(i) {
+    const live = liveFeedMap.get(isoForIndex(i));
+    if (live && live.spot !== null) return live.spot;
+    const d = dateForIndex(i);
+    const doy = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
+    const seasonal = 2.1 - 0.55 * Math.cos((2 * Math.PI * (doy - 15)) / 365); // peak mid-January
+    const noise = (hash01(i * 7919 + 13) - 0.5) * 0.34;
+    return Math.max(0.85, seasonal + noise);
+  }
+
+  // Heating degree days for the day (base 65F), derived from a synthetic temperature.
+  function hddForIndex(i) {
+    const live = liveFeedMap.get(isoForIndex(i));
+    if (live && live.hdd !== null) return live.hdd;
+    const d = dateForIndex(i);
+    const doy = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
+    const avgTempF = 52 + 28 * Math.cos((2 * Math.PI * (doy - 15)) / 365) + (hash01(i * 104729 + 7) - 0.5) * 14;
+    return Math.max(0, 65 - avgTempF);
+  }
+
+  function averageOver(beginIso, endIso, mode) {
+    const lo = Math.max(0, indexOfDate(beginIso));
+    const hi = Math.min(SPAN_DAYS - 1, indexOfDate(endIso));
+    if (lo < 0 || hi < 0 || hi < lo) return null;
+
+    let wsum = 0;
+    let psum = 0;
+    for (let i = lo; i <= hi; i++) {
+      const p = pricePerGalForIndex(i);
+      let w = 1;
+      if (mode === "WMA") {
+        w = i - lo + 1; // lagging linear weights: most recent day dominates
+      } else if (mode === "HDD") {
+        w = hddForIndex(i);
+      }
+      wsum += w;
+      psum += w * p;
+    }
+    if (wsum <= 0) return null; // e.g. HDD-weighted with zero-degree window -> caller falls back
+    return psum / wsum;
+  }
+
+  function trailingAveragePerGal(endIso, days) {
+    const hi = Math.min(SPAN_DAYS - 1, indexOfDate(endIso));
+    if (hi < 0) return null;
+    const lo = Math.max(0, hi - days + 1);
+    let s = 0;
+    for (let i = lo; i <= hi; i++) s += pricePerGalForIndex(i);
+    return s / (hi - lo + 1);
+  }
+
+  function seriesForChart(beginIso, endIso, avgMode = "SMA") {
+    const lo = Math.max(0, indexOfDate(beginIso));
+    const hi = Math.min(SPAN_DAYS - 1, indexOfDate(endIso));
+    const from = Math.max(0, hi - 179);
+    const pts = [];
+    for (let i = from; i <= hi; i++) {
+      const iso = isoForIndex(i);
+      const live = liveFeedMap.get(iso);
+      pts.push({
+        iso,
+        price: pricePerGalForIndex(i),
+        hdd: hddForIndex(i),
+        isLive: Boolean(live && live.spot !== null),
+        inWindow: i >= lo && i <= hi,
+      });
+    }
+    const mode = avgMode || "SMA";
+    const winAvg = averageOver(beginIso, endIso, mode);
+    return { points: pts, windowLo: Math.max(from, lo), windowHi: hi, winAvg, mode };
+  }
+
+  return Object.freeze({
+    SPAN_DAYS,
+    isoForIndex,
+    indexOfDate,
+    pricePerGalForIndex,
+    hddForIndex,
+    averageOver,
+    trailingAveragePerGal,
+    seriesForChart,
+    loadLiveFeed,
+  });
+})();
+
+/* ============================================================
+ * TariffEngine — pure pricing math for a billing window.
+ * ============================================================ */
+const TariffEngine = Object.freeze({
+  expectedBill(input, commodityPerGal) {
+    if (!input || !Number.isFinite(commodityPerGal)) return null;
+    const usageCCF = input.endRead - input.beginRead;
+    if (!Number.isFinite(usageCCF) || usageCCF <= 0) return null;
+
+    const t0 = Date.parse(input.beginDate + "T00:00:00Z");
+    const t1 = Date.parse(input.endDate + "T00:00:00Z");
+    if (Number.isNaN(t0) || Number.isNaN(t1) || t1 < t0) return null;
+    const days = Math.round((t1 - t0) / 86400000) + 1;
+
+    const usageGal = usageCCF * Conversions.GAL_PER_CCF;
+    const usageTherms = usageCCF * Conversions.THERMS_PER_CCF;
+    const deliveredPerGal =
+      commodityPerGal +
+      (Number.isFinite(input.transportPerGal) ? input.transportPerGal : 0) +
+      (Number.isFinite(input.distributionPerGal) ? input.distributionPerGal : 0);
+
+    const monthlyFee = Number.isFinite(input.monthlyFee) ? input.monthlyFee : 0;
+    const taxRate = Number.isFinite(input.taxRate) ? input.taxRate : 0;
+
+    const commoditySubtotal = usageGal * deliveredPerGal;
+    const preTaxTotal = commoditySubtotal + monthlyFee;
+    const expectedTotal = preTaxTotal * (1 + taxRate);
+
+    return {
+      days,
+      usageCCF,
+      usageGal,
+      usageTherms,
+      commodityPerGal,
+      deliveredPerGal,
+      commoditySubtotal,
+      monthlyFee,
+      expectedTotal,
+      perCCF: expectedTotal / usageCCF,
+      perGal: expectedTotal / usageGal,
+      perTherm: expectedTotal / usageTherms,
+      perDay: expectedTotal / days,
+    };
+  },
+
+  variance(result, actualTotal) {
+    if (!result || actualTotal === null || actualTotal === undefined || !Number.isFinite(actualTotal)) {
+      return null;
+    }
+    const deltaDollars = actualTotal - result.expectedTotal;
+    const deltaPerUnit = deltaDollars / result.usageGal;
+    return { deltaDollars, deltaPerUnit };
+  },
+});
+
+function dailyRateSeries(total, days) {
+  const out = [];
+  const per = total / days;
+  for (let i = 0; i < days; i++) out.push(per);
+  return out;
+}
+
+/* ============================================================
+ * AnalogInstrumentation — SVG needle gauges (damped motion)
+ * and the vapor meter register odometer.
+ * ============================================================ */
+const AnalogInstrumentation = (() => {
+  const priceNeedle = document.getElementById("gauge-price-needle");
+  const priceDigital = document.getElementById("gauge-price-digital");
+  const spreadNeedle = document.getElementById("gauge-spread-needle");
+  const spreadDigital = document.getElementById("gauge-spread-digital");
+  const spreadMinLabel = document.getElementById("gauge-spread-min");
+  const spreadMaxLabel = document.getElementById("gauge-spread-max");
+  const meterDigits = document.getElementById("meter-digits");
+
+  const SPREAD_SCALES = [0.005, 0.01, 0.015, 0.02, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 1.5, 2.5, 5];
+  const SPREAD_MIN_SCALE = 0.015;
+
+  // Needle sweep: rotate(-120) .. rotate(+120) about (150, 170).
+  function fractionToAngle(f) {
+    const clamped = Math.min(1, Math.max(0, f));
+    return -120 + clamped * 240;
+  }
+
+  const damp = { price: -120, spread: -120 };
+  const target = { price: -120, spread: -120 };
+  let rafId = null;
+
+  function tick() {
+    let moving = false;
+    for (const key of ["price", "spread"]) {
+      const diff = target[key] - damp[key];
+      if (Math.abs(diff) > 0.05) {
+        damp[key] += diff * 0.18; // damped approach
+        moving = true;
+      } else {
+        damp[key] = target[key];
+      }
+    }
+    priceNeedle.setAttribute("transform", `rotate(${damp.price.toFixed(2)} 150 170)`);
+    spreadNeedle.setAttribute("transform", `rotate(${damp.spread.toFixed(2)} 150 170)`);
+    rafId = moving ? requestAnimationFrame(tick) : null;
+  }
+
+  function setNeedle(which, angle) {
+    target[which] = angle;
+    if (rafId === null) rafId = requestAnimationFrame(tick);
+  }
+
+  function setPricePerUnit(perGal) {
+    if (Number.isFinite(perGal)) {
+      priceDigital.textContent = "$" + perGal.toFixed(2) + "/gal";
+      setNeedle("price", fractionToAngle(perGal / 4)); // gauge scale: $0..$4/gal
+    } else {
+      priceDigital.textContent = "$--.--";
+      setNeedle("price", -120);
+    }
+  }
+
+  function spreadScaleFor(delta) {
+    const target = Math.max(SPREAD_MIN_SCALE, Math.abs(delta) * 1.2);
+    return SPREAD_SCALES.find((s) => s >= target) || target;
+  }
+
+  function fmtSpreadScale(v) {
+    const abs = Math.abs(v);
+    if (abs >= 1) return v.toFixed(1);
+    if (abs >= 0.1) return v.toFixed(2);
+    if (abs >= 0.01) return v.toFixed(3);
+    return v.toFixed(4);
+  }
+
+  function setSpreadScale(scale) {
+    if (spreadMinLabel) spreadMinLabel.textContent = "\u2212" + fmtSpreadScale(scale);
+    if (spreadMaxLabel) spreadMaxLabel.textContent = "+" + fmtSpreadScale(scale);
+  }
+
+  function setSpread(deltaPerGal) {
+    if (Number.isFinite(deltaPerGal)) {
+      const scale = spreadScaleFor(deltaPerGal);
+      setSpreadScale(scale);
+      spreadDigital.textContent = "\u0394 $" + (deltaPerGal >= 0 ? "+" : "\u2212") + Math.abs(deltaPerGal).toFixed(3);
+      setNeedle("spread", fractionToAngle((deltaPerGal + scale) / (2 * scale)));
+    } else {
+      setSpreadScale(SPREAD_MIN_SCALE);
+      spreadDigital.textContent = "\u0394 $--.--";
+      setNeedle("spread", 0);
+    }
+  }
+
+  // Odometer-style CCF register: five integer cells + one decimal cell.
+  function renderMeter(usageCCF) {
+    meterDigits.textContent = "";
+    const ns = "http://www.w3.org/2000/svg";
+    const value = Number.isFinite(usageCCF) && usageCCF >= 0 ? usageCCF : 0;
+    const fixed = value.toFixed(1); // one decimal place, e.g. "120.0"
+    const [intPart, decPart] = fixed.padStart(6, "0").split(".");
+    const cells = (intPart + decPart).split("");
+    const cellW = 40;
+    const startX = 30;
+    cells.forEach((ch, i) => {
+      const isDecimal = i === cells.length - 1;
+      const x = startX + i * (cellW + 4);
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", String(x));
+      rect.setAttribute("y", "18");
+      rect.setAttribute("width", String(cellW));
+      rect.setAttribute("height", "56");
+      rect.setAttribute("rx", "4");
+      rect.setAttribute("fill", isDecimal ? "#2a1c08" : "#141b2c");
+      rect.setAttribute("stroke", isDecimal ? "#f5a623" : "#24304a");
+      meterDigits.appendChild(rect);
+      const text = document.createElementNS(ns, "text");
+      text.setAttribute("x", String(x + cellW / 2));
+      text.setAttribute("y", "56");
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("fill", isDecimal ? "#f5a623" : "#d7e0f0");
+      text.setAttribute("font-size", "30");
+      text.setAttribute("font-family", "inherit");
+      text.textContent = ch;
+      meterDigits.appendChild(text);
+    });
+  }
+
+  return Object.freeze({ setPricePerUnit, setSpread, renderMeter });
+})();
+
+/* ============================================================
+ * ChartCanvas — high-DPI HTML5 Canvas with ResizeObserver and
+ * requestAnimationFrame redraw scheduling, shaded billing window,
+ * and hover readout.
+ * ============================================================ */
+const ChartCanvas = (() => {
+  let canvas = null;
+  let data = null;
+  let hoverIdx = -1;
+
+  function pad() {
+    return { left: 56, right: 18, top: 20, bottom: 28 };
+  }
+
+  function layout(w, h) {
+    const p = pad();
+    const plotW = Math.max(10, w - p.left - p.right);
+    const plotH = Math.max(10, h - p.top - p.bottom);
+    const pts = data?.points || [];
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const pt of pts) {
+      if (pt.price < minY) minY = pt.price;
+      if (pt.price > maxY) maxY = pt.price;
+    }
+    if (Number.isFinite(data?.winAvg)) {
+      minY = Math.min(minY, data.winAvg);
+      maxY = Math.max(maxY, data.winAvg);
+    }
+    if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+      minY = 0.5;
+      maxY = 1.5;
+    }
+    const span = Math.max(0.02, maxY - minY);
+    minY = Math.max(0, minY - span * 0.14);
+    maxY = maxY + span * 0.16;
+
+    const xOf = (idx) => p.left + (pts.length <= 1 ? plotW / 2 : (idx / (pts.length - 1)) * plotW);
+    const yOf = (val) => p.top + plotH - ((val - minY) / (maxY - minY)) * plotH;
+    return { p, plotW, plotH, pts, minY, maxY, xOf, yOf };
+  }
+
+  function draw() {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(260, Math.round(rect.width || canvas.clientWidth || 640));
+    const h = Math.max(160, Math.round(rect.height || canvas.clientHeight || 220));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    const { p, plotW, plotH, pts, minY, maxY, xOf, yOf } = layout(w, h);
+
+    ctx.font = "11px monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const ticks = 4;
+    for (let t = 0; t <= ticks; t++) {
+      const val = minY + ((maxY - minY) * t) / ticks;
+      const y = yOf(val);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(p.left, y);
+      ctx.lineTo(p.left + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("$" + val.toFixed(3), p.left - 6, y);
+    }
+
+    if (!pts.length) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "center";
+      ctx.fillText("No chart data in window", p.left + plotW / 2, p.top + plotH / 2);
+      ctx.restore();
+      return;
+    }
+
+    // Shaded active billing window
+    let winStart = -1;
+    let winEnd = -1;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].inWindow) {
+        if (winStart === -1) winStart = i;
+        winEnd = i;
+      }
+    }
+    if (winStart !== -1 && winEnd >= winStart) {
+      const x0 = xOf(winStart);
+      const x1 = xOf(winEnd);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.fillRect(x0, p.top, Math.max(2, x1 - x0), plotH);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.38)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x0, p.top);
+      ctx.lineTo(x0, p.top + plotH);
+      ctx.moveTo(x1, p.top);
+      ctx.lineTo(x1, p.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Raw daily FRED Mont Belvieu spot polyline (exact vertices, no spline smoothing)
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.75;
+    ctx.lineJoin = "miter";
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const x = xOf(i);
+      const y = yOf(pts[i].price);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    for (let i = 0; i < pts.length; i++) {
+      const x = xOf(i);
+      const y = yOf(pts[i].price);
+      ctx.fillStyle = pts[i].inWindow ? "#7dd3fc" : "rgba(56, 189, 248, 0.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, pts.length <= 65 ? 2.2 : 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Overlay: active window average benchmark line (SMA / Lagging WMA / HDD-Weighted)
+    if (winStart !== -1 && winEnd >= winStart && Number.isFinite(data?.winAvg)) {
+      const ay = yOf(data.winAvg);
+      const x0 = xOf(winStart);
+      const x1 = xOf(winEnd);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x0, ay);
+      ctx.lineTo(x1, ay);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = "10.5px monospace";
+      ctx.fillStyle = "#fde68a";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${data.mode} $${data.winAvg.toFixed(4)}`, x0 + 4, Math.max(p.top + 12, ay - 3));
+    }
+
+    // X-axis date labels
+    ctx.font = "11px monospace";
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const labelIdxs = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+    for (const idx of new Set(labelIdxs)) {
+      ctx.fillText(pts[idx].iso, xOf(idx), p.top + plotH + 8);
+    }
+
+    // Exact daily hover crosshair & readout
+    if (hoverIdx >= 0 && hoverIdx < pts.length) {
+      const pt = pts[hoverIdx];
+      const hx = xOf(hoverIdx);
+      const hy = yOf(pt.price);
+
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath();
+      ctx.moveTo(hx, p.top);
+      ctx.lineTo(hx, p.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const tr = parseFloat(document.getElementById("transport-gal")?.value) || 0;
+      const dist = parseFloat(document.getElementById("distribution-gal")?.value) || 0;
+      const delivered = pt.price + tr + dist;
+      const tag = pt.isLive ? "FRED DPROPANEMBTX" : "Model";
+      const line1 = `${pt.iso} (${tag})`;
+      const line2 = `MB Spot: $${pt.price.toFixed(4)}/gal · Deliv: $${delivered.toFixed(4)}/gal · HDD: ${pt.hdd.toFixed(1)}`;
+
+      ctx.font = "11.5px monospace";
+      const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 18;
+      const boxH = 40;
+      let bx = hx + 10;
+      if (bx + boxW > w - 8) bx = hx - boxW - 10;
+      bx = Math.max(8, bx);
+      const by = Math.max(p.top + 2, Math.min(p.top + plotH - boxH - 2, hy - boxH / 2));
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(line1, bx + 9, by + 6);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText(line2, bx + 9, by + 22);
+    }
+
+    ctx.restore();
+  }
+
+  function handleMove(ev) {
+    if (!canvas || !data?.points?.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const { p, plotW, pts } = layout(rect.width, rect.height);
+    const relX = ev.clientX - rect.left - p.left;
+    const ratio = Math.max(0, Math.min(1, relX / plotW));
+    const idx = Math.round(ratio * (pts.length - 1));
+    if (idx !== hoverIdx) {
+      hoverIdx = idx;
+      draw();
+    }
+  }
+
+  function init() {
+    canvas = document.getElementById("price-chart") || document.querySelector("canvas");
+    if (!canvas) return;
+    canvas.addEventListener("mousemove", handleMove);
+    canvas.addEventListener("mouseleave", () => {
+      hoverIdx = -1;
+      draw();
+    });
+    window.addEventListener("resize", draw);
+    draw();
+  }
+
+  function setData(next) {
+    data = next;
+    hoverIdx = -1;
+    draw();
+  }
+
+  return Object.freeze({ init, setData, draw });
+})();
+
+/* ============================================================
+ * BillingController — state, idempotent updates, wiring, render.
+ * ============================================================ */
+const BillingController = (() => {
+  const el = (id) => document.getElementById(id);
+
+  const DEFAULTS = Object.freeze({
+    beginDate: "2026-10-25",
+    endDate: "2026-11-24",
+    beginRead: 329.0,
+    endRead: 340.0,
+    avgMode: "SMA",
+    transportPerGal: 0.14,
+    distributionPerGal: 1.4876,
+    monthlyFee: 15.0,
+    taxRate: 0.0,
+    actualTotal: 97.58,
+  });
+
+  let state = null;
+  let lastResult = null;
+  let distributionLocked = false;
+
+  const PROFILE_DEFAULTS_PREFIX = "propane_user_defaults:";
+  const ACTIVE_PROFILE_STORAGE_KEY = "propane_active_profile_key";
+  const PROFILE_STRING_FIELDS = new Set(["beginDate", "endDate", "avgMode"]);
+  const PROFILE_NUMERIC_FIELDS = new Set([
+    "beginRead", "endRead", "transportPerGal", "distributionPerGal", "monthlyFee", "taxRate"
+  ]);
+  let activeProfileKey = "webberville-default";
+
+  function isoToday() { return MarketFeed.isoForIndex(MarketFeed.SPAN_DAYS - 1); }
+  function isoDaysAgo(n) { return MarketFeed.isoForIndex(MarketFeed.SPAN_DAYS - 1 - n); }
+
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }
+  function storageRemove(key) {
+    try { localStorage.removeItem(key); return true; } catch { return false; }
+  }
+  function normalizeProfileKey(raw) {
+    const value = String(raw || "").trim();
+    return value || "webberville-default";
+  }
+  function profileStorageKey(profileKey) {
+    return `${PROFILE_DEFAULTS_PREFIX}${encodeURIComponent(normalizeProfileKey(profileKey))}`;
+  }
+  function isIsoDate(value) {
+    return typeof value === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  }
+  function validProfileValue(field, value) {
+    if (field === "actualTotal") return value === null || (Number.isFinite(value) && value >= 0);
+    if (field === "beginDate" || field === "endDate") return isIsoDate(value);
+    if (field === "avgMode") return value === "SMA" || value === "WMA" || value === "HDD";
+    if (PROFILE_NUMERIC_FIELDS.has(field)) return Number.isFinite(value) && value >= 0;
+    return typeof value === "string";
+  }
+  function readProfileOverrides(profileKey) {
+    const raw = storageGet(profileStorageKey(profileKey));
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      const out = {};
+      for (const field of [...PROFILE_STRING_FIELDS, ...PROFILE_NUMERIC_FIELDS, "actualTotal"]) {
+        if (!(field in parsed)) continue;
+        const value = parsed[field];
+        if (validProfileValue(field, value)) out[field] = value;
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
+
+  function defaults() {
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth();
+    const base = { ...DEFAULTS, ...readProfileOverrides(activeProfileKey) };
+    return {
+      ...base,
+      beginDate: base.beginDate || isoDaysAgo(30),
+      endDate: base.endDate || isoToday(),
+      // Winter Peak preset needs stable dates; others are relative to today.
+      _mtdStart: new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10),
+      _priorEnd: isoDaysAgo(31),
+      _priorStart: isoDaysAgo(61),
+      _winterEnd: isoToday(),
+      _winterBegin: (function () {
+        // If we are past February, anchor to the most recent November 1;
+        // otherwise the previous November 1 (winter began last year).
+        const anchor = now.getUTCMonth() >= 2
+          ? new Date(Date.UTC(now.getUTCFullYear(), 10, 1))
+          : new Date(Date.UTC(now.getUTCFullYear() - 1, 10, 1));
+        return anchor.toISOString().slice(0, 10);
+      })(),
+    };
+  }
+
+  function readForm() {
+    return {
+      beginDate: el("begin-date").value || defaults().beginDate,
+      endDate: el("end-date").value || defaults().endDate,
+      beginRead: parseFloat(el("begin-read").value),
+      endRead: parseFloat(el("end-read").value),
+      avgMode: state ? state.avgMode : DEFAULTS.avgMode,
+      transportPerGal: parseFloat(el("transport-gal").value),
+      distributionPerGal: parseFloat(el("distribution-gal").value),
+      monthlyFee: parseFloat(el("monthly-fee").value),
+      taxRate: parseFloat(el("tax-rate").value) / 100,
+      actualTotal: el("actual-total").value === "" ? null : parseFloat(el("actual-total").value),
+    };
+  }
+
+  function writeForm(next) {
+    el("begin-date").value = next.beginDate;
+    el("end-date").value = next.endDate;
+    el("begin-read").value = String(next.beginRead);
+    el("end-read").value = String(next.endRead);
+    el("transport-gal").value = String(next.transportPerGal);
+    el("distribution-gal").value = String(next.distributionPerGal);
+    el("monthly-fee").value = String(next.monthlyFee);
+    el("tax-rate").value = String(Math.round(next.taxRate * 1e6) / 1e4);
+    el("actual-total").value = next.actualTotal === null ? "" : String(next.actualTotal);
+    for (const btn of document.querySelectorAll("#avg-row button")) {
+      btn.classList.toggle("active", btn.dataset.avg === next.avgMode);
+    }
+  }
+
+  function setProfileStatus(message, kind = "") {
+    const node = el("profile-status");
+    if (!node) return;
+    node.textContent = message || "";
+    node.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function currentProfileKey() {
+    return normalizeProfileKey(el("user-profile-key")?.value || activeProfileKey);
+  }
+
+  function saveCurrentAsProfile() {
+    const profileKey = currentProfileKey();
+    activeProfileKey = profileKey;
+    const input = el("user-profile-key");
+    if (input) input.value = profileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, profileKey);
+    const form = readForm();
+    const data = {};
+    for (const field of [...PROFILE_STRING_FIELDS, ...PROFILE_NUMERIC_FIELDS, "actualTotal"]) {
+      if (!(field in form)) continue;
+      if (form[field] === null || validProfileValue(field, form[field])) data[field] = form[field];
+    }
+    const saved = storageSet(profileStorageKey(profileKey), JSON.stringify(data));
+    return { profileKey, data, saved };
+  }
+
+  function resetActiveProfile() {
+    const profileKey = currentProfileKey();
+    activeProfileKey = profileKey;
+    const input = el("user-profile-key");
+    if (input) input.value = profileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, profileKey);
+    storageRemove(profileStorageKey(profileKey));
+    distributionLocked = false;
+    state = defaults();
+    writeForm(state);
+    recompute();
+    return profileKey;
+  }
+
+  function switchProfile() {
+    activeProfileKey = currentProfileKey();
+    const input = el("user-profile-key");
+    if (input) input.value = activeProfileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, activeProfileKey);
+    distributionLocked = false;
+    state = defaults();
+    writeForm(state);
+    recompute();
+    const hasSaved = Object.keys(readProfileOverrides(activeProfileKey)).length > 0;
+    setProfileStatus(
+      hasSaved ? `Loaded saved defaults for "${activeProfileKey}".` : `No saved defaults for "${activeProfileKey}"; using built-in defaults.`,
+      hasSaved ? "ok" : ""
+    );
+  }
+
+  function fmtMoney(v) { return Number.isFinite(v) ? "$" + v.toFixed(2) : "\u2014"; }
+
+  function render(result, variance) {
+    lastResult = result;
+    const usage = el("ro-usage");
+    if (!result) {
+      usage.textContent = "\u2014";
+      el("ro-perccf").textContent = "\u2014";
+      el("ro-pergal").textContent = "\u2014";
+      el("ro-pertherm").textContent = "\u2014";
+      el("ro-perday").textContent = "\u2014";
+      el("ro-total").textContent = "\u2014";
+      el("ro-variance-d").textContent = "\u2014";
+      el("ro-variance-u").textContent = "\u2014";
+      el("ro-variance-d").className = "v";
+      el("ro-variance-u").className = "v";
+      AnalogInstrumentation.setPricePerUnit(NaN);
+      AnalogInstrumentation.setSpread(NaN);
+      AnalogInstrumentation.renderMeter(0);
+      ChartCanvas.setData(null);
+      return;
+    }
+    usage.textContent = result.usageCCF.toFixed(1) + " CCF";
+    el("ro-perccf").textContent = fmtMoney(result.perCCF);
+    el("ro-pergal").textContent = fmtMoney(result.perGal);
+    el("ro-pertherm").textContent = fmtMoney(result.perTherm);
+    el("ro-perday").textContent = fmtMoney(result.perDay) + "/day";
+    el("ro-total").textContent = fmtMoney(result.expectedTotal);
+
+    const vd = el("ro-variance-d");
+    const vu = el("ro-variance-u");
+    if (variance) {
+      vd.textContent = (variance.deltaDollars >= 0 ? "+" : "\u2212") + "$" + Math.abs(variance.deltaDollars).toFixed(2);
+      vu.textContent = (variance.deltaPerUnit >= 0 ? "+" : "\u2212") + "$" + Math.abs(variance.deltaPerUnit).toFixed(2) + "/gal";
+      vd.className = "v " + (variance.deltaDollars <= 0 ? "good" : "bad");
+      vu.className = "v " + (variance.deltaPerUnit <= 0 ? "good" : "bad");
+    } else {
+      vd.textContent = "\u2014";
+      vu.textContent = "\u2014";
+      vd.className = "v";
+      vu.className = "v";
+    }
+
+    AnalogInstrumentation.setPricePerUnit(result.deliveredPerGal);
+    // Moving-average spread: window commodity avg minus trailing-30-day commodity avg, in $/gal.
+    const trailing = MarketFeed.trailingAveragePerGal(state.endDate, 30);
+    const spread = Number.isFinite(trailing) ? result.commodityPerGal - trailing : NaN;
+    AnalogInstrumentation.setSpread(spread);
+    AnalogInstrumentation.renderMeter(result.usageCCF);
+    ChartCanvas.setData(MarketFeed.seriesForChart(state.beginDate, state.endDate, state.avgMode));
+  }
+
+  function setError(msg) {
+    el("error-line").textContent = msg || "";
+  }
+
+  // Idempotent state update: applying the same patch twice yields identical
+  // rendered output (pure recompute from merged state).
+  function update(patch) {
+    if (Object.prototype.hasOwnProperty.call(patch, "distributionPerGal")) distributionLocked = true;
+    state = { ...state, ...patch };
+    writeForm(state);
+    recompute();
+  }
+
+
+  const ECONOMIST_STORAGE_KEY = "emcraft_propane_audit_cycles_v1";
+
+  function loadAuditCycles() {
+    const seed = [{
+      id: "2026-10-25_2026-11-24_97.58",
+      provider: "Webberville Propane, Inc.",
+      beginDate: "2026-10-25",
+      endDate: "2026-11-24",
+      beginCcf: 329,
+      endCcf: 340,
+      usageCcf: 11.0,
+      actualTotal: 97.58,
+      meterFee: 15.0
+    }];
+    try {
+      const raw = localStorage.getItem(ECONOMIST_STORAGE_KEY);
+      if (!raw) return seed;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length ? parsed : seed;
+    } catch (_) {
+      return seed;
+    }
+  }
+
+  function saveAuditCycles(cycles) {
+    try {
+      localStorage.setItem(ECONOMIST_STORAGE_KEY, JSON.stringify(cycles));
+    } catch (_) {}
+  }
+
+  function renderEconomistReport(res, variance = null) {
+    const host = document.getElementById("economist-report");
+    if (!host || !state || !res) return;
+
+    const badgeEl = document.getElementById("econ-verdict-badge");
+    const summaryEl = document.getElementById("econ-verdict-summary");
+    const kpisEl = document.getElementById("econ-kpis");
+    const stackEl = document.getElementById("econ-stack-wrap");
+    const histEl = document.getElementById("econ-history-wrap");
+    const metaEl = document.getElementById("econ-cycle-meta");
+
+    const safeNum = (v, fb = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fb);
+    const fmt = (v, d = 4, fb = 0) => safeNum(v, fb).toFixed(d);
+
+    const readNum = (ids, fallback = 0) => {
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.value !== "") {
+          const n = parseFloat(el.value);
+          if (Number.isFinite(n)) return n;
+        }
+      }
+      return fallback;
+    };
+
+    const usageCcf = safeNum(res.usageCCF, 0);
+    const modelGal = safeNum(res.usageGal, usageCcf * Conversions.GAL_PER_CCF);
+
+    const meterFee = safeNum(
+      res.monthlyFee,
+      readNum(["meter-fee", "monthly-fee", "meterFee"], state.monthlyFee ?? 15)
+    );
+    const transport = safeNum(
+      res.transportPerGal,
+      readNum(["transport-gal", "transport-per-gal", "transport"], state.transportPerGal ?? 0.14)
+    );
+    const margin = safeNum(
+      res.distributionPerGal,
+      readNum(["distribution-gal", "distribution-margin", "margin"], state.distributionPerGal ?? 1.4876)
+    );
+    const taxPct = readNum(["tax-rate", "tax-pct", "tax"], (safeNum(state.taxRate, 0)) * 100);
+
+    const rawActual =
+      state.actualTotal !== undefined && state.actualTotal !== null && Number.isFinite(state.actualTotal)
+        ? state.actualTotal
+        : readNum(["actual-total", "actual-bill", "actualTotal"], NaN);
+    const actualTotal = Number.isFinite(rawActual) ? rawActual : null;
+
+    const rawSpot = MarketFeed.averageOver(state.beginDate, state.endDate, state.avgMode);
+    const spotAvg = safeNum(res.commodityPerGal, safeNum(rawSpot, 0));
+    const modelDelivGal = safeNum(res.deliveredPerGal, (spotAvg + transport + margin) * (1 + taxPct / 100));
+    const modelTotal = safeNum(res.expectedTotal, modelGal * modelDelivGal + meterFee);
+
+    const lo = Math.max(0, MarketFeed.indexOfDate(state.beginDate));
+    const hi = Math.min(MarketFeed.SPAN_DAYS - 1, MarketFeed.indexOfDate(state.endDate));
+    let totalHdd = 0;
+    let minSpot = Infinity;
+    let maxSpot = -Infinity;
+    if (lo >= 0 && hi >= lo) {
+      for (let i = lo; i <= hi; i++) {
+        totalHdd += safeNum(MarketFeed.hddForIndex(i), 0);
+        const sp = MarketFeed.pricePerGalForIndex(i);
+        if (Number.isFinite(sp)) {
+          if (sp < minSpot) minSpot = sp;
+          if (sp > maxSpot) maxSpot = sp;
+        }
+      }
+    }
+
+    if (metaEl) {
+      metaEl.textContent = `${state.beginDate} → ${state.endDate} · ${state.avgMode} · ${fmt(totalHdd, 1)} HDD`;
+    }
+
+    if (actualTotal === null || usageCcf <= 0) {
+      if (badgeEl) {
+        badgeEl.className = "econ-badge econ-badge-fair";
+        badgeEl.textContent = "Enter Actual Bill";
+      }
+      if (summaryEl) {
+        summaryEl.textContent =
+          "Benchmark projection for " + fmt(usageCcf, 1) + " CCF (" + fmt(modelGal, 2) +
+          " gal) is $" + fmt(modelTotal, 2) + " at $" + fmt(modelDelivGal, 4) +
+          "/gal delivered (MB spot avg $" + fmt(spotAvg, 4) + "/gal).";
+      }
+      if (kpisEl) kpisEl.innerHTML = "";
+      if (stackEl) stackEl.innerHTML = "";
+      return;
+    }
+
+    const actualVaporSpend = Math.max(0, actualTotal - meterFee);
+    const impliedDelivGal = actualVaporSpend / Math.max(0.001, modelGal);
+    const impliedMarginOnly = impliedDelivGal - spotAvg - transport;
+    const deltaDollars =
+      variance && Number.isFinite(variance.deltaDollars)
+        ? variance.deltaDollars
+        : actualTotal - modelTotal;
+    const deltaPerGal = deltaDollars / Math.max(0.001, modelGal);
+    const galRatio = modelGal / Math.max(0.001, usageCcf);
+
+    const overchargeTolGal = 0.10;
+    const overchargeTolUsd = 2.00;
+    let verdictClass = "econ-badge-fair";
+    let verdictText = "Aligned Within Tolerance";
+    let verdictReason = "";
+
+    const isTrulyOvercharged =
+      deltaDollars > overchargeTolUsd &&
+      deltaPerGal > overchargeTolGal &&
+      actualTotal > modelTotal;
+
+    const isBelowBenchmark =
+      deltaDollars < -overchargeTolUsd ||
+      deltaPerGal < -overchargeTolGal ||
+      actualTotal < modelTotal;
+
+    if (isTrulyOvercharged) {
+      verdictClass = "econ-badge-over";
+      verdictText = "Likely Overcharged";
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ") exceeds benchmark ($" + fmt(modelTotal, 2) +
+        ") by +$" + fmt(deltaDollars, 2) + " (+$" + fmt(deltaPerGal, 4) + "/gal vapor rate). " +
+        "Implied margin is $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal.";
+    } else if (isBelowBenchmark) {
+      verdictClass = "econ-badge-below";
+      verdictText = "Below Benchmark (Not Overcharged)";
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ", or $" + fmt(impliedDelivGal, 4) + "/gal vapor rate) is " +
+        (deltaDollars < 0
+          ? "$" + fmt(Math.abs(deltaDollars), 2) + " below benchmark ($" + fmt(modelTotal, 2) + ")"
+          : "vs. benchmark ($" + fmt(modelTotal, 2) + ")") +
+        " (implied margin $" + fmt(impliedMarginOnly, 4) + "/gal vs. configured $" + fmt(margin, 4) + "/gal).";
+    } else {
+      verdictClass = "econ-badge-fair";
+      verdictText = "Aligned Within Tolerance";
+      verdictReason =
+        "Actual bill ($" + fmt(actualTotal, 2) + ") is within ±$" + fmt(overchargeTolUsd, 2) +
+        " and ±$" + fmt(overchargeTolGal, 2) + "/gal of the " + state.avgMode +
+        " benchmark ($" + fmt(modelTotal, 2) + "; delta " +
+        (deltaDollars >= 0 ? "+$" : "-$") + fmt(Math.abs(deltaDollars), 2) + ").";
+    }
+
+    if (badgeEl) {
+      badgeEl.className = `econ-badge ${verdictClass}`;
+      badgeEl.textContent = verdictText;
+    }
+    if (summaryEl) summaryEl.textContent = verdictReason;
+
+    if (kpisEl) {
+      const signD = deltaDollars >= 0 ? "+$" : "-$";
+      const signU = deltaPerGal >= 0 ? "+$" : "-$";
+      kpisEl.innerHTML = `
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Actual vs. Benchmark</div>
+          <div class="econ-kpi-val">$${fmt(actualTotal, 2)} vs $${fmt(modelTotal, 2)}</div>
+          <div class="econ-kpi-sub">Δ ${signD}${fmt(Math.abs(deltaDollars), 2)} (${signU}${fmt(Math.abs(deltaPerGal), 3)}/gal)</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Implied Delivered $/gal</div>
+          <div class="econ-kpi-val">$${fmt(impliedDelivGal, 4)}</div>
+          <div class="econ-kpi-sub">Model: $${fmt(modelDelivGal, 4)}/gal (${fmt(usageCcf, 1)} CCF)</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Implied Dist. Margin</div>
+          <div class="econ-kpi-val">$${fmt(impliedMarginOnly, 4)}/gal</div>
+          <div class="econ-kpi-sub">Configured: $${fmt(margin, 4)}/gal · Spot: $${fmt(spotAvg, 4)}</div>
+        </div>
+        <div class="econ-kpi">
+          <div class="econ-kpi-label">Volume & Weather</div>
+          <div class="econ-kpi-val">${fmt(modelGal, 2)} gal (${fmt(galRatio, 3)}x)</div>
+          <div class="econ-kpi-sub">${fmt(usageCcf, 1)} CCF × ${fmt(Conversions.GAL_PER_CCF, 3)} · HDD: ${fmt(totalHdd, 1)}</div>
+        </div>
+      `;
+    }
+
+    if (stackEl) {
+      const spotRangeStr =
+        Number.isFinite(minSpot) && Number.isFinite(maxSpot)
+          ? `$${fmt(minSpot, 4)}–$${fmt(maxSpot, 4)}`
+          : "n/a";
+      stackEl.innerHTML = `
+        <table class="econ-table">
+          <thead>
+            <tr>
+              <th>Value-Chain Component</th>
+              <th>Benchmark ($/gal)</th>
+              <th>Implied Actual ($/gal)</th>
+              <th>Economist Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mont Belvieu Spot (${state.avgMode})</td>
+              <td>$${fmt(spotAvg, 4)}</td>
+              <td>$${fmt(spotAvg, 4)}</td>
+              <td>FRED DPROPANEMBTX ${state.beginDate}→${state.endDate} window range ${spotRangeStr}</td>
+            </tr>
+            <tr>
+              <td>Transport Basis</td>
+              <td>$${fmt(transport, 4)}</td>
+              <td>$${fmt(transport, 4)}</td>
+              <td>Hub-to-regional logistics differential</td>
+            </tr>
+            <tr>
+              <td>Distribution / Retail Margin</td>
+              <td>$${fmt(margin, 4)}</td>
+              <td>$${fmt(impliedMarginOnly, 4)}</td>
+              <td>Back-solved from ($${fmt(actualTotal, 2)} − $${fmt(meterFee, 2)} fee) / ${fmt(modelGal, 2)} gal</td>
+            </tr>
+            <tr>
+              <td>Fixed Meter Fee</td>
+              <td>$${fmt(meterFee, 2)}/mo</td>
+              <td>$${fmt(meterFee, 2)}/mo</td>
+              <td>Constant monthly charge independent of CCF burn</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    const cycles = loadAuditCycles();
+    if (histEl) {
+      const rows = cycles.map((c) => {
+        const cGal = safeNum(c.usageCcf, 0) * Conversions.GAL_PER_CCF;
+        const cRate = Math.max(0, safeNum(c.actualTotal, 0) - safeNum(c.meterFee, meterFee)) / Math.max(0.001, cGal);
+        const cSpot = safeNum(MarketFeed.averageOver(c.beginDate, c.endDate, state.avgMode), spotAvg);
+        const cBench =
+          cGal * ((cSpot + transport + margin) * (1 + taxPct / 100)) + meterFee;
+        const cDiff = safeNum(c.actualTotal, 0) - cBench;
+        return `
+          <tr>
+            <td>${c.beginDate} → ${c.endDate}</td>
+            <td>${fmt(c.usageCcf, 1)} CCF / ${fmt(cGal, 2)} gal</td>
+            <td>$${fmt(c.actualTotal, 2)} ($${fmt(cRate, 3)}/gal)</td>
+            <td>$${fmt(cBench, 2)} (${cDiff >= 0 ? "+$" : "-$"}${fmt(Math.abs(cDiff), 2)})</td>
+          </tr>
+        `;
+      }).join("");
+
+      histEl.innerHTML = `
+        <div style="margin-top:10px;font-size:12px;color:#94a3b8;"><strong>Multi-Cycle Audit Log (Out-of-Sample Check):</strong></div>
+        <table class="econ-table">
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Volume</th>
+              <th>Actual Bill (Rate)</th>
+              <th>Benchmark (Δ $)</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+  }
+
+  function roundImpliedMargin(value) {
+    return Math.round(value * 1e4) / 1e4;
+  }
+
+  function impliedMarginFromBill(input, commodityPerGal) {
+    if (!input || !Number.isFinite(commodityPerGal)) return null;
+    const usageCcf = input.endRead - input.beginRead;
+    if (!Number.isFinite(usageCcf) || usageCcf <= 0) return null;
+    if (!Number.isFinite(input.actualTotal)) return null;
+    const gallons = usageCcf * Conversions.GAL_PER_CCF;
+    const monthlyFee = Number.isFinite(input.monthlyFee) ? input.monthlyFee : 0;
+    const transport = Number.isFinite(input.transportPerGal) ? input.transportPerGal : 0;
+    return Math.max(0, input.actualTotal - monthlyFee) / Math.max(0.001, gallons) - commodityPerGal - transport;
+  }
+
+  function setImpliedDistribution(value) {
+    if (!Number.isFinite(value)) return false;
+    const rounded = roundImpliedMargin(value);
+    distributionLocked = false;
+    state = { ...state, distributionPerGal: rounded };
+    const input = el("distribution-gal");
+    if (input) input.value = String(rounded);
+    return true;
+  }
+
+  function applyImpliedDistribution(value) {
+    if (!setImpliedDistribution(value)) return false;
+    recompute();
+    return true;
+  }
+
+  function recompute() {
+    const next = readForm();
+    if (!Number.isFinite(next.beginRead) || !Number.isFinite(next.endRead)) {
+      setError("Enter numeric begin and end meter reads (CCF).");
+      render(null, null);
+      return;
+    }
+    if (MarketFeed.indexOfDate(next.beginDate) < 0 || MarketFeed.indexOfDate(next.endDate) < 0) {
+      setError("Billing dates are outside the market feed range.");
+      render(null, null);
+      return;
+    }
+    if (next.beginRead > next.endRead) {
+      setError("End meter read must be greater than or equal to the begin read.");
+      render(null, null);
+      return;
+    }
+    setError("");
+
+    let commodityPerGal = MarketFeed.averageOver(next.beginDate, next.endDate, next.avgMode);
+    if (commodityPerGal === null && next.avgMode === "HDD") {
+      commodityPerGal = MarketFeed.averageOver(next.beginDate, next.endDate, "SMA");
+    }
+    if (commodityPerGal === null) {
+      setError("No market data in the selected window.");
+      render(null, null);
+      return;
+    }
+
+    state = { ...state, ...next };
+
+    if (!distributionLocked) {
+      const implied = impliedMarginFromBill(next, commodityPerGal);
+      if (Number.isFinite(implied)) {
+        const rounded = roundImpliedMargin(implied);
+        if (!Number.isFinite(next.distributionPerGal) || Math.abs(next.distributionPerGal - rounded) > 1e-9) {
+          next.distributionPerGal = rounded;
+          setImpliedDistribution(rounded);
+        }
+      }
+    }
+
+    const result = TariffEngine.expectedBill(next, commodityPerGal);
+    if (!result) {
+      setError("Usage or window length is non-positive; adjust meter reads or dates.");
+      render(null, null);
+      return;
+    }
+    const variance = TariffEngine.variance(result, next.actualTotal);
+    render(result, variance);
+    renderEconomistReport(lastResult, TariffEngine.variance(lastResult, next.actualTotal));
+  }
+
+  function applyPreset(name) {
+    const d = defaults();
+    switch (name) {
+      case "last30":
+        update({ beginDate: isoDaysAgo(29), endDate: isoToday() });
+        break;
+      case "mtd":
+        update({ beginDate: d._mtdStart, endDate: d.endDate });
+        break;
+      case "prior":
+        update({ beginDate: d._priorStart, endDate: d._priorEnd });
+        break;
+      case "winter":
+        update({ beginDate: d._winterBegin, endDate: d._winterEnd });
+        break;
+      default:
+        break;
+    }
+  }
+
+  function wireButtons() {
+    for (const btn of document.querySelectorAll("#preset-row button")) {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    }
+    for (const btn of document.querySelectorAll("#avg-row button")) {
+      btn.addEventListener("click", () => update({ avgMode: btn.dataset.avg }));
+    }
+    document.getElementById("compute-btn").addEventListener("click", recompute);
+    document.getElementById("avg-help-btn")?.addEventListener("click", openAvgModeModal);
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      distributionLocked = false;
+      state = defaults();
+      writeForm(state);
+      recompute();
+    });
+    for (const id of ["begin-date", "end-date", "begin-read", "end-read",
+                      "transport-gal", "distribution-gal", "monthly-fee", "tax-rate", "actual-total"]) {
+      el(id).addEventListener("change", () => {
+        if (id === "distribution-gal") distributionLocked = true;
+        recompute();
+      });
+    }
+
+    const profileKeyInput = document.getElementById("user-profile-key");
+    profileKeyInput?.addEventListener("change", switchProfile);
+    profileKeyInput?.addEventListener("blur", () => {
+      if (!profileKeyInput.value.trim()) profileKeyInput.value = activeProfileKey;
+    });
+    document.getElementById("save-profile-default-btn")?.addEventListener("click", () => {
+      const { profileKey, saved } = saveCurrentAsProfile();
+      setProfileStatus(
+        saved ? `Saved current values for "${profileKey}".` : `Could not save defaults for "${profileKey}" (storage unavailable).`,
+        saved ? "ok" : "err"
+      );
+    });
+    document.getElementById("reset-profile-default-btn")?.addEventListener("click", () => {
+      const profileKey = resetActiveProfile();
+      setProfileStatus(`Cleared saved defaults for "${profileKey}". Using built-in defaults.`, "ok");
+    });
+  }
+
+
+  function fmtSigned(v, decimals = 2, suffix = "") {
+    if (!Number.isFinite(v)) return "—";
+    const sign = v >= 0 ? "+" : "−";
+    return `${sign}$${Math.abs(v).toFixed(decimals)}${suffix}`;
+  }
+
+
+  function openAvgModeModal() {
+    if (!lastResult) recompute();
+    let backdrop = document.getElementById("variance-modal-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "variance-modal-backdrop";
+      backdrop.innerHTML = `
+        <div id="variance-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title">
+          <div class="vm-head">
+            <div class="vm-title" id="vm-title"></div>
+            <button type="button" class="vm-close" id="vm-close-btn" aria-label="Close">&times;</button>
+          </div>
+          <div id="variance-modal-body"></div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) backdrop.classList.remove("open");
+      });
+      document.getElementById("vm-close-btn")?.addEventListener("click", () => {
+        backdrop.classList.remove("open");
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") backdrop.classList.remove("open");
+      });
+    }
+
+    const modalTitle = document.getElementById("vm-title");
+    if (modalTitle) modalTitle.textContent = "Averaging Modes — SMA, Lagging WMA & HDD-Weighted";
+    const body = document.getElementById("variance-modal-body");
+
+    let liveHtml = "";
+    if (state && lastResult) {
+      const lo = Math.max(0, MarketFeed.indexOfDate(state.beginDate));
+      const hi = Math.min(MarketFeed.SPAN_DAYS - 1, MarketFeed.indexOfDate(state.endDate));
+      let totalHdd = 0;
+      let minSpot = Infinity;
+      let maxSpot = -Infinity;
+      if (lo >= 0 && hi >= lo) {
+        for (let i = lo; i <= hi; i++) {
+          totalHdd += MarketFeed.hddForIndex(i);
+          const sp = MarketFeed.pricePerGalForIndex(i);
+          if (sp < minSpot) minSpot = sp;
+          if (sp > maxSpot) maxSpot = sp;
+        }
+      }
+
+      const smaSpot = MarketFeed.averageOver(state.beginDate, state.endDate, "SMA");
+      const wmaSpot = MarketFeed.averageOver(state.beginDate, state.endDate, "WMA");
+      const hddRawSpot = MarketFeed.averageOver(state.beginDate, state.endDate, "HDD");
+      const hddEffectiveSpot = hddRawSpot === null ? smaSpot : hddRawSpot;
+      const hddFellBack = hddRawSpot === null;
+
+      const modes = [
+        { key: "SMA", name: "SMA (Equal Daily)", spot: smaSpot, note: "" },
+        { key: "WMA", name: "Lagging WMA", spot: wmaSpot, note: "" },
+        {
+          key: "HDD",
+          name: "HDD-Weighted",
+          spot: hddEffectiveSpot,
+          note: hddFellBack ? " (0 HDD → SMA fallback)" : "",
+        },
+      ];
+
+      const rowsHtml = modes.map((m) => {
+        const bill = Number.isFinite(m.spot) ? TariffEngine.expectedBill(state, m.spot) : null;
+        const activeTag = state.avgMode === m.key ? ' <span class="vm-pill">ACTIVE</span>' : "";
+        return `
+          <tr>
+            <td><strong>${m.name}</strong>${m.note}${activeTag}</td>
+            <td>${Number.isFinite(m.spot) ? "$" + m.spot.toFixed(4) : "—"}</td>
+            <td>${bill ? "$" + bill.deliveredPerGal.toFixed(4) : "—"}</td>
+            <td>${bill ? "$" + bill.expectedTotal.toFixed(2) : "—"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const spotSpread = Number.isFinite(minSpot) && Number.isFinite(maxSpot) ? maxSpot - minSpot : 0;
+      const diagNote = hddFellBack
+        ? `<strong>Why values match right now:</strong> Every day in <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> had a mean temperature &ge; 65&deg;F (<strong>0.0 total HDD</strong>), so HDD-Weighted automatically falls back to SMA. Try <em>Winter Peak</em> to see cold-snap weighting diverge.`
+        : `<strong>Active Window Diagnostics:</strong> Lakeway accumulated <strong>${totalHdd.toFixed(1)} HDD</strong> across ${lastResult.days} days, while Mont Belvieu spot ranged from <strong>$${minSpot.toFixed(4)}</strong> to <strong>$${maxSpot.toFixed(4)}/gal</strong> (spread $${spotSpread.toFixed(4)}/gal).`;
+
+      liveHtml = `
+        <p style="margin-top:0;color:#94a3b8;">
+          Live comparison for <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> (${lastResult.days}d &middot; ${lastResult.usageCCF.toFixed(1)} CCF)
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Averaging Mode</th>
+              <th>Commodity ($/gal)</th>
+              <th>Delivered ($/gal)</th>
+              <th>Expected Bill</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <p style="margin:0 0 12px;padding:8px 10px;background:rgba(30,41,59,0.55);border-left:3px solid #38bdf8;border-radius:4px;color:#cbd5e1;">
+          ${diagNote}
+        </p>
+      `;
+    }
+
+    body.innerHTML = `
+      ${liveHtml}
+      <ul class="vm-notes">
+        <li><strong>SMA (<span class="vm-pill">w<sub>i</sub> = 1</span>, equal every day):</strong> Standard utility pass-through index &mdash; treats every day&rsquo;s Mont Belvieu posting equally across the meter-read cycle.</li>
+        <li><strong>Lagging WMA (<span class="vm-pill">w<sub>i</sub> = 1, 2, &hellip;, N</span>, linear ramp):</strong> Gives recent days near the meter-read date the heaviest weight &mdash; captures suppliers pricing toward end-of-cycle replacement cost when wholesale prices are trending up or down.</li>
+        <li><strong>HDD-Weighted (<span class="vm-pill">w<sub>i</sub> = max(0, 65&deg;F &minus; T<sub>mean,i</sub>)</span>):</strong> Because a vapor meter only records cumulative CCF at month-end rather than daily usage, weighting each day&rsquo;s price by Lakeway Heating Degree Days approximates your <em>actual consumption-weighted cost</em> during cold snaps (falling back to SMA if total HDD is zero).</li>
+      </ul>
+    `;
+    backdrop.classList.add("open");
+  }
+
+  function openVarianceModal() {
+    if (!lastResult) recompute();
+    const res = lastResult;
+    let backdrop = document.getElementById("variance-modal-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "variance-modal-backdrop";
+      backdrop.innerHTML = `
+        <div id="variance-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title">
+          <div class="vm-head">
+            <div class="vm-title" id="vm-title">Variance &amp; Tariff Reconciliation Audit</div>
+            <button type="button" class="vm-close" id="vm-close-btn" aria-label="Close">&times;</button>
+          </div>
+          <div id="variance-modal-body"></div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+      backdrop.addEventListener("click", (ev) => {
+        if (ev.target === backdrop) backdrop.classList.remove("open");
+      });
+      document.getElementById("vm-close-btn")?.addEventListener("click", () => {
+        backdrop.classList.remove("open");
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") backdrop.classList.remove("open");
+      });
+    }
+
+    const vmTitle = document.getElementById("vm-title");
+    if (vmTitle) vmTitle.textContent = "Variance & Tariff Reconciliation Audit";
+    const body = document.getElementById("variance-modal-body");
+    if (!res || !state) {
+      body.innerHTML = `<p>Enter valid billing dates and meter reads first to inspect the reconciliation breakdown.</p>`;
+      backdrop.classList.add("open");
+      return;
+    }
+
+    const cuFt = res.usageCCF * 100;
+    const elevFactor = 36.23; // ~800 ft elevation / line pressure reference
+    const elevGal = cuFt / elevFactor;
+    const taxAmtExpected = res.expectedTotal - (res.commoditySubtotal + res.monthlyFee);
+    const hasActual = state.actualTotal !== null && Number.isFinite(state.actualTotal);
+    const v = hasActual ? TariffEngine.variance(res, state.actualTotal) : null;
+
+    if (!hasActual || !v) {
+      body.innerHTML = `
+        <p style="margin-top:0;color:#94a3b8;">
+          Window <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> (${res.days}d &middot; ${state.avgMode})
+        </p>
+        <table>
+          <thead>
+            <tr><th>Line Item</th><th>Active Model</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Metered Usage</td><td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td></tr>
+            <tr><td>Liquid Volume (60&deg;F @ 36.39)</td><td>${res.usageGal.toFixed(3)} gal</td></tr>
+            <tr><td>Commodity (${state.avgMode}) + Adders</td><td>$${res.commodityPerGal.toFixed(4)} + $${(state.transportPerGal + state.distributionPerGal).toFixed(2)} = $${res.deliveredPerGal.toFixed(4)}/gal</td></tr>
+            <tr><td>Vapor Subtotal</td><td>$${res.commoditySubtotal.toFixed(2)}</td></tr>
+            <tr><td>Monthly Meter Fee</td><td>$${res.monthlyFee.toFixed(2)}</td></tr>
+            <tr><td>Tax / Franchise (${(state.taxRate * 100).toFixed(2)}%)</td><td>$${taxAmtExpected.toFixed(2)}</td></tr>
+            <tr class="vm-total"><td>Expected Total</td><td>$${res.expectedTotal.toFixed(2)}</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-bottom:0;color:#cbd5e1;">Enter an <strong>Actual Billed Total ($)</strong> in the Variance Audit box to decompose the exact dollar and $/gal variance.</p>
+      `;
+      backdrop.classList.add("open");
+      return;
+    }
+
+    const actualPreTax = state.actualTotal / (1 + state.taxRate);
+    const actualTax = state.actualTotal - actualPreTax;
+    const actualVapor = actualPreTax - res.monthlyFee;
+    const impliedRateSea = actualVapor / res.usageGal;
+    const impliedRateElev = actualVapor / elevGal;
+
+    const volDeltaGal = elevGal - res.usageGal;
+    const volEffectDollars = volDeltaGal * res.deliveredPerGal;
+    const rateEffectDollars = v.deltaDollars - volEffectDollars;
+    const rateDiffPerGal = impliedRateElev - res.deliveredPerGal;
+
+    body.innerHTML = `
+      <p style="margin-top:0;color:#94a3b8;">
+        Window <span class="vm-pill">${state.beginDate} &rarr; ${state.endDate}</span> (${res.days}d &middot; ${state.avgMode})
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Line Item</th>
+            <th>App Model (${state.avgMode})</th>
+            <th>Actual Statement</th>
+            <th>Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Metered Usage</td>
+            <td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td>
+            <td>${res.usageCCF.toFixed(1)} CCF (${Math.round(cuFt).toLocaleString()} cu. ft.)</td>
+            <td>0</td>
+          </tr>
+          <tr>
+            <td>Liquid Gallons</td>
+            <td>${res.usageGal.toFixed(3)} gal (&divide; 36.39)</td>
+            <td>~${elevGal.toFixed(2)} gal (&divide; 36.23)</td>
+            <td>+${volDeltaGal.toFixed(3)} gal (${fmtSigned(volEffectDollars)})</td>
+          </tr>
+          <tr>
+            <td>Vapor Rate ($/gal)</td>
+            <td>$${res.deliveredPerGal.toFixed(4)} ($${res.commodityPerGal.toFixed(4)} spot + $${(state.transportPerGal + state.distributionPerGal).toFixed(2)})</td>
+            <td>$${impliedRateElev.toFixed(4)} ($${impliedRateSea.toFixed(4)} @ 36.39)</td>
+            <td>${fmtSigned(rateDiffPerGal, 4, "/gal")} (${fmtSigned(rateEffectDollars)})</td>
+          </tr>
+          <tr>
+            <td>Vapor Subtotal</td>
+            <td>$${res.commoditySubtotal.toFixed(2)}</td>
+            <td>$${actualVapor.toFixed(2)}</td>
+            <td>${fmtSigned(actualVapor - res.commoditySubtotal)}</td>
+          </tr>
+          <tr>
+            <td>Monthly Meter Fee</td>
+            <td>$${res.monthlyFee.toFixed(2)}</td>
+            <td>$${res.monthlyFee.toFixed(2)}</td>
+            <td>$0.00</td>
+          </tr>
+          <tr>
+            <td>Tax (${(state.taxRate * 100).toFixed(2)}%)</td>
+            <td>$${taxAmtExpected.toFixed(2)}</td>
+            <td>$${actualTax.toFixed(2)}</td>
+            <td>${fmtSigned(actualTax - taxAmtExpected)}</td>
+          </tr>
+          <tr class="vm-total">
+            <td>Total Bill</td>
+            <td>$${res.expectedTotal.toFixed(2)}</td>
+            <td>$${state.actualTotal.toFixed(2)}</td>
+            <td>${fmtSigned(v.deltaDollars)} (${fmtSigned(v.deltaPerUnit, 2, "/gal")})</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul class="vm-notes">
+        <li><strong>Conversion / Elevation Factor (${fmtSigned(volEffectDollars)}):</strong> Sea-level 60&deg;F conversion (<span class="vm-pill">36.39 cu. ft./gal</span> = ${res.usageGal.toFixed(3)} gal) vs. elevation/pressure-compensated metered vapor (~<span class="vm-pill">36.23 cu. ft./gal</span> = ${elevGal.toFixed(3)} gal) accounts for ${fmtSigned(volEffectDollars)} at $${res.deliveredPerGal.toFixed(4)}/gal.</li>
+        <li><strong>Benchmark &amp; Margin Spread (${fmtSigned(rateEffectDollars)}):</strong> The window's ${state.avgMode} spot average ($${res.commodityPerGal.toFixed(4)}/gal) plus $${(state.transportPerGal + state.distributionPerGal).toFixed(2)}/gal in adders ($${res.deliveredPerGal.toFixed(4)}/gal) differs by ${fmtSigned(rateDiffPerGal, 4, "/gal")} from the implied statement vapor rate ($${impliedRateElev.toFixed(4)}/gal).</li>
+        <li><strong>Why &Delta; $/unit shows ${fmtSigned(v.deltaPerUnit, 2, "/gal")}:</strong> The audit divides the total dollar gap by the model's gallon volume (<span class="vm-pill">${fmtSigned(v.deltaDollars)} &divide; ${res.usageGal.toFixed(3)} gal = ${fmtSigned(v.deltaPerUnit, 4, "/gal")}</span>). Note that the card's <strong>$${res.perGal.toFixed(2)}/gal</strong> readout is the <em>all-in</em> rate including the $${res.monthlyFee.toFixed(2)} monthly meter fee, whereas utility vapor rates exclude fixed fees.</li>
+      </ul>
+    `;
+    backdrop.classList.add("open");
+  }
+
+  function mountVarianceHelpButton() {
+    const existingBtn = document.getElementById("variance-help-btn");
+    if (existingBtn) { existingBtn.onclick = openVarianceModal; return; }
+    const vd = el("ro-variance-d");
+    if (!vd) return;
+    const tile = vd.closest(".ro, .stat, .metric, .card, div");
+    const parent = tile?.parentElement;
+    if (!tile || !parent) return;
+
+    const row = document.createElement("div");
+    row.className = "variance-help-row";
+    row.innerHTML = `<button type="button" id="variance-help-btn" class="variance-help-btn" title="Explain variance &amp; tariff reconciliation" aria-label="Explain variance and tariff reconciliation">?</button>`;
+    parent.insertBefore(row, tile);
+    document.getElementById("variance-help-btn")?.addEventListener("click", openVarianceModal);
+  }
+
+  function init() {
+    const storedProfileKey = storageGet(ACTIVE_PROFILE_STORAGE_KEY);
+    const profileKeyInput = el("user-profile-key");
+    activeProfileKey = normalizeProfileKey(storedProfileKey || profileKeyInput?.value);
+    if (profileKeyInput) profileKeyInput.value = activeProfileKey;
+    storageSet(ACTIVE_PROFILE_STORAGE_KEY, activeProfileKey);
+    state = defaults();
+    writeForm(state);
+    mountVarianceHelpButton();
+    wireButtons();
+    ChartCanvas.init();
+    recompute();
+    if (Object.keys(readProfileOverrides(activeProfileKey)).length > 0) {
+      setProfileStatus(`Loaded saved defaults for "${activeProfileKey}".`, "ok");
+    }
+  }
+
+  return Object.freeze({
+    init, update, recompute, openVarianceModal, openAvgModeModal,
+    saveCurrentAsProfile, resetActiveProfile, switchProfile,
+    impliedMarginFromBill, applyImpliedDistribution,
+    getActiveProfileKey: () => activeProfileKey,
+    getState: () => (state ? { ...state } : null)
+  });
+})();
+
+BillingController.init();
+
+
+function latestFeedObservation(feed) {
+  const rows = Array.isArray(feed?.daily_series) ? feed.daily_series : [];
+  const fred = (Array.isArray(feed?.source_status) ? feed.source_status : [])
+    .find((s) => /fred|DPROPANE/i.test(String(s?.source || "")));
+  const obsCount = Number.isFinite(fred?.observations) ? fred.observations : rows.length;
+  const lastRow = rows[rows.length - 1] || null;
+  let latest = feed?.summary?.latest_observation_date || feed?.latest_observation_date || null;
+  if (!latest && lastRow) {
+    const lastSpot = lastRow.mont_belvieu_usd_per_gal;
+    let i = rows.length - 1;
+    while (i > 0 && rows[i - 1].mont_belvieu_usd_per_gal === lastSpot) i--;
+    latest = rows[i]?.date || lastRow.date;
+  }
+  return { latest: latest || "loaded", obsCount, spot: lastRow?.mont_belvieu_usd_per_gal };
+}
+
+async function refreshPropaneFeed(reason = "Page refreshed") {
+  const badge = document.getElementById("live-feed-badge");
+  const btn = document.getElementById("live-feed-refresh");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "...";
+  }
+  if (badge && reason === "Manual refresh") {
+    badge.textContent = "Feed: checking...";
+  }
+  try {
+    const resp = await fetch("../propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const feed = await resp.json();
+
+    try {
+      MarketFeed.loadLiveFeed(feed);
+      BillingController.recompute();
+    } catch (uiErr) {
+      console.warn("Feed UI sync warning:", uiErr);
+    }
+
+    const { latest, obsCount, spot } = latestFeedObservation(feed);
+    const spotTxt = Number.isFinite(spot) ? ` · MB $${spot.toFixed(3)}/gal` : "";
+    const checkedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (badge) {
+      badge.textContent =
+        reason === "Manual refresh"
+          ? `Feed: ${latest} (${obsCount} obs)${spotTxt} · synced ${checkedAt}`
+          : `Feed: ${latest} (${obsCount} obs)${spotTxt}`;
+    }
+  } catch (err) {
+    if (badge) badge.textContent = "Feed: offline/synthetic";
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Refresh";
+    }
+  }
+}
+
+(() => {
+  const bar = document.createElement("div");
+  bar.style.cssText = "position:fixed;bottom:10px;right:12px;z-index:9999;background:#131926;color:#9fb3c8;border:1px solid #263244;border-radius:6px;padding:6px 10px;font:12px/1.3 monospace;display:flex;gap:8px;align-items:center;";
+  bar.innerHTML = `<span id="live-feed-badge">Feed: loading...</span><button type="button" id="live-feed-refresh" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:2px 7px;cursor:pointer;font:inherit;">Refresh</button>`;
+  document.body.appendChild(bar);
+  document.getElementById("live-feed-refresh")?.addEventListener("click", () => refreshPropaneFeed("Manual refresh"));
+  window.addEventListener("pageshow", (ev) => {
+    if (ev.persisted) refreshPropaneFeed("Page restored");
+  });
+  refreshPropaneFeed("Page refreshed");
+})();
+
+/* ============================================================
+ * Statement import — Worker extraction + localStorage preview.
+ * ============================================================ */
+(() => {
+  const EXTRACT_ENDPOINT = "https://gauss-gemini-proxy.ppsel03.workers.dev/";
+  const LEGACY_GEMINI_KEY_STORAGE = "propane_gemini_api_key";
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
+  const EXTRACT_FIELDS = [
+    "beginDate", "endDate", "beginRead", "endRead", "usageCcf", "transportPerGal",
+    "distributionPerGal", "monthlyFee", "taxRate", "actualTotal",
+    "vaporRatePerGal", "billedGallons", "notes"
+  ];
+  const AUX_FIELDS = new Set(["usageCcf", "vaporRatePerGal", "billedGallons"]);
+  const NUMERIC_FIELDS = [
+    "beginRead", "endRead", "usageCcf", "transportPerGal", "distributionPerGal",
+    "monthlyFee", "taxRate", "actualTotal", "vaporRatePerGal", "billedGallons"
+  ];
+  const EXTRACTION_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD. If no start date is printed, infer 30 days before endDate (for 2026-11-24, 2026-10-25) and say so in notes." },
+      endDate: { type: "STRING", nullable: true, description: "Date printed on the meter-reading/charge line, usually the same line/row as PRES RD. Do not use STMT. DATE or DUE DATE." },
+      beginRead: { type: "NUMBER", nullable: true, description: "Previous meter read (PREV RD) normalized to the app's CCF scale. Example: raw 32900.0 becomes 329.0 when the register is 100x scaled and usage is 11.00 CCF." },
+      endRead: { type: "NUMBER", nullable: true, description: "Present meter read (PRES RD) normalized to the app's CCF scale. Example: raw 34000.0 becomes 340.0 when the register is 100x scaled and usage is 11.00 CCF." },
+      usageCcf: { type: "NUMBER", nullable: true, description: "Printed CCF usage. Use 11.0 when the register shows USAGE 1100 for 11.00 CCF." },
+      transportPerGal: { type: "NUMBER", nullable: true, description: "Transport rate in dollars per gallon only from an explicit transport line; otherwise null. Never use a VAPO or delivered-fuel rate." },
+      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or retail margin in dollars per gallon only from an explicit distribution or margin line; otherwise null. Never use a VAPO or delivered-fuel rate." },
+      monthlyFee: { type: "NUMBER", nullable: true, description: "Monthly, meter, or base charge in dollars." },
+      taxRate: { type: "NUMBER", nullable: true, description: "Tax rate as a decimal fraction, e.g. 0.0625 for 6.25%; 0 if none." },
+      actualTotal: { type: "NUMBER", nullable: true, description: "Total amount due or billed total in dollars." },
+      vaporRatePerGal: { type: "NUMBER", nullable: true, description: "All-in vapor/delivered rate from a VAPO line such as 30.4@2.7200; this is not distribution or transport margin." },
+      billedGallons: { type: "NUMBER", nullable: true, description: "Gallons delivered on the VAPO or delivered-fuel line." },
+      notes: { type: "STRING", nullable: true, description: "Brief notes: raw VAPO line, STMT. DATE and DUE DATE, raw meter reads when rescaled, and any inferred beginDate." }
+    },
+    required: EXTRACT_FIELDS.slice()
+  };
+  const EXTRACTION_PROMPT = [
+    "Extract residential propane billing fields from this statement.",
+    "Return only JSON that matches the response schema.",
+    "Dates must be YYYY-MM-DD. Meter reads and usageCcf are in CCF.",
+    "Find the meter-reading/charge line. PRES RD is the present meter read and PREV RD is the previous meter read.",
+    "Use the date printed on the meter-reading/charge line, usually the same line/row as PRES RD, as endDate. Do not use STMT. DATE or DUE DATE as endDate.",
+    "Record any STMT. DATE and DUE DATE in notes so they are clearly distinguished from the meter-read date.",
+    "If no explicit billing-period start date is printed, infer beginDate by subtracting 30 days from endDate. For endDate 2026-11-24, beginDate is 2026-10-25.",
+    "Keep the inferred beginDate in the same year as endDate unless endDate is in January; do not subtract a full year.",
+    "State in notes that beginDate was inferred because no billing-period start date was printed on the statement.",
+    "Normalize PRES RD and PREV RD to the app's CCF scale when the printed register is clearly scaled 100x, using the printed usageCcf.",
+    "Example: PRES RD 34000.0, PREV RD 32900.0, and USAGE 1100 mean endRead 340.0, beginRead 329.0, and usageCcf 11.0, because the usage is 11.00 CCF.",
+    "Preserve the raw printed PRES RD and PREV RD values in notes whenever you rescale them, and do not return null for beginRead/endRead when those values are present.",
+    "Record the raw VAPO line in notes, for example 'VAPO: 30.4@2.7200 = $82.58'.",
+    "You may also set billedGallons and vaporRatePerGal from that VAPO line so the app can back-solve a suggested margin.",
+    "Set distributionPerGal and transportPerGal only from explicit tariff, transport, distribution, or margin lines. Otherwise return null; never assign a VAPO/delivered-fuel rate to either field.",
+    "monthlyFee and actualTotal are dollars.",
+    "taxRate must be a decimal fraction: 6.25% becomes 0.0625; use 0 if no tax or exempt.",
+    "Derive monthlyFee or actualTotal from line items only when needed; otherwise use null.",
+    "Use null only for fields that are genuinely missing or illegible; do not guess.",
+    "Keep notes brief and include any low-confidence, missing, raw VAPO, date, or meter-scaling details."
+  ].join(" ");
+
+  const fileInput = document.getElementById("bill-file-input");
+  const preview = document.getElementById("bill-json-preview");
+  const extractBtn = document.getElementById("extract-bill-btn");
+  const applyBtn = document.getElementById("apply-bill-json-btn");
+  const saveDefaultBtn = document.getElementById("save-extracted-default-btn");
+  const applyImpliedBtn = document.getElementById("apply-implied-margin-btn");
+  const statusEl = document.getElementById("bill-import-status");
+  const impliedStatusEl = document.getElementById("implied-margin-status");
+  if (!fileInput || !preview || !extractBtn || !applyBtn || !saveDefaultBtn || !applyImpliedBtn) return;
+
+  let busy = false;
+  let lastImpliedMargin = null;
+
+  function setImportStatus(message, kind = "") {
+    if (!statusEl) return;
+    statusEl.textContent = message || "";
+    statusEl.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function setImpliedStatus(message, kind = "") {
+    if (!impliedStatusEl) return;
+    impliedStatusEl.textContent = message || "";
+    impliedStatusEl.className = "import-status" + (kind ? ` ${kind}` : "");
+  }
+
+  function resetImpliedMargin() {
+    lastImpliedMargin = null;
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = "Use Implied Margin";
+    setImpliedStatus("");
+  }
+
+  function computeImpliedMargin(values) {
+    lastImpliedMargin = null;
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = "Use Implied Margin";
+    const state = BillingController.getState?.();
+    if (!state) {
+      setImpliedStatus("Could not read current billing state.", "err");
+      return null;
+    }
+    const begin = state.beginDate;
+    const end = state.endDate;
+    if (!begin || !end) {
+      setImpliedStatus("Apply valid billing dates before back-solving the margin.", "err");
+      return null;
+    }
+    const avgMode = state.avgMode || "SMA";
+    let spot = MarketFeed.averageOver(begin, end, avgMode);
+    if (spot === null && avgMode === "HDD") spot = MarketFeed.averageOver(begin, end, "SMA");
+    if (!Number.isFinite(spot)) {
+      setImpliedStatus("Market spot average is unavailable for this billing window.", "err");
+      return null;
+    }
+
+    const billedGallons = Number.isFinite(values.billedGallons) && values.billedGallons > 0
+      ? values.billedGallons
+      : null;
+    const usageCcf = Number.isFinite(state.endRead) && Number.isFinite(state.beginRead)
+      ? state.endRead - state.beginRead
+      : null;
+    const convertedGallons = Number.isFinite(usageCcf) && usageCcf > 0
+      ? usageCcf * Conversions.GAL_PER_CCF
+      : null;
+    const gallons = convertedGallons || billedGallons;
+    if (!Number.isFinite(gallons) || gallons <= 0) {
+      setImpliedStatus("Need billed gallons or valid CCF usage to back-solve the margin.", "err");
+      return null;
+    }
+
+    const actual = Number.isFinite(values.actualTotal)
+      ? values.actualTotal
+      : (Number.isFinite(state.actualTotal) ? state.actualTotal : null);
+    const monthly = Number.isFinite(values.monthlyFee)
+      ? values.monthlyFee
+      : (Number.isFinite(state.monthlyFee) ? state.monthlyFee : 0);
+    const transport = Number.isFinite(state.transportPerGal) ? state.transportPerGal : 0.14;
+
+    let allInRate = null;
+    let basis = "";
+    let margin = null;
+    if (Number.isFinite(actual)) {
+      allInRate = Math.max(0, actual - monthly) / gallons;
+      basis = "bill total";
+      margin = BillingController.impliedMarginFromBill({
+        ...state,
+        actualTotal: actual,
+        monthlyFee: monthly,
+        transportPerGal: transport,
+      }, spot);
+    } else if (Number.isFinite(values.vaporRatePerGal)) {
+      allInRate = values.vaporRatePerGal;
+      basis = "VAPO rate";
+      margin = allInRate - spot - transport;
+    }
+    if (!Number.isFinite(allInRate)) {
+      setImpliedStatus("Need a VAPO rate or actual bill total to back-solve the margin.", "err");
+      return null;
+    }
+    if (!Number.isFinite(margin)) {
+      setImpliedStatus("Could not calculate an implied margin.", "err");
+      return null;
+    }
+    margin = Math.round(margin * 1e4) / 1e4;
+
+    lastImpliedMargin = margin;
+    const gallonNote = convertedGallons ? `${convertedGallons.toFixed(3)} converted gal` : `${billedGallons.toFixed(2)} billed gal`;
+    const explicitDist = Number.isFinite(values?.distributionPerGal);
+    if (!explicitDist) {
+      BillingController.applyImpliedDistribution(margin);
+      applyImpliedBtn.disabled = true;
+      applyImpliedBtn.textContent = `Applied Implied Margin ($${margin.toFixed(4)}/gal)`;
+      setImpliedStatus(
+        `Implied Dist. Margin $${margin.toFixed(4)}/gal applied. Configured: $${margin.toFixed(4)}/gal · Spot: $${spot.toFixed(4)} (${avgMode}) · ${gallonNote}.`,
+        "ok"
+      );
+      return margin;
+    }
+
+    applyImpliedBtn.disabled = false;
+    applyImpliedBtn.textContent = `Use Implied Margin ($${margin.toFixed(4)}/gal)`;
+    const configured = Number.isFinite(state.distributionPerGal)
+      ? ` Configured: $${state.distributionPerGal.toFixed(4)}/gal.`
+      : "";
+    setImpliedStatus(
+      `Back-solve: $${allInRate.toFixed(4)}/gal ${basis} − $${spot.toFixed(4)} spot (${avgMode}) − $${transport.toFixed(2)} transport = $${margin.toFixed(4)}/gal implied distribution, using ${gallonNote}.${configured} Review before applying.`,
+      "ok"
+    );
+    return margin;
+  }
+
+  try { localStorage.removeItem(LEGACY_GEMINI_KEY_STORAGE); } catch {}
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes)) return "unknown size";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function fileMime(file) {
+    const type = String(file.type || "").toLowerCase();
+    if (ALLOWED_MIME.has(type)) return type === "image/jpg" ? "image/jpeg" : type;
+    const name = String(file.name || "").toLowerCase();
+    if (name.endsWith(".pdf")) return "application/pdf";
+    if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+    if (name.endsWith(".png")) return "image/png";
+    if (name.endsWith(".webp")) return "image/webp";
+    return "";
+  }
+
+  function toNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      const isPercent = trimmed.endsWith("%");
+      const parsed = Number(trimmed.replace(/[$,%\s,]/g, ""));
+      if (!Number.isFinite(parsed)) return null;
+      return isPercent ? parsed / 100 : parsed;
+    }
+    return null;
+  }
+
+  function isoFromParts(year, month, day) {
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return null;
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function normalizeDate(value) {
+    if (typeof value !== "string") return null;
+    const text = value.trim();
+    const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) return isoFromParts(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    const us = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+    if (us) {
+      let year = Number(us[3]);
+      if (year < 100) year += 2000;
+      return isoFromParts(year, Number(us[1]), Number(us[2]));
+    }
+    return null;
+  }
+
+  function shiftDaysIso(iso, offset) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) return null;
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function appendNote(existing, note) {
+    const current = typeof existing === "string" ? existing.trim() : "";
+    return current ? `${current} ${note}` : note;
+  }
+
+  function normalizeMeterScale(out) {
+    if (!Number.isFinite(out.beginRead) || !Number.isFinite(out.endRead)) return;
+    const delta = out.endRead - out.beginRead;
+    if (!(delta > 0)) return;
+
+    const usage = Number.isFinite(out.usageCcf) && out.usageCcf > 0 ? out.usageCcf : null;
+    let factor = null;
+    if (usage) {
+      const ratio = delta / usage;
+      if (Math.abs(ratio - 100) <= 0.5) factor = 100;
+    }
+    if (!factor && usage && Math.min(out.beginRead, out.endRead) >= 10000
+      && delta >= 1000 && Math.abs(delta - usage) <= 0.01 && delta % 100 === 0) {
+      factor = 100;
+      out.usageCcf = usage / 100;
+    }
+    if (!factor && !usage && Math.min(out.beginRead, out.endRead) >= 10000 && delta >= 100 && delta % 100 === 0) {
+      factor = 100;
+    }
+
+    if (factor === 100) {
+      const rawBegin = out.beginRead;
+      const rawEnd = out.endRead;
+      out.beginRead = rawBegin / 100;
+      out.endRead = rawEnd / 100;
+      out.notes = appendNote(
+        out.notes,
+        `Raw meter register: PREV RD ${rawBegin.toFixed(1)}, PRES RD ${rawEnd.toFixed(1)}; normalized 100x to ${out.beginRead.toFixed(1)} and ${out.endRead.toFixed(1)} CCF.`
+      );
+    } else if (usage && usage >= 100 && Math.abs(usage / 100 - delta) <= 0.01) {
+      out.usageCcf = usage / 100;
+    }
+  }
+
+  function normalizeExtracted(raw) {
+    const out = {};
+    for (const field of EXTRACT_FIELDS) out[field] = null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+
+    for (const field of ["beginDate", "endDate"]) {
+      out[field] = normalizeDate(raw[field]);
+    }
+    for (const field of NUMERIC_FIELDS) {
+      const value = toNumber(raw[field]);
+      out[field] = value !== null && value >= 0 ? value : null;
+    }
+    if (typeof raw.notes === "string" && raw.notes.trim()) out.notes = raw.notes.trim();
+
+    if (out.endDate) {
+      const endMs = Date.parse(`${out.endDate}T00:00:00Z`);
+      const beginMs = out.beginDate ? Date.parse(`${out.beginDate}T00:00:00Z`) : NaN;
+      const spanDays = Number.isFinite(beginMs) ? Math.round((endMs - beginMs) / 86400000) : null;
+      const inferredBegin = /beginDate[^.]{0,80}inferred|inferred[^.]{0,80}beginDate|no (?:explicit )?(?:billing[- ]period )?start date/i
+        .test(out.notes || "");
+      if (!out.beginDate || (inferredBegin && (spanDays === null || spanDays <= 0 || spanDays > 45))) {
+        out.beginDate = shiftDaysIso(out.endDate, -30);
+        if (out.beginDate) {
+          out.notes = appendNote(
+            out.notes,
+            `beginDate inferred as ${out.beginDate} (30 days before endDate ${out.endDate}); no billing-period start date was printed on the statement.`
+          );
+        }
+      }
+    }
+
+    normalizeMeterScale(out);
+
+    const vapoRate = out.vaporRatePerGal;
+    if (Number.isFinite(vapoRate)) {
+      let ignored = false;
+      if (out.transportPerGal === vapoRate) {
+        out.transportPerGal = null;
+        ignored = true;
+      }
+      if (out.distributionPerGal === vapoRate) {
+        out.distributionPerGal = null;
+        ignored = true;
+      }
+      if (ignored) {
+        out.notes = appendNote(
+          out.notes,
+          `VAPO rate $${vapoRate.toFixed(4)}/gal was excluded from transportPerGal/distributionPerGal.`
+        );
+      }
+      const hasRawVapoLine = /\bvapo\b[^\n]{0,100}(?:@|\bat\b)/i.test(out.notes || "");
+      if (!hasRawVapoLine) {
+        const qty = Number.isFinite(out.billedGallons) ? String(out.billedGallons) : "?";
+        out.notes = appendNote(out.notes, `Raw VAPO line: ${qty}@${vapoRate}.`);
+      }
+    } else if (Number.isFinite(out.billedGallons)) {
+      const hasRawVapoLine = /\bvapo\b[^\n]{0,100}(?:@|\bat\b)/i.test(out.notes || "");
+      if (!hasRawVapoLine) out.notes = appendNote(out.notes, `Raw VAPO line: ${out.billedGallons}@? (rate not extracted).`);
+    }
+
+    return out;
+  }
+
+  function writePreview(values) {
+    preview.value = JSON.stringify(values, null, 2);
+  }
+
+  function parsePreview() {
+    const text = preview.value.trim();
+    if (!text) {
+      setImportStatus("Paste extracted JSON or run Extract from Bill first.", "err");
+      return null;
+    }
+    try {
+      return normalizeExtracted(JSON.parse(text));
+    } catch (err) {
+      setImportStatus(`Invalid JSON: ${err.message}`, "err");
+      return null;
+    }
+  }
+
+  function applyToForm(values) {
+    const patch = {};
+    for (const field of [
+      "beginDate", "endDate", "beginRead", "endRead", "transportPerGal",
+      "distributionPerGal", "monthlyFee", "taxRate", "actualTotal"
+    ]) {
+      if (values[field] !== null && values[field] !== undefined) patch[field] = values[field];
+    }
+    const count = Object.keys(patch).length;
+    if (count) BillingController.update(patch);
+    return count;
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || "");
+        const comma = result.indexOf(",");
+        if (comma < 0) reject(new Error("Could not read file data."));
+        else resolve(result.slice(comma + 1));
+      };
+      reader.onerror = () => reject(reader.error || new Error("Could not read file."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    resetImpliedMargin();
+    if (!file) { setImportStatus(""); return; }
+    setImportStatus(`Selected ${file.name} (${formatBytes(file.size)}). Click Extract from Bill.`);
+  });
+
+  extractBtn.addEventListener("click", async () => {
+    if (busy) return;
+    resetImpliedMargin();
+    const file = fileInput.files?.[0];
+    if (!file) {
+      setImportStatus("Choose a PDF or image file first.", "err");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setImportStatus(`File is too large (${formatBytes(file.size)}). Maximum is 10 MB.`, "err");
+      return;
+    }
+    const mime = fileMime(file);
+    if (!mime) {
+      setImportStatus("Unsupported file type. Use PDF, JPG, PNG, or WEBP.", "err");
+      return;
+    }
+
+    busy = true;
+    extractBtn.disabled = true;
+    try {
+      setImportStatus("Reading file…");
+      const base64 = await readFileAsBase64(file);
+      setImportStatus("Extracting fields…");
+      const body = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: EXTRACTION_PROMPT },
+            { inline_data: { mime_type: mime, data: base64 } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0,
+          response_mime_type: "application/json",
+          responseSchema: EXTRACTION_SCHEMA
+        }
+      };
+      const resp = await fetch(EXTRACT_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      let data;
+      try {
+        data = await resp.json();
+      } catch {
+        throw new Error(`Extraction service returned non-JSON (HTTP ${resp.status}).`);
+      }
+      if (!resp.ok || data.error) {
+        const detail = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        throw new Error(`Extraction error: ${detail}`);
+      }
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .map((part) => part.text || "")
+        .join("")
+        .trim();
+      if (!text) throw new Error("Extraction service returned no extraction text.");
+      let parsed;
+      try {
+        parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim());
+      } catch {
+        throw new Error("Extraction service returned malformed JSON. Try a clearer scan or paste the JSON manually.");
+      }
+      const values = normalizeExtracted(parsed);
+      writePreview(values);
+      const applied = applyToForm(values);
+      const missing = EXTRACT_FIELDS
+        .filter((field) => field !== "notes" && !AUX_FIELDS.has(field) && values[field] === null)
+        .length;
+      const implied = computeImpliedMargin(values);
+      const impliedApplied = !Number.isFinite(values.distributionPerGal) && Number.isFinite(implied);
+      setImportStatus(
+        `Extracted and applied ${applied} field(s).${impliedApplied ? ` Implied distribution margin $${implied.toFixed(4)}/gal applied.` : ""}${missing ? ` ${missing} field(s) are null; review the JSON.` : ""} Review the form before saving.`,
+        "ok"
+      );
+    } catch (err) {
+      setImportStatus(err?.message || String(err), "err");
+    } finally {
+      busy = false;
+      extractBtn.disabled = false;
+    }
+  });
+
+  applyBtn.addEventListener("click", () => {
+    const values = parsePreview();
+    if (!values) return;
+    writePreview(values);
+    const applied = applyToForm(values);
+    setImportStatus(
+      applied ? `Applied ${applied} non-null field(s) from the JSON preview.` : "JSON has no non-null fields to apply.",
+      applied ? "ok" : "err"
+    );
+    if (applied) computeImpliedMargin(values);
+    else resetImpliedMargin();
+  });
+
+  saveDefaultBtn.addEventListener("click", () => {
+    const values = parsePreview();
+    if (!values) return;
+    const applied = applyToForm(values);
+    if (!applied) {
+      setImportStatus("Extract or paste non-null JSON before saving a default.", "err");
+      return;
+    }
+    const { profileKey, saved } = BillingController.saveCurrentAsProfile();
+    setImportStatus(
+      saved ? `Saved extracted values as defaults for "${profileKey}".` : `Could not save defaults for "${profileKey}" (storage unavailable).`,
+      saved ? "ok" : "err"
+    );
+  });
+
+  applyImpliedBtn.addEventListener("click", () => {
+    if (!Number.isFinite(lastImpliedMargin)) return;
+    const applied = lastImpliedMargin;
+    BillingController.applyImpliedDistribution(applied);
+    applyImpliedBtn.disabled = true;
+    applyImpliedBtn.textContent = `Applied Implied Margin ($${applied.toFixed(4)}/gal)`;
+    setImportStatus(`Applied implied distribution margin $${applied.toFixed(4)}/gal. Save the profile if you want to keep it.`, "ok");
+    setImpliedStatus(`Applied $${applied.toFixed(4)}/gal to Distribution Margin.`, "ok");
+  });
+})();
+</script>
+
+<div id="appUpdateBanner" style="display:none;" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  if (!meta || !banner) return;
+
+  const CURRENT_VERSION = meta.content.trim();
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hideBubble() {
+    banner.style.setProperty('display', 'none', 'important');
+  }
+
+  function showBubble() {
+    if (dismissed) return;
+    banner.style.setProperty('display', 'flex', 'important');
+  }
+
+  hideBubble();
+
+  function reloadFresh(ver) {
+    dismissed = true;
+    hideBubble();
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver || CURRENT_VERSION);
+    url.searchParams.set('_cb', String(Date.now()));
+    window.location.replace(url.toString());
+  }
+
+  if (nowBtn) {
+    nowBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      reloadFresh(latestVersion);
+    });
+  }
+
+  if (laterBtn) {
+    laterBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      dismissed = true;
+      hideBubble();
+    });
+  }
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const resp = await fetch(`${window.location.pathname}?_chk=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const htmlText = await resp.text();
+      const match = htmlText.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (!match) return;
+      const remoteVer = match[1].trim();
+      if (remoteVer && remoteVer !== CURRENT_VERSION) {
+        latestVersion = remoteVer;
+        showBubble();
+      } else {
+        hideBubble();
+      }
+    } catch (_) {
+      // Ignore transient network errors
+    }
+  }
+
+  checkForUpdate();
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+})();
+</script>
+
+<section id="economist-report" class="econ-verdict-card" aria-label="100x Economist Overcharge Audit">
+  <div class="econ-verdict-top">
+    <div>
+      <strong>100x Economist Overcharge Audit</strong>
+      <span id="econ-cycle-meta" style="color:#94a3b8;font-size:12px;margin-left:8px;"></span>
+    </div>
+    <span id="econ-verdict-badge" class="econ-badge econ-badge-fair">Awaiting Bill</span>
+  </div>
+  <div id="econ-verdict-summary" style="font-size:13px;color:#e2e8f0;line-height:1.45;"></div>
+  <div id="econ-kpis" class="econ-grid"></div>
+  <div id="econ-stack-wrap"></div>
+  <div id="econ-history-wrap"></div>
+  <div class="econ-actions">
+    <button type="button" id="econ-save-cycle-btn" class="econ-btn">Save Cycle to Audit Log</button>
+    <button type="button" id="econ-export-json-btn" class="econ-btn">Download Economist Report (JSON)</button>
+  </div>
+</section>
+
+<button id="askBillPill" type="button">✦ Ask Propane</button>
+<button id="askBillUnhide" type="button" title="Unhide billing assistant">✦ Unhide Assistant</button>
+<div id="askBillBox" role="dialog" aria-label="Propane Billing Assistant">
+  <div class="ag-head">
+    <span>✦ Propane Billing Assistant</span>
+    <div class="ag-actions">
+      <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
+      <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
+      <button type="button" class="ag-close" id="agClose" title="Close">×</button>
+    </div>
+  </div>
+  <div class="ag-quote" id="agQuote"></div>
+  <div id="agThread"></div>
+  <textarea id="agInput" placeholder="Ask about this bill, benchmark, or variance… (Enter to send, Shift+Enter for newline)"></textarea>
+  <div class="ag-foot">
+    <span class="ag-hint" id="agHint">Continuous session thread</span>
+    <button type="button" class="ag-send" id="agSend">Ask ✦</button>
+  </div>
+</div>
+<script>
+(() => {
+  const ASK_ENDPOINT = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const SLOP_RE = /(Carl Friedrich Gauss|\bGauss\b|Disquisitiones|quadratic residues?|number theory|da_gauss|electromagnetics?|\bGemini\b)/i;
+  const pill = document.getElementById('askBillPill');
+  const unhideBtn = document.getElementById('askBillUnhide');
+  const box = document.getElementById('askBillBox');
+  const quoteEl = document.getElementById('agQuote');
+  const threadEl = document.getElementById('agThread');
+  const inputEl = document.getElementById('agInput');
+  const sendBtn = document.getElementById('agSend');
+  const hideBtn = document.getElementById('agHide');
+  const clearBtn = document.getElementById('agClear');
+  const closeBtn = document.getElementById('agClose');
+  const hintEl = document.getElementById('agHint');
+  if (!pill || !box) return;
+
+  let selectedText = '';
+  let lastRect = null;
+  let isHidden = false;
+  const chatHistory = [];
+
+  function getActiveContext() {
+    const txt = (id) => (document.getElementById(id)?.textContent || '').replace(/\s+/g, ' ').trim();
+    const val = (id) => (document.getElementById(id)?.value || '').trim();
+    const title = document.querySelector('header h1')?.textContent.trim() || document.title;
+    const lines = [title];
+
+    const begin = val('begin-date');
+    const end = val('end-date');
+    if (begin || end) lines.push(`Billing window: ${begin} → ${end}`);
+
+    const activeAvg = document.querySelector('#avg-row button.active')?.dataset.avg;
+    if (activeAvg) lines.push(`Averaging mode: ${activeAvg}`);
+
+    const beginRead = val('begin-read');
+    const endRead = val('end-read');
+    if (beginRead || endRead) lines.push(`Meter reads: ${beginRead || '—'} → ${endRead || '—'} CCF`);
+
+    const tariff = [
+      ['Transport', val('transport-gal')],
+      ['Distribution margin', val('distribution-gal')],
+      ['Monthly fee', val('monthly-fee')],
+      ['Tax rate', val('tax-rate')],
+    ].filter(([, v]) => v !== '').map(([k, v]) => `${k}: ${v}`).join('; ');
+    if (tariff) lines.push(`Tariff: ${tariff}`);
+
+    const actual = val('actual-total');
+    if (actual) lines.push(`Actual billed total: $${actual}`);
+
+    const readouts = [
+      ['Usage', 'ro-usage'], ['$/CCF', 'ro-perccf'], ['$/gal', 'ro-pergal'],
+      ['$/Therm', 'ro-pertherm'], ['Price/day', 'ro-perday'], ['Expected total', 'ro-total'],
+      ['Variance $', 'ro-variance-d'], ['Variance $/gal', 'ro-variance-u'],
+    ].map(([k, id]) => [k, txt(id)]).filter(([, v]) => v && v !== '—');
+    if (readouts.length) {
+      lines.push(`Results: ${readouts.map(([k, v]) => `${k}: ${v}`).join(' | ')}`);
+    }
+
+    const meta = txt('econ-cycle-meta');
+    const verdict = txt('econ-verdict-badge');
+    const summary = txt('econ-verdict-summary');
+    if (meta || verdict || summary) {
+      lines.push(`Audit: ${[meta, verdict, summary].filter(Boolean).join(' — ')}`);
+    }
+
+    const feed = txt('live-feed-badge');
+    if (feed) lines.push(`Market feed: ${feed}`);
+
+    return lines.join('\n');
+  }
+
+  function positionNearRect(el, rect, offsetY = 8) {
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 140;
+    const h = el.offsetHeight || 38;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let top = rect.top - h - offsetY;
+    if (top < 12) top = Math.min(window.innerHeight - h - 12, rect.bottom + offsetY);
+    el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function latexToPlain(body) {
+    let s = body;
+    s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\operatorname\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\\Delta/g, 'Δ');
+    s = s.replace(/\\delta/g, 'δ');
+    s = s.replace(/\\approx/g, '≈');
+    s = s.replace(/\\neq/g, '≠');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\le/g, '≤');
+    s = s.replace(/\\ge/g, '≥');
+    s = s.replace(/\\rightarrow/g, '→');
+    s = s.replace(/\\to/g, '→');
+    s = s.replace(/\\%/g, '%');
+    s = s.replace(/\\\$/g, '$');
+    s = s.replace(/\\left|\\right/g, '');
+    s = s.replace(/\\[,;:!]/g, ' ');
+    s = s.replace(/\\ /g, ' ');
+    s = s.replace(/\\\\/g, ' ');
+    s = s.replace(/[{}]/g, '');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function stripMath(md) {
+    const stashed = [];
+    const stash = (body) => {
+      stashed.push(latexToPlain(body));
+      return `\u0000AGMATH${stashed.length - 1}\u0000`;
+    };
+    let out = md;
+    out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/\\\(([\s\S]*?)\\\)/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/(^|[^\\])\$((?:\\.|[^$\\\n])+?)\$/g, (match, pre, body) => {
+      const plainNumber = /^\s*[+\-−]?\d[\d,.]*\s*%?\s*$/.test(body);
+      const mathy = /[\\^_=<>]/.test(body) || /[+\-−×÷*/]/.test(body) || plainNumber;
+      return pre + (mathy ? stash(body) : `$${body}$`);
+    });
+    return out.replace(/\u0000AGMATH(\d+)\u0000/g, (_, i) => stashed[Number(i)]);
+  }
+
+  function inlineMarkdown(str) {
+    return str
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
+  function formatReplyHtml(md) {
+    const safe = escapeHtml(stripMath(md)).replace(/\r\n/g, '\n');
+    const out = [];
+    let inList = false;
+    const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+    for (const rawLine of safe.split('\n')) {
+      const line = rawLine.trim();
+      if (!line) { closeList(); continue; }
+      const heading = line.match(/^#{1,6}\s+(.+)$/);
+      if (heading) {
+        closeList();
+        out.push(`<h4>${inlineMarkdown(heading[1])}</h4>`);
+        continue;
+      }
+      const bullet = line.match(/^[*•\-]\s+(.+)$/);
+      if (bullet) {
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push(`<li>${inlineMarkdown(bullet[1])}</li>`);
+        continue;
+      }
+      const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+      if (numbered) {
+        if (!inList) { out.push('<ul class="ag-numbered">'); inList = true; }
+        out.push(`<li>${inlineMarkdown(numbered[1])}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<p>${inlineMarkdown(line)}</p>`);
+    }
+    closeList();
+    return out.join('');
+  }
+
+  function appendMessage(role, text, isError = false) {
+    const div = document.createElement('div');
+    div.className = `ag-msg ${isError ? 'err' : role}`;
+    if (role === 'model' && !isError) {
+      div.innerHTML = formatReplyHtml(text);
+    } else {
+      div.textContent = text;
+    }
+    threadEl.appendChild(div);
+    threadEl.scrollTop = threadEl.scrollHeight;
+    return div;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 2 || !sel.rangeCount) {
+      pill.style.display = 'none';
+      return;
+    }
+    const anchorNode = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode);
+    if (anchorNode && box.contains(anchorNode)) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      pill.style.display = 'none';
+      return;
+    }
+    selectedText = txt;
+    lastRect = rect;
+    pill.textContent = '✦ Ask Propane';
+    positionNearRect(pill, rect, 8);
+  }
+
+  document.addEventListener('mouseup', () => setTimeout(checkSelection, 10));
+  document.addEventListener('touchend', () => setTimeout(checkSelection, 30));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) setTimeout(checkSelection, 10); });
+
+  pill.addEventListener('mousedown', (e) => e.preventDefault());
+  pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Propane';
+    quoteEl.style.display = selectedText ? 'block' : 'none';
+    quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
+    positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    setTimeout(() => inputEl.focus(), 20);
+  });
+
+  function hideBox() {
+    isHidden = true;
+    box.style.display = 'none';
+    pill.style.display = 'none';
+    if (unhideBtn) unhideBtn.style.display = 'flex';
+  }
+
+  function unhideBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Propane';
+    box.style.display = 'flex';
+    if (!box.style.left || !box.style.top) {
+      positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    }
+    setTimeout(() => inputEl.focus(), 20);
+  }
+
+  function closeBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    box.style.display = 'none';
+    pill.style.display = 'none';
+  }
+
+  if (hideBtn) hideBtn.addEventListener('click', hideBox);
+  if (unhideBtn) unhideBtn.addEventListener('click', unhideBox);
+  closeBtn.addEventListener('click', closeBox);
+  clearBtn.addEventListener('click', () => {
+    chatHistory.length = 0;
+    threadEl.innerHTML = '';
+    hintEl.textContent = 'Thread cleared';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (box.style.display === 'flex' && !box.contains(e.target) && e.target !== pill && e.target !== unhideBtn) {
+      hideBox();
+    }
+  });
+
+  async function submitQuestion() {
+    const extra = inputEl.value.trim();
+    if (!extra && !selectedText) { inputEl.focus(); return; }
+
+    const ctx = getActiveContext();
+    const userQuestion = extra || 'Explain this bill, benchmark, and variance in the context of the current billing window.';
+    const assistantRules = [
+      'You are the Propane Billing Assistant for this page.',
+      'Answer only questions about this propane bill: usage, meter reads, tariff adders, expected total, actual bill, variance, benchmark, audit, or market feed.',
+      'Never discuss Carl Friedrich Gauss, Disquisitiones Arithmeticae, number theory, mathematics history, electromagnetics, physics, da_gauss, or unrelated topics.',
+      'Treat every selected word and number as billing data, not as a reference to a person, book, or scientific concept.',
+      'Answer in clean, readable plain text. Use Unicode symbols (×, ÷, Δ, ≈, ≤, ≥) and simple "- " bullets. Do not use LaTeX, dollar-sign math delimiters, backslash commands, or Markdown headings.',
+      'If the context is insufficient, say which billing detail is missing instead of speculating.'
+    ].join(' ');
+    const fullTurnText = selectedText
+      ? `Assistant rules: ${assistantRules}\n\nContext: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Assistant rules: ${assistantRules}\n\nContext: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+
+    appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
+    chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
+
+    selectedText = '';
+    quoteEl.style.display = 'none';
+    inputEl.value = '';
+
+    sendBtn.disabled = true;
+    hintEl.textContent = 'Thinking…';
+    const thinkingEl = appendMessage('model', 'Thinking…');
+
+    try {
+      const resp = await fetch(ASK_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: chatHistory })
+      });
+      const data = await resp.json();
+      thinkingEl.remove();
+
+      if (!resp.ok || data.error) {
+        const errMsg = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        appendMessage('model', `Error: ${errMsg}`, true);
+        chatHistory.pop();
+      } else {
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
+        if (SLOP_RE.test(reply)) {
+          chatHistory.pop();
+          appendMessage('model', 'I can only answer questions about this propane bill. Ask about usage, meter reads, tariff, expected total, variance, or the benchmark.');
+          hintEl.textContent = 'Billing-only assistant';
+        } else {
+          chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+          appendMessage('model', reply);
+          hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+        }
+      }
+    } catch (err) {
+      thinkingEl.remove();
+      appendMessage('model', `Network error: ${err.message}`, true);
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', submitQuestion);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitQuestion();
+    } else if (e.key === 'Escape') {
+      hideBox();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
