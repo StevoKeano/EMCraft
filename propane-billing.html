@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.201643">
+  <meta name="app-version" content="2026.12.10.203011">
 </head>
 <body>
 <header>
@@ -637,7 +637,7 @@
 
     <section class="panel" id="import-panel" style="margin-top:12px">
       <h2>Statement Import &amp; Per-User Defaults</h2>
-      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the PRES RD date for the end date, normalizes PRES RD/PREV RD to CCF, captures VAPO as an all-in rate, and fills only fields it can read. The app can back-solve a suggested distribution margin for review.</p>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the meter-reading/charge line date for the end date, normalizes scaled PRES RD/PREV RD registers to CCF, records the raw VAPO line in notes, and fills only fields it can read. The app can back-solve a suggested distribution margin for review.</p>
       <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
       <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
       <div class="btnrow">
@@ -647,7 +647,7 @@
         <button type="button" id="apply-implied-margin-btn" disabled>Use Implied Margin</button>
       </div>
       <label class="field" for="bill-json-preview">JSON Paste / Preview</label>
-      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;vaporRatePerGal&quot;: null,&#10;  &quot;billedGallons&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
+      <textarea id="bill-json-preview" spellcheck="false" placeholder="{&#10;  &quot;beginDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;endDate&quot;: &quot;YYYY-MM-DD&quot;,&#10;  &quot;beginRead&quot;: null,&#10;  &quot;endRead&quot;: null,&#10;  &quot;usageCcf&quot;: null,&#10;  &quot;transportPerGal&quot;: null,&#10;  &quot;distributionPerGal&quot;: null,&#10;  &quot;monthlyFee&quot;: null,&#10;  &quot;taxRate&quot;: null,&#10;  &quot;actualTotal&quot;: null,&#10;  &quot;vaporRatePerGal&quot;: null,&#10;  &quot;billedGallons&quot;: null,&#10;  &quot;notes&quot;: null&#10;}"></textarea>
       <div class="import-status" id="bill-import-status" role="status" aria-live="polite"></div>
       <div class="import-status" id="implied-margin-status" role="status" aria-live="polite"></div>
     </section>
@@ -2323,51 +2323,55 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
   const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
   const EXTRACT_FIELDS = [
-    "beginDate", "endDate", "beginRead", "endRead", "transportPerGal",
+    "beginDate", "endDate", "beginRead", "endRead", "usageCcf", "transportPerGal",
     "distributionPerGal", "monthlyFee", "taxRate", "actualTotal",
     "vaporRatePerGal", "billedGallons", "notes"
   ];
-  const AUX_FIELDS = new Set(["vaporRatePerGal", "billedGallons"]);
+  const AUX_FIELDS = new Set(["usageCcf", "vaporRatePerGal", "billedGallons"]);
   const NUMERIC_FIELDS = [
-    "beginRead", "endRead", "transportPerGal", "distributionPerGal",
+    "beginRead", "endRead", "usageCcf", "transportPerGal", "distributionPerGal",
     "monthlyFee", "taxRate", "actualTotal", "vaporRatePerGal", "billedGallons"
   ];
   const EXTRACTION_SCHEMA = {
     type: "OBJECT",
     properties: {
-      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD. If not explicitly printed, use one calendar month before endDate." },
-      endDate: { type: "STRING", nullable: true, description: "Billing period end date in YYYY-MM-DD. Use the date printed on the same line/row as PRES RD." },
-      beginRead: { type: "NUMBER", nullable: true, description: "Previous meter read (PREV RD) normalized to CCF. Example: 32900.0 becomes 329.0 when USAGE is 1100 (11.00 CCF)." },
-      endRead: { type: "NUMBER", nullable: true, description: "Present meter read (PRES RD) normalized to CCF. Example: 34000.0 becomes 340.0 when USAGE is 1100 (11.00 CCF)." },
-      transportPerGal: { type: "NUMBER", nullable: true, description: "Transport rate in dollars per gallon, if shown." },
-      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or retail margin in dollars per gallon. Leave null unless the statement explicitly labels a distribution or margin rate; do not use a VAPO/delivered-fuel rate." },
+      beginDate: { type: "STRING", nullable: true, description: "Billing period start date in YYYY-MM-DD. If no start date is printed, infer 30 days before endDate (for 2026-11-24, 2026-10-25) and say so in notes." },
+      endDate: { type: "STRING", nullable: true, description: "Date printed on the meter-reading/charge line, usually the same line/row as PRES RD. Do not use STMT. DATE or DUE DATE." },
+      beginRead: { type: "NUMBER", nullable: true, description: "Previous meter read (PREV RD) normalized to the app's CCF scale. Example: raw 32900.0 becomes 329.0 when the register is 100x scaled and usage is 11.00 CCF." },
+      endRead: { type: "NUMBER", nullable: true, description: "Present meter read (PRES RD) normalized to the app's CCF scale. Example: raw 34000.0 becomes 340.0 when the register is 100x scaled and usage is 11.00 CCF." },
+      usageCcf: { type: "NUMBER", nullable: true, description: "Printed CCF usage. Use 11.0 when the register shows USAGE 1100 for 11.00 CCF." },
+      transportPerGal: { type: "NUMBER", nullable: true, description: "Transport rate in dollars per gallon only from an explicit transport line; otherwise null. Never use a VAPO or delivered-fuel rate." },
+      distributionPerGal: { type: "NUMBER", nullable: true, description: "Distribution or retail margin in dollars per gallon only from an explicit distribution or margin line; otherwise null. Never use a VAPO or delivered-fuel rate." },
       monthlyFee: { type: "NUMBER", nullable: true, description: "Monthly, meter, or base charge in dollars." },
       taxRate: { type: "NUMBER", nullable: true, description: "Tax rate as a decimal fraction, e.g. 0.0625 for 6.25%; 0 if none." },
       actualTotal: { type: "NUMBER", nullable: true, description: "Total amount due or billed total in dollars." },
-      vaporRatePerGal: { type: "NUMBER", nullable: true, description: "All-in vapor/delivered rate from a VAPO or delivered-fuel line such as 30.4@2.7200; this is not distribution margin." },
+      vaporRatePerGal: { type: "NUMBER", nullable: true, description: "All-in vapor/delivered rate from a VAPO line such as 30.4@2.7200; this is not distribution or transport margin." },
       billedGallons: { type: "NUMBER", nullable: true, description: "Gallons delivered on the VAPO or delivered-fuel line." },
-      notes: { type: "STRING", nullable: true, description: "Brief note about low-confidence or missing fields." }
+      notes: { type: "STRING", nullable: true, description: "Brief notes: raw VAPO line, STMT. DATE and DUE DATE, raw meter reads when rescaled, and any inferred beginDate." }
     },
     required: EXTRACT_FIELDS.slice()
   };
   const EXTRACTION_PROMPT = [
     "Extract residential propane billing fields from this statement.",
     "Return only JSON that matches the response schema.",
-    "Find the line-item table. PRES RD is the present meter read and PREV RD is the previous meter read.",
-    "The date printed on the same line/row as PRES RD is the meter-read date and must be endDate.",
-    "If a separate billing-period start is not printed, subtract one calendar month from endDate and use that as beginDate; clamp to the last valid day if needed.",
-    "Normalize PRES RD and PREV RD to CCF so their difference matches the printed CCF usage.",
-    "Example: PRES RD 34000.0, PREV RD 32900.0, and USAGE 1100 mean endRead 340.0 and beginRead 329.0, because the usage is 11.00 CCF.",
-    "Do not return null for beginRead/endRead when PRES RD/PREV RD or a CCF usage value is present.",
-    "Dates must be YYYY-MM-DD. Meter reads are in CCF.",
-    "Capture a VAPO or delivered-fuel line such as 30.4@2.7200 as billedGallons 30.4 and vaporRatePerGal 2.72; that all-in rate is not distributionPerGal.",
-    "Use distributionPerGal only when the statement explicitly labels a distribution, margin, or retail-margin rate; do not infer it from VAPO.",
-    "transportPerGal and distributionPerGal are dollars per gallon.",
+    "Dates must be YYYY-MM-DD. Meter reads and usageCcf are in CCF.",
+    "Find the meter-reading/charge line. PRES RD is the present meter read and PREV RD is the previous meter read.",
+    "Use the date printed on the meter-reading/charge line, usually the same line/row as PRES RD, as endDate. Do not use STMT. DATE or DUE DATE as endDate.",
+    "Record any STMT. DATE and DUE DATE in notes so they are clearly distinguished from the meter-read date.",
+    "If no explicit billing-period start date is printed, infer beginDate by subtracting 30 days from endDate. For endDate 2026-11-24, beginDate is 2026-10-25.",
+    "Keep the inferred beginDate in the same year as endDate unless endDate is in January; do not subtract a full year.",
+    "State in notes that beginDate was inferred because no billing-period start date was printed on the statement.",
+    "Normalize PRES RD and PREV RD to the app's CCF scale when the printed register is clearly scaled 100x, using the printed usageCcf.",
+    "Example: PRES RD 34000.0, PREV RD 32900.0, and USAGE 1100 mean endRead 340.0, beginRead 329.0, and usageCcf 11.0, because the usage is 11.00 CCF.",
+    "Preserve the raw printed PRES RD and PREV RD values in notes whenever you rescale them, and do not return null for beginRead/endRead when those values are present.",
+    "Record the raw VAPO line in notes, for example 'VAPO: 30.4@2.7200 = $82.58'.",
+    "You may also set billedGallons and vaporRatePerGal from that VAPO line so the app can back-solve a suggested margin.",
+    "Set distributionPerGal and transportPerGal only from explicit tariff, transport, distribution, or margin lines. Otherwise return null; never assign a VAPO/delivered-fuel rate to either field.",
     "monthlyFee and actualTotal are dollars.",
     "taxRate must be a decimal fraction: 6.25% becomes 0.0625; use 0 if no tax or exempt.",
-    "If a rate is not printed but can be derived from statement line items, derive it; otherwise use null.",
+    "Derive monthlyFee or actualTotal from line items only when needed; otherwise use null.",
     "Use null only for fields that are genuinely missing or illegible; do not guess.",
-    "Keep notes brief and mention any low-confidence or missing fields."
+    "Keep notes brief and include any low-confidence, missing, raw VAPO, date, or meter-scaling details."
   ].join(" ");
 
   const fileInput = document.getElementById("bill-file-input");
@@ -2535,12 +2539,50 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     return null;
   }
 
-  function shiftMonthIso(iso, offset) {
-    const [year, month, day] = iso.split("-").map(Number);
-    const target = new Date(Date.UTC(year, month - 1 + offset, 1));
-    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-    target.setUTCDate(Math.min(day, lastDay));
-    return target.toISOString().slice(0, 10);
+  function shiftDaysIso(iso, offset) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) return null;
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function appendNote(existing, note) {
+    const current = typeof existing === "string" ? existing.trim() : "";
+    return current ? `${current} ${note}` : note;
+  }
+
+  function normalizeMeterScale(out) {
+    if (!Number.isFinite(out.beginRead) || !Number.isFinite(out.endRead)) return;
+    const delta = out.endRead - out.beginRead;
+    if (!(delta > 0)) return;
+
+    const usage = Number.isFinite(out.usageCcf) && out.usageCcf > 0 ? out.usageCcf : null;
+    let factor = null;
+    if (usage) {
+      const ratio = delta / usage;
+      if (Math.abs(ratio - 100) <= 0.5) factor = 100;
+    }
+    if (!factor && usage && Math.min(out.beginRead, out.endRead) >= 10000
+      && delta >= 1000 && Math.abs(delta - usage) <= 0.01 && delta % 100 === 0) {
+      factor = 100;
+      out.usageCcf = usage / 100;
+    }
+    if (!factor && !usage && Math.min(out.beginRead, out.endRead) >= 10000 && delta >= 100 && delta % 100 === 0) {
+      factor = 100;
+    }
+
+    if (factor === 100) {
+      const rawBegin = out.beginRead;
+      const rawEnd = out.endRead;
+      out.beginRead = rawBegin / 100;
+      out.endRead = rawEnd / 100;
+      out.notes = appendNote(
+        out.notes,
+        `Raw meter register: PREV RD ${rawBegin.toFixed(1)}, PRES RD ${rawEnd.toFixed(1)}; normalized 100x to ${out.beginRead.toFixed(1)} and ${out.endRead.toFixed(1)} CCF.`
+      );
+    } else if (usage && usage >= 100 && Math.abs(usage / 100 - delta) <= 0.01) {
+      out.usageCcf = usage / 100;
+    }
   }
 
   function normalizeExtracted(raw) {
@@ -2551,12 +2593,58 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     for (const field of ["beginDate", "endDate"]) {
       out[field] = normalizeDate(raw[field]);
     }
-    if (out.endDate && !out.beginDate) out.beginDate = shiftMonthIso(out.endDate, -1);
     for (const field of NUMERIC_FIELDS) {
       const value = toNumber(raw[field]);
       out[field] = value !== null && value >= 0 ? value : null;
     }
     if (typeof raw.notes === "string" && raw.notes.trim()) out.notes = raw.notes.trim();
+
+    if (out.endDate) {
+      const endMs = Date.parse(`${out.endDate}T00:00:00Z`);
+      const beginMs = out.beginDate ? Date.parse(`${out.beginDate}T00:00:00Z`) : NaN;
+      const spanDays = Number.isFinite(beginMs) ? Math.round((endMs - beginMs) / 86400000) : null;
+      const inferredBegin = /beginDate[^.]{0,80}inferred|inferred[^.]{0,80}beginDate|no (?:explicit )?(?:billing[- ]period )?start date/i
+        .test(out.notes || "");
+      if (!out.beginDate || (inferredBegin && (spanDays === null || spanDays <= 0 || spanDays > 45))) {
+        out.beginDate = shiftDaysIso(out.endDate, -30);
+        if (out.beginDate) {
+          out.notes = appendNote(
+            out.notes,
+            `beginDate inferred as ${out.beginDate} (30 days before endDate ${out.endDate}); no billing-period start date was printed on the statement.`
+          );
+        }
+      }
+    }
+
+    normalizeMeterScale(out);
+
+    const vapoRate = out.vaporRatePerGal;
+    if (Number.isFinite(vapoRate)) {
+      let ignored = false;
+      if (out.transportPerGal === vapoRate) {
+        out.transportPerGal = null;
+        ignored = true;
+      }
+      if (out.distributionPerGal === vapoRate) {
+        out.distributionPerGal = null;
+        ignored = true;
+      }
+      if (ignored) {
+        out.notes = appendNote(
+          out.notes,
+          `VAPO rate $${vapoRate.toFixed(4)}/gal was excluded from transportPerGal/distributionPerGal.`
+        );
+      }
+      const hasRawVapoLine = /\bvapo\b[^\n]{0,100}(?:@|\bat\b)/i.test(out.notes || "");
+      if (!hasRawVapoLine) {
+        const qty = Number.isFinite(out.billedGallons) ? String(out.billedGallons) : "?";
+        out.notes = appendNote(out.notes, `Raw VAPO line: ${qty}@${vapoRate}.`);
+      }
+    } else if (Number.isFinite(out.billedGallons)) {
+      const hasRawVapoLine = /\bvapo\b[^\n]{0,100}(?:@|\bat\b)/i.test(out.notes || "");
+      if (!hasRawVapoLine) out.notes = appendNote(out.notes, `Raw VAPO line: ${out.billedGallons}@? (rate not extracted).`);
+    }
+
     return out;
   }
 
@@ -2698,6 +2786,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   applyBtn.addEventListener("click", () => {
     const values = parsePreview();
     if (!values) return;
+    writePreview(values);
     const applied = applyToForm(values);
     setImportStatus(
       applied ? `Applied ${applied} non-null field(s) from the JSON preview.` : "JSON has no non-null fields to apply.",
