@@ -507,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.11.094049">
+  <meta name="app-version" content="2026.12.11.133927">
 </head>
 <body>
 <header>
@@ -637,7 +637,7 @@
 
     <section class="panel" id="import-panel" style="margin-top:12px">
       <h2>Statement Import &amp; Per-User Defaults</h2>
-      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the meter-reading/charge line date for the end date, normalizes scaled PRES RD/PREV RD registers to CCF, records the raw VAPO line in notes, and fills only fields it can read. The app can back-solve a suggested distribution margin for review.</p>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service uses the meter-reading/charge line date for the end date, normalizes scaled PRES RD/PREV RD registers to CCF, records the raw VAPO line in notes, and fills only fields it can read. The app back-solves the 100x report's implied distribution margin from the bill total and auto-applies it unless the statement supplied an explicit distribution line.</p>
       <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
       <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
       <div class="btnrow">
@@ -1344,6 +1344,7 @@ const BillingController = (() => {
 
   let state = null;
   let lastResult = null;
+  let distributionLocked = false;
 
   const PROFILE_DEFAULTS_PREFIX = "propane_user_defaults:";
   const ACTIVE_PROFILE_STORAGE_KEY = "propane_active_profile_key";
@@ -1491,6 +1492,7 @@ const BillingController = (() => {
     if (input) input.value = profileKey;
     storageSet(ACTIVE_PROFILE_STORAGE_KEY, profileKey);
     storageRemove(profileStorageKey(profileKey));
+    distributionLocked = false;
     state = defaults();
     writeForm(state);
     recompute();
@@ -1502,6 +1504,7 @@ const BillingController = (() => {
     const input = el("user-profile-key");
     if (input) input.value = activeProfileKey;
     storageSet(ACTIVE_PROFILE_STORAGE_KEY, activeProfileKey);
+    distributionLocked = false;
     state = defaults();
     writeForm(state);
     recompute();
@@ -1571,6 +1574,7 @@ const BillingController = (() => {
   // Idempotent state update: applying the same patch twice yields identical
   // rendered output (pure recompute from merged state).
   function update(patch) {
+    if (Object.prototype.hasOwnProperty.call(patch, "distributionPerGal")) distributionLocked = true;
     state = { ...state, ...patch };
     writeForm(state);
     recompute();
@@ -1862,6 +1866,37 @@ const BillingController = (() => {
     }
   }
 
+  function roundImpliedMargin(value) {
+    return Math.round(value * 1e4) / 1e4;
+  }
+
+  function impliedMarginFromBill(input, commodityPerGal) {
+    if (!input || !Number.isFinite(commodityPerGal)) return null;
+    const usageCcf = input.endRead - input.beginRead;
+    if (!Number.isFinite(usageCcf) || usageCcf <= 0) return null;
+    if (!Number.isFinite(input.actualTotal)) return null;
+    const gallons = usageCcf * Conversions.GAL_PER_CCF;
+    const monthlyFee = Number.isFinite(input.monthlyFee) ? input.monthlyFee : 0;
+    const transport = Number.isFinite(input.transportPerGal) ? input.transportPerGal : 0;
+    return Math.max(0, input.actualTotal - monthlyFee) / Math.max(0.001, gallons) - commodityPerGal - transport;
+  }
+
+  function setImpliedDistribution(value) {
+    if (!Number.isFinite(value)) return false;
+    const rounded = roundImpliedMargin(value);
+    distributionLocked = false;
+    state = { ...state, distributionPerGal: rounded };
+    const input = el("distribution-gal");
+    if (input) input.value = String(rounded);
+    return true;
+  }
+
+  function applyImpliedDistribution(value) {
+    if (!setImpliedDistribution(value)) return false;
+    recompute();
+    return true;
+  }
+
   function recompute() {
     const next = readForm();
     if (!Number.isFinite(next.beginRead) || !Number.isFinite(next.endRead)) {
@@ -1889,6 +1924,19 @@ const BillingController = (() => {
       setError("No market data in the selected window.");
       render(null, null);
       return;
+    }
+
+    state = { ...state, ...next };
+
+    if (!distributionLocked) {
+      const implied = impliedMarginFromBill(next, commodityPerGal);
+      if (Number.isFinite(implied)) {
+        const rounded = roundImpliedMargin(implied);
+        if (!Number.isFinite(next.distributionPerGal) || Math.abs(next.distributionPerGal - rounded) > 1e-9) {
+          next.distributionPerGal = rounded;
+          setImpliedDistribution(rounded);
+        }
+      }
     }
 
     const result = TariffEngine.expectedBill(next, commodityPerGal);
@@ -1931,10 +1979,18 @@ const BillingController = (() => {
     }
     document.getElementById("compute-btn").addEventListener("click", recompute);
     document.getElementById("avg-help-btn")?.addEventListener("click", openAvgModeModal);
-    document.getElementById("reset-btn").addEventListener("click", () => update(defaults()));
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      distributionLocked = false;
+      state = defaults();
+      writeForm(state);
+      recompute();
+    });
     for (const id of ["begin-date", "end-date", "begin-read", "end-read",
                       "transport-gal", "distribution-gal", "monthly-fee", "tax-rate", "actual-total"]) {
-      el(id).addEventListener("change", recompute);
+      el(id).addEventListener("change", () => {
+        if (id === "distribution-gal") distributionLocked = true;
+        recompute();
+      });
     }
 
     const profileKeyInput = document.getElementById("user-profile-key");
@@ -2260,6 +2316,7 @@ const BillingController = (() => {
   return Object.freeze({
     init, update, recompute, openVarianceModal, openAvgModeModal,
     saveCurrentAsProfile, resetActiveProfile, switchProfile,
+    impliedMarginFromBill, applyImpliedDistribution,
     getActiveProfileKey: () => activeProfileKey,
     getState: () => (state ? { ...state } : null)
   });
@@ -2473,37 +2530,40 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     const monthly = Number.isFinite(values.monthlyFee)
       ? values.monthlyFee
       : (Number.isFinite(state.monthlyFee) ? state.monthlyFee : 0);
-    const taxRate = Number.isFinite(values.taxRate)
-      ? values.taxRate
-      : (Number.isFinite(state.taxRate) ? state.taxRate : 0);
+    const transport = Number.isFinite(state.transportPerGal) ? state.transportPerGal : 0.14;
 
     let allInRate = null;
     let basis = "";
+    let margin = null;
     if (Number.isFinite(actual)) {
-      const preTax = taxRate > 0 ? actual / (1 + taxRate) : actual;
-      allInRate = (preTax - monthly) / gallons;
-      basis = taxRate > 0 ? "pre-tax bill total" : "bill total";
+      allInRate = Math.max(0, actual - monthly) / gallons;
+      basis = "bill total";
+      margin = BillingController.impliedMarginFromBill({
+        ...state,
+        actualTotal: actual,
+        monthlyFee: monthly,
+        transportPerGal: transport,
+      }, spot);
     } else if (Number.isFinite(values.vaporRatePerGal)) {
       allInRate = values.vaporRatePerGal;
       basis = "VAPO rate";
+      margin = allInRate - spot - transport;
     }
     if (!Number.isFinite(allInRate)) {
       setImpliedStatus("Need a VAPO rate or actual bill total to back-solve the margin.", "err");
       return null;
     }
-
-    const transport = Number.isFinite(state.transportPerGal) ? state.transportPerGal : 0.14;
-    const margin = allInRate - spot - transport;
     if (!Number.isFinite(margin)) {
       setImpliedStatus("Could not calculate an implied margin.", "err");
       return null;
     }
+    margin = Math.round(margin * 1e4) / 1e4;
 
     lastImpliedMargin = margin;
     const gallonNote = convertedGallons ? `${convertedGallons.toFixed(3)} converted gal` : `${billedGallons.toFixed(2)} billed gal`;
     const explicitDist = Number.isFinite(values?.distributionPerGal);
     if (!explicitDist) {
-      BillingController.update({ distributionPerGal: margin });
+      BillingController.applyImpliedDistribution(margin);
       applyImpliedBtn.disabled = true;
       applyImpliedBtn.textContent = `Applied Implied Margin ($${margin.toFixed(4)}/gal)`;
       setImpliedStatus(
@@ -2854,7 +2914,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   applyImpliedBtn.addEventListener("click", () => {
     if (!Number.isFinite(lastImpliedMargin)) return;
     const applied = lastImpliedMargin;
-    BillingController.update({ distributionPerGal: applied });
+    BillingController.applyImpliedDistribution(applied);
     applyImpliedBtn.disabled = true;
     applyImpliedBtn.textContent = `Applied Implied Margin ($${applied.toFixed(4)}/gal)`;
     setImportStatus(`Applied implied distribution margin $${applied.toFixed(4)}/gal. Save the profile if you want to keep it.`, "ok");
