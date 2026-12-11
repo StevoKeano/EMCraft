@@ -482,7 +482,6 @@
 #askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
 
 #import-panel .hint { margin: 0 0 8px; color: var(--ink-dim); font-size: 11px; line-height: 1.55; }
-#import-panel input[type="password"],
 #import-panel input[type="file"],
 #import-panel textarea {
   width: 100%;
@@ -500,7 +499,6 @@
   resize: vertical;
   font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-#import-panel input[type="password"]:focus,
 #import-panel input[type="file"]:focus,
 #import-panel textarea:focus { outline: 1px solid var(--accent-2); }
 #import-panel button:disabled { opacity: 0.55; cursor: wait; }
@@ -509,7 +507,7 @@
 .import-status.err { color: var(--bad); }
 
 </style>
-  <meta name="app-version" content="2026.12.10.193508">
+  <meta name="app-version" content="2026.12.10.194513">
 </head>
 <body>
 <header>
@@ -639,19 +637,11 @@
 
     <section class="panel" id="import-panel" style="margin-top:12px">
       <h2>Statement Import &amp; Per-User Defaults</h2>
-      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. Gemini fills only fields it can read; review the preview before saving.</p>
-      <div class="grid2">
-        <div>
-          <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
-          <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
-        </div>
-        <div>
-          <label class="field" for="gemini-api-key">Gemini API Key</label>
-          <input type="password" id="gemini-api-key" autocomplete="off" placeholder="AIza..." />
-        </div>
-      </div>
+      <p class="hint">Upload a PDF or JPG/PNG/WEBP photo of a propane statement, or paste extracted JSON. The shared extraction service fills only fields it can read; review the preview before saving.</p>
+      <label class="field" for="bill-file-input">Bill file (PDF/JPG/PNG/WEBP, max 10 MB)</label>
+      <input type="file" id="bill-file-input" accept="application/pdf,image/*" />
       <div class="btnrow">
-        <button type="button" id="extract-bill-btn" class="primary">Extract from Bill (Gemini)</button>
+        <button type="button" id="extract-bill-btn" class="primary">Extract from Bill</button>
         <button type="button" id="apply-bill-json-btn">Apply JSON to Form</button>
         <button type="button" id="save-extracted-default-btn">Save Extracted as My Default</button>
       </div>
@@ -2322,10 +2312,11 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 })();
 
 /* ============================================================
- * Statement import — Gemini extraction + localStorage preview.
+ * Statement import — Worker extraction + localStorage preview.
  * ============================================================ */
 (() => {
-  const GEMINI_KEY_STORAGE = "propane_gemini_api_key";
+  const EXTRACT_ENDPOINT = "https://gauss-gemini-proxy.ppsel03.workers.dev/";
+  const LEGACY_GEMINI_KEY_STORAGE = "propane_gemini_api_key";
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
   const ALLOWED_MIME = new Set(["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/webp"]);
   const EXTRACT_FIELDS = [
@@ -2365,7 +2356,6 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
   ].join(" ");
 
   const fileInput = document.getElementById("bill-file-input");
-  const keyInput = document.getElementById("gemini-api-key");
   const preview = document.getElementById("bill-json-preview");
   const extractBtn = document.getElementById("extract-bill-btn");
   const applyBtn = document.getElementById("apply-bill-json-btn");
@@ -2381,22 +2371,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     statusEl.className = "import-status" + (kind ? ` ${kind}` : "");
   }
 
-  function storageGet(key) {
-    try { return localStorage.getItem(key); } catch { return null; }
-  }
-  function storageSet(key, value) {
-    try { localStorage.setItem(key, value); return true; } catch { return false; }
-  }
-
-  const storedKey = storageGet(GEMINI_KEY_STORAGE);
-  if (storedKey && keyInput) keyInput.value = storedKey;
-  keyInput?.addEventListener("input", () => {
-    storageSet(GEMINI_KEY_STORAGE, keyInput.value.trim());
-  });
-
-  function getApiKey() {
-    return ((keyInput && keyInput.value) || storageGet(GEMINI_KEY_STORAGE) || "").trim();
-  }
+  try { localStorage.removeItem(LEGACY_GEMINI_KEY_STORAGE); } catch {}
 
   function formatBytes(bytes) {
     if (!Number.isFinite(bytes)) return "unknown size";
@@ -2501,12 +2476,6 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 
   extractBtn.addEventListener("click", async () => {
     if (busy) return;
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      setImportStatus("Enter a Gemini API key first.", "err");
-      keyInput?.focus();
-      return;
-    }
     const file = fileInput.files?.[0];
     if (!file) {
       setImportStatus("Choose a PDF or image file first.", "err");
@@ -2527,9 +2496,7 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     try {
       setImportStatus("Reading file…");
       const base64 = await readFileAsBase64(file);
-      setImportStatus("Extracting fields with Gemini…");
-      const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="
-        + encodeURIComponent(apiKey);
+      setImportStatus("Extracting fields…");
       const body = {
         contents: [{
           role: "user",
@@ -2544,32 +2511,31 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
           responseSchema: EXTRACTION_SCHEMA
         }
       };
-      const resp = await fetch(endpoint, {
+      const resp = await fetch(EXTRACT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
-      const raw = await resp.text();
       let data;
       try {
-        data = JSON.parse(raw);
+        data = await resp.json();
       } catch {
-        throw new Error(`Gemini returned non-JSON (HTTP ${resp.status}).`);
+        throw new Error(`Extraction service returned non-JSON (HTTP ${resp.status}).`);
       }
-      if (!resp.ok) {
-        const detail = data?.error?.message || raw.slice(0, 220) || "unknown error";
-        throw new Error(`Gemini error ${resp.status}: ${detail}`);
+      if (!resp.ok || data.error) {
+        const detail = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        throw new Error(`Extraction error: ${detail}`);
       }
       const text = (data?.candidates?.[0]?.content?.parts || [])
         .map((part) => part.text || "")
         .join("")
         .trim();
-      if (!text) throw new Error("Gemini returned no extraction text.");
+      if (!text) throw new Error("Extraction service returned no extraction text.");
       let parsed;
       try {
         parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim());
       } catch {
-        throw new Error("Gemini returned malformed JSON. Try a clearer scan or paste the JSON manually.");
+        throw new Error("Extraction service returned malformed JSON. Try a clearer scan or paste the JSON manually.");
       }
       const values = normalizeExtracted(parsed);
       writePreview(values);
