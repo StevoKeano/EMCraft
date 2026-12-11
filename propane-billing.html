@@ -447,6 +447,19 @@
 }
 .ag-msg.model p { margin: 0 0 6px 0; }
 .ag-msg.model p:last-child { margin-bottom: 0; }
+.ag-msg.model h4 {
+  margin: 10px 0 4px; font-size: 12.5px; line-height: 1.3;
+  color: #9ed0ff; text-transform: none; letter-spacing: 0.01em;
+}
+.ag-msg.model h4:first-child { margin-top: 0; }
+.ag-msg.model ul { margin: 4px 0 6px 16px; padding: 0; }
+.ag-msg.model li { margin: 2px 0; }
+.ag-msg.model strong { color: #ffffff; font-weight: 650; }
+.ag-msg.model code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.8px; background: #162337; border: 1px solid #263c59;
+  border-radius: 4px; padding: 0 4px;
+}
 .ag-msg.err {
   background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
 }
@@ -469,7 +482,7 @@
 #askBillBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
 
 </style>
-  <meta name="app-version" content="2026.12.10.182720">
+  <meta name="app-version" content="2026.12.10.184127">
 </head>
 <body>
 <header>
@@ -2278,11 +2291,93 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
     return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
 
+  function latexToPlain(body) {
+    let s = body;
+    s = s.replace(/\\text\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\mathrm\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\operatorname\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    s = s.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\\Delta/g, 'Δ');
+    s = s.replace(/\\delta/g, 'δ');
+    s = s.replace(/\\approx/g, '≈');
+    s = s.replace(/\\neq/g, '≠');
+    s = s.replace(/\\times/g, '×');
+    s = s.replace(/\\cdot/g, '·');
+    s = s.replace(/\\div/g, '÷');
+    s = s.replace(/\\pm/g, '±');
+    s = s.replace(/\\le/g, '≤');
+    s = s.replace(/\\ge/g, '≥');
+    s = s.replace(/\\rightarrow/g, '→');
+    s = s.replace(/\\to/g, '→');
+    s = s.replace(/\\%/g, '%');
+    s = s.replace(/\\\$/g, '$');
+    s = s.replace(/\\left|\\right/g, '');
+    s = s.replace(/\\[,;:!]/g, ' ');
+    s = s.replace(/\\ /g, ' ');
+    s = s.replace(/\\\\/g, ' ');
+    s = s.replace(/[{}]/g, '');
+    s = s.replace(/\^2/g, '²');
+    s = s.replace(/\^3/g, '³');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function stripMath(md) {
+    const stashed = [];
+    const stash = (body) => {
+      stashed.push(latexToPlain(body));
+      return `\u0000AGMATH${stashed.length - 1}\u0000`;
+    };
+    let out = md;
+    out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/\\\(([\s\S]*?)\\\)/g, (_, body) => ` ${stash(body)} `);
+    out = out.replace(/(^|[^\\])\$((?:\\.|[^$\\\n])+?)\$/g, (match, pre, body) => {
+      const plainNumber = /^\s*[+\-−]?\d[\d,.]*\s*%?\s*$/.test(body);
+      const mathy = /[\\^_=<>]/.test(body) || /[+\-−×÷*/]/.test(body) || plainNumber;
+      return pre + (mathy ? stash(body) : `$${body}$`);
+    });
+    return out.replace(/\u0000AGMATH(\d+)\u0000/g, (_, i) => stashed[Number(i)]);
+  }
+
+  function inlineMarkdown(str) {
+    return str
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+
   function formatReplyHtml(md) {
-    let safe = escapeHtml(md);
-    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
-    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+    const safe = escapeHtml(stripMath(md)).replace(/\r\n/g, '\n');
+    const out = [];
+    let inList = false;
+    const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+    for (const rawLine of safe.split('\n')) {
+      const line = rawLine.trim();
+      if (!line) { closeList(); continue; }
+      const heading = line.match(/^#{1,6}\s+(.+)$/);
+      if (heading) {
+        closeList();
+        out.push(`<h4>${inlineMarkdown(heading[1])}</h4>`);
+        continue;
+      }
+      const bullet = line.match(/^[*•\-]\s+(.+)$/);
+      if (bullet) {
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push(`<li>${inlineMarkdown(bullet[1])}</li>`);
+        continue;
+      }
+      const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+      if (numbered) {
+        if (!inList) { out.push('<ul class="ag-numbered">'); inList = true; }
+        out.push(`<li>${inlineMarkdown(numbered[1])}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<p>${inlineMarkdown(line)}</p>`);
+    }
+    closeList();
+    return out.join('');
   }
 
   function appendMessage(role, text, isError = false) {
@@ -2385,9 +2480,10 @@ async function refreshPropaneFeed(reason = "Page refreshed") {
 
     const ctx = getActiveContext();
     const userQuestion = extra || 'Explain this bill, benchmark, and variance in the context of the current billing window.';
+    const formatRules = 'Answer in clean, readable plain text for a propane billing page. Use Unicode symbols (×, ÷, Δ, ≈, ≤, ≥) and simple "- " bullets. Do not use LaTeX, dollar-sign math delimiters, backslash commands, or Markdown headings.';
     const fullTurnText = selectedText
-      ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
-      : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+      ? `Formatting rules: ${formatRules}\n\nContext: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Formatting rules: ${formatRules}\n\nContext: ${ctx}\n\nFollow-up question: ${userQuestion}`;
 
     appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
     chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
