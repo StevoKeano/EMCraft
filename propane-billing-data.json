@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-12T05:06:12.673708+00:00",
+  "generated_at": "2026-12-13T03:56:00.299297+00:00",
   "source_status": [
     {
       "source": "fred_DPROPANEMBTX",
       "status": "live",
-      "observations": 253,
+      "observations": 252,
       "warning": null
     },
     {
@@ -50,21 +50,12 @@
     "total_due_usd": 97.58
   },
   "summary": {
-    "latest_date": "2026-12-12",
-    "sma_30d_usd_per_gal": 2.6259,
-    "sma_30d_usd_per_ccf": 7.21599,
-    "sma_30d_usd_per_therm": 2.86984
+    "latest_date": "2026-12-13",
+    "sma_30d_usd_per_gal": 2.6215,
+    "sma_30d_usd_per_ccf": 7.2039,
+    "sma_30d_usd_per_therm": 2.86503
   },
   "daily_series": [
-    {
-      "date": "2025-12-12",
-      "mont_belvieu_usd_per_gal": 0.643,
-      "rack_usd_per_gal": 0.783,
-      "delivered_usd_per_gal": 2.2706,
-      "delivered_usd_per_ccf": 6.23963,
-      "delivered_usd_per_therm": 2.48153,
-      "hdd": 4.7
-    },
     {
       "date": "2025-12-13",
       "mont_belvieu_usd_per_gal": 0.643,
@@ -3348,7 +3339,16 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 2.6
+      "hdd": 2.1
+    },
+    {
+      "date": "2026-12-13",
+      "mont_belvieu_usd_per_gal": 0.964,
+      "rack_usd_per_gal": 1.104,
+      "delivered_usd_per_gal": 2.5916,
+      "delivered_usd_per_ccf": 7.12174,
+      "delivered_usd_per_therm": 2.83235,
+      "hdd": 11.7
     }
   ]
 }
