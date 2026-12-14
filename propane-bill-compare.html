@@ -744,40 +744,56 @@
       const badge = $("feedBadge");
       badge.className = "badge";
       badge.textContent = "Spot Feed: checking...";
+
       try {
         const resp = await fetch(`./propane-billing-data.json?t=${Date.now()}`);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
 
-        // Support common shapes from propane-billing-data.json
-        const spot =
-          data?.spot?.latest ??
-          data?.propane?.latest ??
-          data?.dpropanembtx?.latest ??
-          (Array.isArray(data?.series) ? data.series[data.series.length - 1]?.value : null);
+        state.feedData = data;
 
-        const obsDate =
-          data?.spot?.date ??
-          data?.propane?.date ??
-          data?.updated_at ??
-          (Array.isArray(data?.series) ? data.series[data.series.length - 1]?.date : "");
+        if (data?.conversion_constants?.ccf_to_gal && !state.terms._ccfLocked) {
+          state.terms.ccfFactor = data.conversion_constants.ccf_to_gal;
+          $("ccfFactor").value = state.terms.ccfFactor;
+        }
 
-        if (typeof spot === "number" && !Number.isNaN(spot)) {
-          state.feedSpot = spot;
-          state.feedDate = obsDate;
-          $("spotPrice").value = spot.toFixed(3);
+        const series = Array.isArray(data?.daily_series) ? data.daily_series : [];
+        const latestRow = series.length ? series[series.length - 1] : null;
+        const latestSpot = latestRow?.mont_belvieu_usd_per_gal;
+
+        if (typeof latestSpot === "number" && !Number.isNaN(latestSpot)) {
+          state.feedSpot = latestSpot;
+          state.feedDate = latestRow.date || data?.summary?.latest_date || "";
+
+          // If begin_date and end_date are present, compute average Mont Belvieu spot over that window
+          const begin = $("beginDate")?.value;
+          const end = $("endDate")?.value;
+          let periodSpot = latestSpot;
+          let windowLabel = `latest ${latestSpot.toFixed(3)}`;
+
+          if (begin && end && series.length) {
+            const inWindow = series.filter((d) => d.date >= begin && d.date <= end);
+            if (inWindow.length) {
+              periodSpot =
+                inWindow.reduce((sum, d) => sum + (Number(d.mont_belvieu_usd_per_gal) || 0), 0) /
+                inWindow.length;
+              windowLabel = `period avg ${periodSpot.toFixed(3)} (${inWindow.length}d)`;
+            }
+          }
+
+          $("spotPrice").value = periodSpot.toFixed(3);
           badge.className = "badge live";
-          badge.textContent = `Mont Belvieu: $${spot.toFixed(3)}/gal${obsDate ? ` (${obsDate.slice(0, 10)})` : ""}`;
+          badge.textContent = `MB Spot: $${periodSpot.toFixed(3)}/gal · ${windowLabel}`;
           recalculateCurrent();
           return;
         }
-        throw new Error("Spot field not found");
+
+        throw new Error("daily_series missing mont_belvieu_usd_per_gal");
       } catch (err) {
         badge.className = "badge warn";
         badge.textContent = "Spot Feed: manual entry";
       }
     }
-
     // Event bindings
     $("refreshFeedBtn").addEventListener("click", loadSpotFeed);
     $("recalcBtn").addEventListener("click", recalculateCurrent);
