@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Propane Bill &amp; Contract Margin Auditor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='%2338bdf8'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0f172a;
@@ -746,7 +747,7 @@
       badge.textContent = "Spot Feed: checking...";
 
       try {
-        const resp = await fetch(`./propane-billing-data.json?t=${Date.now()}`);
+        const resp = await fetch("./propane-billing-data.json?ts=" + Date.now(), { cache: "no-store" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
 
@@ -791,7 +792,7 @@
         throw new Error("daily_series missing mont_belvieu_usd_per_gal");
       } catch (err) {
         badge.className = "badge warn";
-        badge.textContent = "Spot Feed: manual entry";
+        badge.textContent = `Spot Feed: manual (${err.message})`;      
       }
     }
     // Event bindings
