@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Propane Bill &amp; Contract Margin Auditor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .subtitle {
+      margin: 0.2rem 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.live { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .notice-banner {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      color: #e0f2fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .help-tip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: help;
+      position: relative;
+    }
+
+    .help-tip:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      right: 0;
+      top: 26px;
+      width: 270px;
+      background: #020617;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 400;
+      line-height: 1.4;
+      z-index: 30;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    @media (max-width: 540px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.5rem 0.65rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: var(--mono);
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.85rem;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      text-decoration: none;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #082f49;
+    }
+    .btn.primary:hover { background: var(--accent-hover); color: #082f49; }
+    .btn.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.15); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+
+    .kpi .label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi .val {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      margin: 0.25rem 0;
+    }
+
+    .kpi .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status-ok { color: var(--ok); }
+    .status-warn { color: var(--warn); }
+    .status-danger { color: var(--danger); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      padding: 0.65rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .pill.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .pill.danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+
+    .checklist {
+      margin: 0;
+      padding-left: 1.15rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .checklist li { margin-bottom: 0.45rem; }
+    .checklist strong { color: var(--text); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.9rem;
+    }
+
+    details {
+      margin-top: 0.8rem;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Propane Bill &amp; Contract Margin Auditor</h1>
+      <p class="subtitle">Bring-Your-Own-Terms (BYOT) verification against Mont Belvieu spot &amp; historical bills</p>
+    </div>
+    <div class="nav-actions">
+      <span id="feedBadge" class="badge">Spot Feed: loading...</span>
+      <button class="btn" id="refreshFeedBtn" type="button">↻ Refresh Spot</button>
+      <a class="btn" href="./propane-billing.html">← Original Tariff View</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="notice-banner">
+      <div>
+        <strong>Why Bring-Your-Own-Terms?</strong> Supplier contracts vary by customer and are often confidential. Instead of assuming a single neighborhood rate, enter <em>your own</em> contracted adder and fees below. Even without seeing a neighbor's contract, tracking your <strong>Implied Margin (Billed Variable $/gal − Mont Belvieu Spot)</strong> across bills immediately flags silent markup hikes or unilateral term changes.
+      </div>
+    </div>
+
+    <!-- KPI Summary -->
+    <section class="kpi-grid" aria-label="Audit Summary">
+      <div class="kpi">
+        <div class="label">Effective Billed Rate</div>
+        <div class="val" id="kpiBilledRate">$0.000/gal</div>
+        <div class="sub" id="kpiBilledSub">All-in including base &amp; fees</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Expected Per Your Terms</div>
+        <div class="val" id="kpiExpectedRate">$0.000/gal</div>
+        <div class="sub" id="kpiExpectedSub">Spot + your contracted adder</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Implied Supplier Margin</div>
+        <div class="val" id="kpiImpliedMargin">+$0.000/gal</div>
+        <div class="sub" id="kpiMarginSub">Variable billed rate minus spot</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Bill Variance vs. Contract</div>
+        <div class="val" id="kpiVariance">$0.00</div>
+        <div class="sub" id="kpiVarianceSub">Enter bill details to audit</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- Left: User's Contract Terms -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Your Contract Terms (Private / Local)</h2>
+          <span class="help-tip" data-tip="Saved only in this browser's localStorage under your selected profile. Check your individual service agreement for your fixed adder over Mont Belvieu, monthly meter/base charge, and any tier thresholds.">?</span>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Profile Name
+            <input type="text" id="profileName" value="Default Home" />
+          </label>
+          <label>
+            Supplier / System Label
+            <input type="text" id="supplierName" placeholder="e.g., Metered Propane Co." />
+          </label>
+          <label>
+            Contracted Adder over Spot ($/gal)
+            <input type="number" id="contractAdder" step="0.001" value="1.150" />
+          </label>
+          <label>
+            Monthly Base / Meter Fee ($)
+            <input type="number" id="contractBaseFee" step="0.01" value="18.00" />
+          </label>
+          <label>
+            Tier 2 Adder ($/gal, optional)
+            <input type="number" id="tier2Adder" step="0.001" value="1.150" />
+          </label>
+          <label>
+            Tier 1 Cap (Gallons / mo)
+            <input type="number" id="tier1CapGal" step="1" value="100" />
+          </label>
+          <label>
+            CCF → Gallon Factor (Vapor)
+            <input type="number" id="ccfFactor" step="0.001" value="2.750" />
+          </label>
+          <label>
+            Allowed Regulatory / Tax (%)
+            <input type="number" id="taxPct" step="0.01" value="0.00" />
+          </label>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn primary" id="saveTermsBtn" type="button">Save My Contract Terms</button>
+          <button class="btn" id="exportDataBtn" type="button">Export JSON</button>
+          <label class="btn" style="margin:0; cursor:pointer;">
+            Import JSON
+            <input type="file" id="importDataInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+
+        <details>
+          <summary>Contract Red-Flag Checklist (What to Verify in Your Agreement)</summary>
+          <ul class="checklist" style="margin-top:0.6rem;">
+            <li><strong>Index Reference:</strong> Does your contract cite Mont Belvieu (OPIS / EIA) spot plus a fixed <code>$/gal</code> margin, or allow unilateral "market" adjustments?</li>
+            <li><strong>Margin Lock:</strong> Compare your <em>Implied Margin</em> across bills. If Mont Belvieu drops $0.20/gal but your bill only drops $0.05/gal, your margin widened.</li>
+            <li><strong>CCF Pressure/Elevation Factor:</strong> Standard 1 CCF propane vapor = ~2.75 gal (251,600 BTU ÷ 91,500 BTU). Verify the multiplier printed on your bill.</li>
+            <li><strong>Notice Clause:</strong> Check how many days' written notice is required before base/meter fees or margin adders can change.</li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- Right: Current Bill Audit Entry -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. Audit a Bill</h2>
+          <span class="help-tip" data-tip="Enter the billing period, usage (in CCF or Gallons), Mont Belvieu spot price for that period, and the total billed amount. Add it to the history table to compare bill-over-bill margin drift.">?</span>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Billing Period / Date
+            <input type="date" id="billDate" />
+          </label>
+          <label>
+            Usage Unit
+            <select id="usageUnit">
+              <option value="CCF">CCF (100 cu. ft. metered)</option>
+              <option value="GAL">Gallons (liquid / converted)</option>
+            </select>
+          </label>
+          <label>
+            Billed Usage (<span id="unitLabel">CCF</span>)
+            <input type="number" id="usageQty" step="0.01" value="40.00" />
+          </label>
+          <label>
+            Converted Gallons
+            <input type="number" id="convertedGal" step="0.01" readonly />
+          </label>
+          <label>
+            Mont Belvieu Spot ($/gal)
+            <input type="number" id="spotPrice" step="0.001" value="0.850" />
+          </label>
+          <label>
+            Billed Base / Service Fee ($)
+            <input type="number" id="billedBaseFee" step="0.01" value="18.00" />
+          </label>
+          <label>
+            Total Bill Amount ($)
+            <input type="number" id="billedTotal" step="0.01" value="238.00" />
+          </label>
+          <label>
+            Bill Note (Optional)
+            <input type="text" id="billNote" placeholder="e.g., Dec statement" />
+          </label>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn primary" id="addBillBtn" type="button">+ Log Bill to Audit History</button>
+          <button class="btn" id="recalcBtn" type="button">Recalculate</button>
+        </div>
+
+        <details>
+          <summary>Optional: Extract Bill Fields via Worker Proxy (PDF / Image)</summary>
+          <div style="margin-top:0.6rem; display:grid; gap:0.6rem;">
+            <label>
+              Worker Endpoint URL (leave blank if unused)
+              <input type="url" id="workerUrl" placeholder="https://your-worker.example.workers.dev/extract-bill" />
+            </label>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <input type="file" id="billFileInput" accept=".pdf,image/*" />
+              <button class="btn" id="extractBillBtn" type="button">Extract From Bill</button>
+            </div>
+            <span id="extractStatus" style="font-size:0.78rem; color:var(--muted);">No file selected.</span>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- Historical Bill-over-Bill Comparison Table -->
+    <section class="card">
+      <div class="card-header">
+        <h2>3. Bill-over-Bill Margin &amp; Variance Ledger</h2>
+        <button class="btn danger" id="clearHistoryBtn" type="button">Clear History</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="num">Usage</th>
+              <th class="num">Gallons</th>
+              <th class="num">Spot $/gal</th>
+              <th class="num">Billed Total</th>
+              <th class="num">All-In $/gal</th>
+              <th class="num">Implied Margin</th>
+              <th class="num">Expected Total</th>
+              <th class="num">Over / Under</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr>
+              <td colspan="11" style="text-align:center; color:var(--muted); padding:1.25rem;">
+                No bills logged yet. Enter a bill above and click <strong>+ Log Bill to Audit History</strong> to track margin changes over time.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "propane_byot_auditor_v1";
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      terms: {
+        profileName: "Default Home",
+        supplierName: "",
+        contractAdder: 1.15,
+        contractBaseFee: 18.0,
+        tier2Adder: 1.15,
+        tier1CapGal: 100,
+        ccfFactor: 2.75,
+        taxPct: 0,
+        workerUrl: ""
+      },
+      bills: [],
+      feedSpot: null,
+      feedDate: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.terms) Object.assign(state.terms, parsed.terms);
+        if (Array.isArray(parsed.bills)) state.bills = parsed.bills;
+      } catch (e) {
+        console.warn("Failed to read localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          terms: state.terms,
+          bills: state.bills
+        }));
+      } catch (e) {
+        console.warn("Failed to save localStorage:", e);
+      }
+    }
+
+    function applyTermsToInputs() {
+      $("profileName").value = state.terms.profileName;
+      $("supplierName").value = state.terms.supplierName;
+      $("contractAdder").value = state.terms.contractAdder;
+      $("contractBaseFee").value = state.terms.contractBaseFee;
+      $("tier2Adder").value = state.terms.tier2Adder;
+      $("tier1CapGal").value = state.terms.tier1CapGal;
+      $("ccfFactor").value = state.terms.ccfFactor;
+      $("taxPct").value = state.terms.taxPct;
+      $("workerUrl").value = state.terms.workerUrl || "";
+    }
+
+    function readTermsFromInputs() {
+      state.terms.profileName = $("profileName").value.trim() || "Default Home";
+      state.terms.supplierName = $("supplierName").value.trim();
+      state.terms.contractAdder = parseFloat($("contractAdder").value) || 0;
+      state.terms.contractBaseFee = parseFloat($("contractBaseFee").value) || 0;
+      state.terms.tier2Adder = parseFloat($("tier2Adder").value) || state.terms.contractAdder;
+      state.terms.tier1CapGal = parseFloat($("tier1CapGal").value) || 0;
+      state.terms.ccfFactor = parseFloat($("ccfFactor").value) || 2.75;
+      state.terms.taxPct = parseFloat($("taxPct").value) || 0;
+      state.terms.workerUrl = $("workerUrl").value.trim();
+    }
+
+    function computeAudit(entry, terms) {
+      const gallons = entry.unit === "CCF" ? entry.qty * terms.ccfFactor : entry.qty;
+      const tier1Gal = terms.tier1CapGal > 0 ? Math.min(gallons, terms.tier1CapGal) : gallons;
+      const tier2Gal = terms.tier1CapGal > 0 ? Math.max(0, gallons - terms.tier1CapGal) : 0;
+
+      const expectedFuel =
+        tier1Gal * (entry.spot + terms.contractAdder) +
+        tier2Gal * (entry.spot + terms.tier2Adder);
+
+      const subtotalExpected = terms.contractBaseFee + expectedFuel;
+      const expectedTotal = subtotalExpected * (1 + terms.taxPct / 100);
+
+      const allInRate = gallons > 0 ? entry.billedTotal / gallons : 0;
+      const expectedRate = gallons > 0 ? expectedTotal / gallons : 0;
+
+      // Strip base fee & tax to isolate implied variable fuel rate vs. Mont Belvieu spot
+      const preTaxBilled = entry.billedTotal / (1 + terms.taxPct / 100);
+      const variableBilled = Math.max(0, preTaxBilled - entry.billedBaseFee);
+      const impliedFuelRate = gallons > 0 ? variableBilled / gallons : 0;
+      const impliedMargin = impliedFuelRate - entry.spot;
+
+      const variance = entry.billedTotal - expectedTotal;
+
+      return {
+        gallons,
+        expectedTotal,
+        allInRate,
+        expectedRate,
+        impliedMargin,
+        variance
+      };
+    }
+
+    function recalculateCurrent() {
+      readTermsFromInputs();
+      const unit = $("usageUnit").value;
+      $("unitLabel").textContent = unit;
+
+      const qty = parseFloat($("usageQty").value) || 0;
+      const spot = parseFloat($("spotPrice").value) || 0;
+      const billedBaseFee = parseFloat($("billedBaseFee").value) || 0;
+      const billedTotal = parseFloat($("billedTotal").value) || 0;
+
+      const res = computeAudit({ unit, qty, spot, billedBaseFee, billedTotal }, state.terms);
+      $("convertedGal").value = res.gallons.toFixed(2);
+
+      $("kpiBilledRate").textContent = `$${res.allInRate.toFixed(3)}/gal`;
+      $("kpiBilledSub").textContent = `${res.gallons.toFixed(1)} gal ($${(res.allInRate / 0.0915).toFixed(2)}/MMBtu)`;
+
+      $("kpiExpectedRate").textContent = `$${res.expectedRate.toFixed(3)}/gal`;
+      $("kpiExpectedSub").textContent = `Expected bill: $${res.expectedTotal.toFixed(2)}`;
+
+      const marginDiff = res.impliedMargin - state.terms.contractAdder;
+      $("kpiImpliedMargin").textContent = `${res.impliedMargin >= 0 ? "+" : ""}$${res.impliedMargin.toFixed(3)}/gal`;
+      $("kpiMarginSub").textContent =
+        Math.abs(marginDiff) < 0.005
+          ? "Matches your contracted adder"
+          : `${marginDiff > 0 ? "+" : ""}$${marginDiff.toFixed(3)}/gal vs. your contract`;
+
+      const varEl = $("kpiVariance");
+      varEl.textContent = `${res.variance >= 0 ? "+" : "-"}$${Math.abs(res.variance).toFixed(2)}`;
+      varEl.className = "val " + (res.variance > 2 ? "status-danger" : res.variance < -2 ? "status-ok" : "");
+      $("kpiVarianceSub").textContent =
+        res.variance > 2
+          ? "Billed above your contracted terms"
+          : res.variance < -2
+          ? "Billed below your contracted terms"
+          : "Within ±$2.00 of your terms";
+    }
+
+    function renderHistory() {
+      const tbody = $("historyBody");
+      if (!state.bills.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" style="text-align:center; color:var(--muted); padding:1.25rem;">
+              No bills logged yet. Enter a bill above and click <strong>+ Log Bill to Audit History</strong> to track margin changes over time.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const sorted = [...state.bills].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      tbody.innerHTML = sorted
+        .map((bill, idx) => {
+          const res = computeAudit(bill, state.terms);
+          const marginDrift = res.impliedMargin - state.terms.contractAdder;
+          let badge = `<span class="pill ok">OK</span>`;
+          if (res.variance > 5 || marginDrift > 0.03) {
+            badge = `<span class="pill danger">OVERCHARGE</span>`;
+          } else if (res.variance > 1 || marginDrift > 0.01) {
+            badge = `<span class="pill warn">CHECK</span>`;
+          }
+
+          return `
+            <tr>
+              <td>${bill.date || "—"} ${bill.note ? `<br><span style="color:var(--muted);font-size:0.75rem;">${bill.note}</span>` : ""}</td>
+              <td class="num">${bill.qty.toFixed(2)} ${bill.unit}</td>
+              <td class="num">${res.gallons.toFixed(2)}</td>
+              <td class="num">$${bill.spot.toFixed(3)}</td>
+              <td class="num">$${bill.billedTotal.toFixed(2)}</td>
+              <td class="num">$${res.allInRate.toFixed(3)}</td>
+              <td class="num">+$${res.impliedMargin.toFixed(3)}</td>
+              <td class="num">$${res.expectedTotal.toFixed(2)}</td>
+              <td class="num" style="color:${res.variance > 2 ? "var(--danger)" : "var(--ok)"}">
+                ${res.variance >= 0 ? "+" : "-"}$${Math.abs(res.variance).toFixed(2)}
+              </td>
+              <td>${badge}</td>
+              <td><button class="btn danger" style="padding:0.25rem 0.5rem;" onclick="deleteBill('${bill.id}')">✕</button></td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    window.deleteBill = function (id) {
+      state.bills = state.bills.filter((b) => b.id !== id);
+      saveState();
+      renderHistory();
+    };
+
+    async function loadSpotFeed() {
+      const badge = $("feedBadge");
+      badge.className = "badge";
+      badge.textContent = "Spot Feed: checking...";
+      try {
+        const resp = await fetch(`./propane-billing-data.json?t=${Date.now()}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+
+        // Support common shapes from propane-billing-data.json
+        const spot =
+          data?.spot?.latest ??
+          data?.propane?.latest ??
+          data?.dpropanembtx?.latest ??
+          (Array.isArray(data?.series) ? data.series[data.series.length - 1]?.value : null);
+
+        const obsDate =
+          data?.spot?.date ??
+          data?.propane?.date ??
+          data?.updated_at ??
+          (Array.isArray(data?.series) ? data.series[data.series.length - 1]?.date : "");
+
+        if (typeof spot === "number" && !Number.isNaN(spot)) {
+          state.feedSpot = spot;
+          state.feedDate = obsDate;
+          $("spotPrice").value = spot.toFixed(3);
+          badge.className = "badge live";
+          badge.textContent = `Mont Belvieu: $${spot.toFixed(3)}/gal${obsDate ? ` (${obsDate.slice(0, 10)})` : ""}`;
+          recalculateCurrent();
+          return;
+        }
+        throw new Error("Spot field not found");
+      } catch (err) {
+        badge.className = "badge warn";
+        badge.textContent = "Spot Feed: manual entry";
+      }
+    }
+
+    // Event bindings
+    $("refreshFeedBtn").addEventListener("click", loadSpotFeed);
+    $("recalcBtn").addEventListener("click", recalculateCurrent);
+
+    [
+      "contractAdder", "contractBaseFee", "tier2Adder", "tier1CapGal",
+      "ccfFactor", "taxPct", "usageUnit", "usageQty", "spotPrice",
+      "billedBaseFee", "billedTotal"
+    ].forEach((id) => {
+      $(id).addEventListener("input", recalculateCurrent);
+      $(id).addEventListener("change", recalculateCurrent);
+    });
+
+    $("saveTermsBtn").addEventListener("click", () => {
+      readTermsFromInputs();
+      saveState();
+      recalculateCurrent();
+      renderHistory();
+      alert(`Saved contract terms for "${state.terms.profileName}".`);
+    });
+
+    $("addBillBtn").addEventListener("click", () => {
+      readTermsFromInputs();
+      const bill = {
+        id: String(Date.now()),
+        date: $("billDate").value || new Date().toISOString().slice(0, 10),
+        unit: $("usageUnit").value,
+        qty: parseFloat($("usageQty").value) || 0,
+        spot: parseFloat($("spotPrice").value) || 0,
+        billedBaseFee: parseFloat($("billedBaseFee").value) || 0,
+        billedTotal: parseFloat($("billedTotal").value) || 0,
+        note: $("billNote").value.trim()
+      };
+      if (bill.qty <= 0 || bill.billedTotal <= 0) {
+        alert("Enter a positive usage quantity and billed total.");
+        return;
+      }
+      state.bills.push(bill);
+      saveState();
+      renderHistory();
+    });
+
+    $("clearHistoryBtn").addEventListener("click", () => {
+      if (!confirm("Clear all logged bills from this browser?")) return;
+      state.bills = [];
+      saveState();
+      renderHistory();
+    });
+
+    $("exportDataBtn").addEventListener("click", () => {
+      readTermsFromInputs();
+      const blob = new Blob([JSON.stringify({ terms: state.terms, bills: state.bills }, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `propane-audit-${state.terms.profileName.toLowerCase().replace(/\s+/g, "-")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    $("importDataInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.terms) Object.assign(state.terms, parsed.terms);
+          if (Array.isArray(parsed.bills)) state.bills = parsed.bills;
+          applyTermsToInputs();
+          saveState();
+          recalculateCurrent();
+          renderHistory();
+        } catch (err) {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    $("extractBillBtn").addEventListener("click", async () => {
+      const endpoint = $("workerUrl").value.trim();
+      const file = $("billFileInput").files?.[0];
+      const status = $("extractStatus");
+
+      if (!endpoint) {
+        status.textContent = "Enter your Worker proxy URL first.";
+        return;
+      }
+      if (!file) {
+        status.textContent = "Select a PDF or image bill first.";
+        return;
+      }
+
+      readTermsFromInputs();
+      saveState();
+      status.textContent = "Uploading to Worker proxy...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const resp = await fetch(endpoint, { method: "POST", body: formData });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const extracted = await resp.json();
+
+        if (extracted.date) $("billDate").value = extracted.date;
+        if (extracted.unit) $("usageUnit").value = extracted.unit;
+        if (extracted.qty != null) $("usageQty").value = extracted.qty;
+        if (extracted.baseFee != null) $("billedBaseFee").value = extracted.baseFee;
+        if (extracted.total != null) $("billedTotal").value = extracted.total;
+
+        recalculateCurrent();
+        status.textContent = "Extracted fields populated — review and click + Log Bill.";
+      } catch (err) {
+        status.textContent = `Extraction failed: ${err.message}`;
+      }
+    });
+
+    // Init
+    $("billDate").value = new Date().toISOString().slice(0, 10);
+    loadState();
+    applyTermsToInputs();
+    recalculateCurrent();
+    renderHistory();
+    loadSpotFeed();
+  </script>
+</body>
+</html>
