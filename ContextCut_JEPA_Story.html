@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextCut-PRO × JEPA Protocol: Architecture, Value &amp; Implementation</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182134;
+      --border: #26324b;
+      --text: #e6edf7;
+      --muted: #98a6c0;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --code-bg: #080b12;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.10));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    .badge.green {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--green);
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.75rem, 3vw, 2.4rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 820px;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      margin: 2.75rem 0 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 1.12rem;
+      margin: 1.5rem 0 0.5rem;
+      color: var(--accent);
+    }
+
+    p { margin: 0 0 1rem; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+      margin: 1.5rem 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green);
+      margin-bottom: 0.4rem;
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: var(--text);
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0 2rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: rgba(56, 189, 248, 0.1);
+      color: #bae6fd;
+      padding: 0.12rem 0.38rem;
+      border-radius: 5px;
+    }
+
+    .code-panel {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 1.25rem 0 1.75rem;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 1rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover { background: rgba(56, 189, 248, 0.26); }
+
+    pre {
+      margin: 0;
+      padding: 1.1rem 1.2rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #dbeafe;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .callout {
+      background: rgba(251, 191, 36, 0.08);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin: 1.5rem 0;
+      color: #fde68a;
+      font-size: 0.95rem;
+    }
+
+    .callout strong { color: #fef3c7; }
+
+    ul.clean {
+      margin: 0.5rem 0 1.25rem;
+      padding-left: 1.35rem;
+    }
+
+    ul.clean li {
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    ul.clean li span { color: var(--muted); }
+
+    footer {
+      margin-top: 3.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="badge">ContextCut-PRO</span>
+        <span class="badge">JEPA Multimodal Protocol</span>
+        <span class="badge green">OpenCLIP ViT-L-14 (768d) + Qdrant + Qwen4-VL</span>
+      </div>
+      <h1>Integrating a JEPA-Style Latent Protocol into ContextCut-PRO</h1>
+      <p class="lead">
+        How replacing eager Vision-Language captioning and raw base64 payloads with a decoder-free latent front door,
+        semantic delta gating, and lazy on-demand decoding cuts prompt bloat while preserving full multimodal recall across
+        <code>openclaw</code> and the <code>RTX4090</code> compute node.
+      </p>
+    </header>
+
+    <h2>1. What JEPA Integration Brings to the User</h2>
+    <p>
+      Traditional multimodal LLM pipelines force every screenshot, schematic, UI capture, or document render through an
+      autoregressive Vision-Language Model (VLM) at ingestion time to generate verbose text descriptions, or keep heavy
+      base64 image payloads riding along inside multi-turn message histories. Inspired by Joint-Embedding Predictive
+      Architectures (<strong>I-JEPA / VL-JEPA</strong>), ContextCut-PRO shifts visual understanding into compressed
+      continuous vector space at the proxy boundary—invoking a text/vision decoder <em>only</em> when a downstream query
+      demonstrates high semantic relevance.
+    </p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-kicker">01 · Zero-Token Ingestion</div>
+        <h3>Eliminates Eager Caption Bloat</h3>
+        <p>
+          Incoming images are encoded directly into L2-normalized 768-dimensional latent vectors via OpenCLIP
+          <code>ViT-L-14</code> without generating 300–800 tokens of speculative VLM prose. Raw bytes are persisted to
+          <code>~/contextcut/artifacts/mm/</code> while prompts receive a ~15-token reference pointer.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">02 · Semantic Delta Gate</div>
+        <h3>Suppresses Duplicate Agent Loops</h3>
+        <p>
+          In multi-step agent runs, consecutive screenshots or tool polls often repeat unchanged UI states. Comparing
+          cosine distance (<code>1 - cos(v_curr, v_prev) &lt; 0.06</code>) collapses redundant frames into a single-line
+          stub before Qdrant indexing or LLM forwarding ever occurs.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">03 · Lazy On-Demand Recall</div>
+        <h3>Pay VLM Cost Only on Actual Hits</h3>
+        <p>
+          During prompt recall assembly, user queries are embedded into the same joint latent space and matched against
+          Qdrant (<code>contextcut_mm_latent</code>). Only hits above threshold trigger a single VLM decode pass via
+          <code>qwen4-cc:latest</code>, caching the result for instant zero-GPU future hits.
+        </p>
+      </div>
+    </div>
+
+    <h3>Concrete Gains in Everyday Workflows</h3>
+    <ul class="clean">
+      <li><strong>Massive Context Window Savings:</strong> <span>Replaces multi-kilobyte base64 image blocks and verbose OCR dumps in conversation history with compact pointers (<code>[Visual Artifact indexed: &lt;id&gt; | lazy-decode armed]</code>).</span></li>
+      <li><strong>Faster Turn Latency &amp; Lower GPU Contention:</strong> <span>Embedding an image on the RTX 4090 takes milliseconds via a lightweight CLIP encoder, keeping <code>qwen4-cc:latest</code> free for reasoning until a visual artifact is actually queried.</span></li>
+      <li><strong>Cross-Modal Retrieval Without Keyword Overlap:</strong> <span>Because text queries and visual artifacts share a unified latent space, natural-language questions retrieve relevant diagrams or screenshots even when zero text labels were pre-indexed in SQLite FTS5.</span></li>
+      <li><strong>Fail-Open Reliability:</strong> <span>If the Windows embedding sidecar is offline or unreachable, ContextCut-PRO logs a warning and transparently bypasses JEPA filtering so standard text RAG and chat flows never stall.</span></li>
+    </ul>
+
+    <h2>2. Dual-Node System Topology</h2>
+    <p>
+      The implementation splits lightweight orchestration and vector storage on the Ubuntu server (<code>openclaw</code>) from
+      CUDA-accelerated latent encoding and multimodal decoding on the Windows workstation (<code>RTX4090</code>) over the
+      local <code>192.168.137.x</code> link.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Host &amp; Endpoint</th>
+            <th>Responsibility</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>tools/jepa_embed_server.py</code></td>
+            <td>Windows <code>RTX4090</code><br /><code>http://192.168.137.1:8190</code></td>
+            <td>FastAPI + PyTorch CUDA sidecar running <code>openclip:ViT-L-14:laion2b_s32b_b82k</code> (768d). Exposes <code>POST /v1/embed</code> (for both <code>image_b64</code> and <code>text</code>) and <code>GET /health</code>.</td>
+          </tr>
+          <tr>
+            <td><code>jepa_protocol.py</code></td>
+            <td>Ubuntu <code>openclaw</code><br /><code>~/contextcut/jepa_protocol.py</code></td>
+            <td>Core client and state machine: L2-normalized embedding calls, per-session cosine delta tracking, disk artifact persistence (<code>artifacts/mm/&lt;sha256&gt;.&lt;ext&gt;</code>), Qdrant upserts, and lazy VLM decoding with cache write-back.</td>
+          </tr>
+          <tr>
+            <td><code>qdrant_proxy_final.py</code></td>
+            <td>Ubuntu <code>openclaw</code><br />Proxy <code>:18788</code> / UI <code>:18787</code></td>
+            <td>Intercepts inbound multimodal chat/agent messages before context build, injects lazy visual recall blocks when query similarity clears threshold, and serves live telemetry at <code>GET /api/jepa/stats</code>.</td>
+          </tr>
+          <tr>
+            <td>Qdrant Vector Store</td>
+            <td>Ubuntu <code>openclaw</code><br /><code>http://127.0.0.1:6333</code></td>
+            <td>Stores 768-dim cosine vectors in collection <code>contextcut_mm_latent</code> alongside payload metadata (<code>artifact_id</code>, <code>artifact_path</code>, <code>session_id</code>, <code>decoded</code>, <code>decoded_text</code>).</td>
+          </tr>
+          <tr>
+            <td>Ollama Lazy VLM Decoder</td>
+            <td>Windows <code>RTX4090</code><br /><code>http://192.168.137.1:11434</code></td>
+            <td>Runs <code>qwen4-cc:latest</code> (equipped with native <code>vision</code> + <code>qwen3vl_merger</code> projector) on demand when a Qdrant visual hit scores above <code>JEPA_DECODE_SCORE_THRESHOLD</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>3. Implementation Methods &amp; Key Engineering Decisions</h2>
+
+    <h3>A. Modular Pipeline Design (<code>jepa_protocol.py</code>)</h3>
+    <ul class="clean">
+      <li><strong>Inbound Interception (<code>process_messages_for_jepa</code>):</strong> <span>Scans incoming <code>user</code> and <code>tool</code> messages for multimodal blocks (<code>image_url</code>, base64 payloads) above the byte cutoff. Each image is hashed (SHA-256) and encoded via <code>/v1/embed</code>.</span></li>
+      <li><strong>Per-Session Delta Filtering (<code>check_semantic_delta</code>):</strong> <span>Compares the current image vector against the session's previous visual state vector. When <code>1.0 - dot(v_curr, v_prev) &lt; 0.06</code>, the image is dropped and replaced with <code>[JEPA Filter: No semantic state change from prior turn (delta=...)]</code>.</span></li>
+      <li><strong>Cross-Modal Latent Indexing (<code>index_visual_artifact</code>):</strong> <span>Novel images are saved to <code>~/contextcut/artifacts/mm/&lt;sha256&gt;.&lt;ext&gt;</code> and upserted to Qdrant with <code>decoded=False</code>. The upstream LLM receives only a compact pointer instead of raw base64 data.</span></li>
+      <li><strong>Lazy Decode &amp; Cache Write-Back (<code>retrieve_and_lazy_decode</code>):</strong> <span>Embeds the active user query into the same 768d CLIP space and queries Qdrant. Hits with <code>score &gt;= 0.24</code> trigger one Ollama vision call (if not yet decoded), persist <code>decoded_text</code> back into Qdrant's payload, and inject a formatted <code>&lt;session_recall&gt;</code> block.</span></li>
+    </ul>
+
+    <h3>B. Hardening Multimodal Content Blocks in <code>qdrant_proxy_final.py</code></h3>
+    <p>
+      During live integration testing with OpenAI-format multimodal arrays (<code>"content": [{"type": "text", ...}, {"type": "image_url", ...}]</code>), two text-only assumptions in the existing proxy were uncovered and patched:
+    </p>
+    <ul class="clean">
+      <li><strong><code>detect_dynamic_action()</code> (line 1531):</strong> <span>Previously called <code>content.strip().lower()</code> directly on the latest user message, raising <code>AttributeError: 'list' object has no attribute 'strip'</code> before execution reached the JEPA front-door hook. Updated to flatten list parts into text before string normalization.</span></li>
+      <li><strong><code>count_tokens()</code> (line 994):</strong> <span>Previously passed <code>m["content"]</code> straight to <code>tiktoken</code>'s <code>_enc.encode(text)</code> during <code>add_to_history()</code> and <code>_trim_history()</code>, raising <code>TypeError: expected string or buffer</code>. Updated to extract text from list/dict content structures prior to token counting.</span></li>
+    </ul>
+
+    <h3>C. Calibrating Cross-Modal Cosine Thresholds</h3>
+    <div class="callout">
+      <strong>Key Calibration Insight:</strong> Text-to-text embedding models (such as <code>nomic-embed-text</code>) routinely produce cosine similarities of <code>0.70–0.85</code> for strong matches. In contrast, cross-modal OpenCLIP <code>ViT-L-14</code> embeddings align images and text on a shared hypersphere where strong semantic matches cluster between <code>0.22</code> and <code>0.38</code>. Lowering <code>JEPA_DECODE_SCORE_THRESHOLD</code> from <code>0.72</code> to <code>0.24</code> enabled accurate lazy VLM triggering without false-positive decodes.
+    </div>
+
+    <div class="code-panel">
+      <div class="code-header">
+        <span>~/contextcut/.env — Production JEPA Configuration</span>
+        <button class="copy-btn" onclick="copyCode('env-block', this)">Copy</button>
+      </div>
+      <pre id="env-block">JEPA_ENABLED=true
+JEPA_EMBED_URL=http://192.168.137.1:8190/v1/embed
+JEPA_QDRANT_COLLECTION=contextcut_mm_latent
+JEPA_VECTOR_DIM=768
+JEPA_DELTA_THRESHOLD=0.06
+JEPA_DECODE_SCORE_THRESHOLD=0.24
+JEPA_LAZY_VLM_MODEL=qwen4-cc:latest</pre>
+    </div>
+
+    <h2>4. Detailed Implementation Prompt Used in OpenCode (Big Pickle)</h2>
+    <p>
+      Below is the exact architectural specification prompt given to OpenCode (<code>Big Pickle</code> / GLM-4.6) inside
+      <code>~/dev/ContextCut-PRO</code> to scaffold <code>jepa_protocol.py</code>, wire the proxy hooks, generate the
+      RTX 4090 sidecar, and build the unit test suite:
+    </p>
+
+    <div class="code-panel">
+      <div class="code-header">
+        <span>OpenCode / Big Pickle Implementation Prompt</span>
+        <button class="copy-btn" onclick="copyCode('opencode-prompt', this)">Copy Prompt</button>
+      </div>
+      <pre id="opencode-prompt"># Task: Add JEPA-Style Front-Door Filter, Cross-Modal Latent Index, and Lazy On-Demand Decoding to ContextCut-PRO
+
+You are working in `~/dev/ContextCut-PRO` (deployed to `~/contextcut` on `openclaw` `192.168.137.252`, connecting to the Windows `RTX4090` host at `192.168.137.1` for Ollama `:11434`, BlueTTS `:8000`, and diffusion `:8189`).
+
+First, inspect the existing codebase—specifically `qdrant_proxy_final.py`, `ingest.py`, `agent_handler.py`, `mcp_knowledge_server.py`, `start.sh`, `stop.sh`, and any SQLite/FTS5 store helpers—to match exact module boundaries, environment variable conventions, async/sync patterns, and Qdrant client usage before editing anything.
+
+## Objective
+Implement a **JEPA-inspired multimodal protocol** that acts as a **decoder-free front-door filter and cross-modal latent index**, paired with **lazy, on-demand decoding** (invoking a VLM or OCR pass *only* when Qdrant retrieval scores above a similarity threshold for an active query). Never haul raw base64 images or eager VLM captions into the active LLM prompt or SQLite FTS5 until explicitly retrieved and decoded.
+
+## Architecture &amp; Concrete Deliverables
+
+### 1. Environment &amp; Configuration (`.env` / config loader)
+Add clean, backward-compatible configuration flags (defaulting safely so existing text-only flows never break):
+- `JEPA_ENABLED=true`
+- `JEPA_EMBED_URL=http://192.168.137.1:8190/v1/embed` (sidecar endpoint on `RTX4090` returning normalized float vectors for both image and text inputs in a shared latent space, with a fallback stub/mock mode if unreachable so `openclaw` stays healthy)
+- `JEPA_QDRANT_COLLECTION=contextcut_mm_latent`
+- `JEPA_VECTOR_DIM=768` (configurable to match the encoder backbone)
+- `JEPA_DELTA_THRESHOLD=0.06` (cosine distance threshold below which consecutive tool/UI images are treated as semantically unchanged)
+- `JEPA_DECODE_SCORE_THRESHOLD=0.72` (minimum Qdrant cosine similarity required to trigger lazy VLM/OCR decoding during active query recall; tuned to `0.24` for OpenCLIP ViT-L-14)
+- `JEPA_LAZY_VLM_MODEL=qwen4-cc:latest` (vision-capable Ollama tag at `CONTEXTCUT_UPSTREAM`)
+
+### 2. New Module: `jepa_protocol.py`
+Create `jepa_protocol.py` with clean separation of concerns:
+1. **Latent Encoder Client (`encode_image_latent`, `encode_text_latent`)**:
+   - Calls `JEPA_EMBED_URL` with image bytes/base64 or query text to obtain L2-normalized latent vectors without running an autoregressive text decoder.
+   - Gracefully degrades (logs a warning and bypasses JEPA filtering) if `JEPA_EMBED_URL` times out or returns connection refused.
+2. **Front-Door Semantic Delta Filter (`check_semantic_delta`)**:
+   - Compares the incoming image's JEPA vector against the session's previous visual state vector (tracked per `session_id` in memory/SQLite).
+   - If `1.0 - cosine_similarity(v_curr, v_prev) &lt; JEPA_DELTA_THRESHOLD`, returns `changed=False` so the proxy replaces the bloated tool payload with a single-line stub: `[JEPA Filter: No semantic state change from prior turn (delta={delta:.4f})]`, skipping Qdrant upsert and FTS5 indexing.
+3. **Cross-Modal Latent Indexer (`index_visual_artifact`)**:
+   - Saves raw image bytes/artifact safely to local disk under `~/contextcut/artifacts/mm/&lt;sha256&gt;.&lt;ext&gt;` (never bloated inside SQLite or prompt history).
+   - Upserts the JEPA vector into Qdrant collection `JEPA_QDRANT_COLLECTION` (auto-creating the collection with Cosine distance if missing) with payload metadata: `artifact_id`, `artifact_path`, `session_id`, `source_tool`, `timestamp`, `decoded_text: None`, `decoded: False`.
+4. **Lazy On-Demand Decoder (`retrieve_and_lazy_decode`)**:
+   - Given an active user query, embeds the query via `encode_text_latent` and queries `JEPA_QDRANT_COLLECTION`.
+   - For any hit with `score &gt;= JEPA_DECODE_SCORE_THRESHOLD`:
+     - If `decoded == True` and `decoded_text` is already cached in Qdrant/SQLite, return the cached digest immediately.
+     - If `decoded == False`, run **one** lazy decode pass against `CONTEXTCUT_UPSTREAM` (`/api/chat` or `/api/generate` with `JEPA_LAZY_VLM_MODEL`) to extract structured text/OCR/UI state from `artifact_path`, cache `decoded_text` back into Qdrant payload, and inject the concise decoded block into `&lt;session_recall&gt;`.
+   - Hits below `JEPA_DECODE_SCORE_THRESHOLD` are **not** decoded (zero VLM cost).
+
+### 3. Wire into `qdrant_proxy_final.py`
+- **Inbound Tool/Message Interception**: When a `tool` or `user` message carries multimodal image content exceeding the byte threshold:
+  - Run `check_semantic_delta` -&gt; if unchanged, collapse to the 1-line JEPA delta stub.
+  - Otherwise, call `index_visual_artifact` and replace the raw base64/image block in the upstream LLM context with a compact `&lt;session_recall&gt;` reference pointer (`[Visual Artifact indexed: {artifact_id} | lazy-decode armed]`).
+- **Outbound Prompt Recall Augmentation**: During prompt recall assembly, run `retrieve_and_lazy_decode` alongside existing Qdrant/FTS5 RRF retrieval so high-scoring visual artifacts are decoded just-in-time and surfaced cleanly.
+- **Diagnostics Endpoint**: Add `GET /api/jepa/stats` returning counts for `filtered_duplicates`, `indexed_latents`, `lazy_decodes_triggered`, `cache_hits`, and `sidecar_healthy`.
+
+### 4. RTX 4090 Sidecar (`tools/jepa_embed_server.py`)
+Provide a standalone FastAPI script `tools/jepa_embed_server.py` (run on Windows `RTX4090` on `0.0.0.0:8190`) that loads a vision-language joint-embedding encoder (`openclip` / `siglip` via PyTorch CUDA) and serves `POST /v1/embed` (`{"image_b64": ...}` or `{"text": ...}`) plus `GET /health`.</pre>
+    </div>
+
+    <h2>5. Verification &amp; Live Telemetry Results</h2>
+    <p>
+      The integration was validated both offline via mocked unit tests (<code>pytest -q tests/test_jepa_protocol.py</code> — 6/6 passing)
+      and live across the <code>192.168.137.252</code> ↔ <code>192.168.137.1</code> link:
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Verification Stage</th>
+            <th>Observed Behavior</th>
+            <th>Telemetry Confirmed (<code>/api/jepa/stats</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Sidecar Health &amp; Alignment</strong></td>
+            <td>Windows <code>RTX4090</code> loaded <code>openclip:ViT-L-14:laion2b_s32b_b82k</code> on CUDA and exposed <code>0.0.0.0:8190</code>.</td>
+            <td><code>"dim": 768</code>, <code>"device": "cuda"</code>, <code>"sidecar_healthy": true</code></td>
+          </tr>
+          <tr>
+            <td><strong>2. Front-Door Ingest &amp; Delta Filter</strong></td>
+            <td>Sent a multi-turn conversation containing two identical ~10 KB PNG frames in the same session history.</td>
+            <td><code>"indexed_latents"</code> incremented once; <code>"filtered_duplicates": 1</code>; zero VLM decode calls triggered.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Lazy VLM Recall &amp; Caching</strong></td>
+            <td>Sent two identical descriptive text queries targeting the indexed visual pattern with threshold <code>0.24</code>.</td>
+            <td>First query: <code>"lazy_decodes_triggered": 1</code>; second query: <code>"cache_hits": 1</code>; <code>"decode_failures": 0</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span>ContextCut-PRO · JEPA Multimodal Latent Architecture</span>
+      <span>Nodes: openclaw (192.168.137.252) &amp; RTX4090 (192.168.137.1)</span>
+    </footer>
+  </div>
+
+  <script>
+    function copyCode(elementId, btn) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>
