@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-14T12:41:49-06:00",
+  "local_stats": {
+    "session_dbs": 0,
+    "indexed_documents": 0,
+    "logged_events": 0,
+    "raw_bytes": 0,
+    "returned_bytes": 0,
+    "saved_bytes": 0,
+    "reduction_pct": 0.0,
+    "recent_events": []
+  },
+  "upstream": {
+    "baseline_sha": "f9c55474ebf4",
+    "head_sha": "f9c55474ebf4",
+    "in_sync": true,
+    "pending_commits": [],
+    "prompt_ready": false,
+    "prompt_path": "/tmp/cm_upstream_update.md"
+  }
+}
