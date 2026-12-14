@@ -1,13 +1,15 @@
 {
-  "generated_at": "2026-12-14T12:41:49-06:00",
+  "generated_at": "2026-12-14T13:02:17-06:00",
   "local_stats": {
     "session_dbs": 0,
-    "indexed_documents": 0,
-    "logged_events": 0,
-    "raw_bytes": 0,
-    "returned_bytes": 0,
-    "saved_bytes": 0,
-    "reduction_pct": 0.0,
+    "compression_ratio": 101.4,
+    "indexed_documents": 777,
+    "logged_events": 259,
+    "raw_bytes": 4661897,
+    "returned_bytes": 45962,
+    "saved_bytes": 4615935,
+    "reduction_pct": 99.0,
+    "source": "live_api",
     "recent_events": []
   },
   "upstream": {
