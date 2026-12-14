@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextCut-PRO × Context-Mode — Architecture, Value &amp; Implementation Blueprint</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-alt: #182134;
+      --border: #26334d;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --accent-3: #a78bfa;
+      --warn: #fbbf24;
+      --code-bg: #080b12;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 5rem;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #11192b 0%, #17243c 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge.green {
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--accent-2);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .badge.purple {
+      background: rgba(167, 139, 250, 0.12);
+      color: var(--accent-3);
+      border-color: rgba(167, 139, 250, 0.3);
+    }
+
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: 2.05rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin: 0;
+      max-width: 820px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.35rem;
+    }
+
+    .metric-val {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      line-height: 1.15;
+    }
+
+    .metric-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    section {
+      margin-top: 2.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.15rem;
+      color: #f8fafc;
+    }
+
+    h3 {
+      font-size: 1.12rem;
+      color: var(--accent);
+      margin: 1.4rem 0 0.5rem;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+    }
+
+    .card h3 {
+      margin-top: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.93rem;
+    }
+
+    th, td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 0.15rem 0.38rem;
+      border-radius: 5px;
+      color: #93c5fd;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    .callout {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.2rem;
+      border-radius: 0 10px 10px 0;
+      margin: 1.25rem 0;
+    }
+
+    .callout.warn {
+      background: rgba(251, 191, 36, 0.08);
+      border-left-color: var(--warn);
+    }
+
+    ul, ol {
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    footer {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge-row">
+        <span class="badge">ContextCut-PRO Architecture</span>
+        <span class="badge green">85.3× Verified Compression</span>
+        <span class="badge purple">937+ Passing Tests</span>
+      </div>
+      <h1>Integrating Context-Mode into ContextCut-PRO</h1>
+      <p class="subtitle">
+        How combining <strong>mksglu/context-mode</strong>'s SQLite FTS5 tool-output sandboxing with
+        <strong>ContextCut-PRO</strong>'s universal HTTP proxy, Qdrant semantic RAG, and autonomous
+        self-healing orchestrator eliminates context bloat across any coding agent.
+      </p>
+    </header>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-val">85.3×</div>
+        <div class="metric-label">Live Compression Ratio (4.66 MB raw → 54.7 KB sent)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4.61 MB</div>
+        <div class="metric-label">Context Window Bytes Saved Across 259 Tool Calls</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">&le; 1,500 B</div>
+        <div class="metric-label">Bounded Digest Cap on Oversized Tool Outputs (&gt; 4 KB)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">0 Config</div>
+        <div class="metric-label">Client-Agnostic Proxy Interception via Port 18787</div>
+      </div>
+    </div>
+
+    <section id="user-value">
+      <h2>1. What Integrating Context-Mode Brings to the User</h2>
+      <p>
+        Autonomous coding agents fail in long sessions for one primary reason: <strong>tool output floods the prompt</strong>.
+        A single <code>pytest</code> traceback, <code>git diff</code>, or directory scan dumps 20 KB–200 KB of raw text into
+        conversation history, displacing instructions, degrading reasoning quality, and slowing local/cloud inference to a crawl.
+      </p>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>1. Massive Context &amp; Latency Reduction</h3>
+          <p>
+            Instead of stuffing raw logs into every subsequent turn, tool outputs larger than <strong>4,096 bytes</strong> are
+            indexed into an ephemeral session SQLite FTS5 store and replaced with a <strong>&le; 1,500-byte ranked digest</strong>
+            plus retrieval handles (<code>ctx_search</code> / <code>ctx_resume</code>). Prefill stays fast and KV-cache footprint stays tiny.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>2. Universal Client Compatibility (Zero Lock-In)</h3>
+          <p>
+            Unlike MCP-only implementations tied to a single editor, ContextCut-PRO enforces compression at the
+            <strong>HTTP proxy layer</strong> (<code>POST /v1/chat/completions</code> on port <code>18787</code>). Any OpenAI-compatible
+            agent—<strong>OpenCode, Cline, Roo Code, Aider, Claude Code</strong>—automatically benefits without installing plugins.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>3. Exact Symbol + Semantic Recall</h3>
+          <p>
+            Dual FTS5 indexing (<code>porter</code> stemming + <code>trigram</code> substrings) fused via
+            <strong>Reciprocal Rank Fusion (RRF)</strong> finds both conceptual queries and exact camelCase/snake_case identifiers
+            (e.g., <code>qdrant_proxy_final</code>), paired with Qdrant vector memory across sessions.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>4. Compaction-Proof Session Continuity</h3>
+          <p>
+            Session events (<code>error</code>, <code>decision</code>, <code>edit_file</code>, <code>write_file</code>,
+            <code>task_goal</code>) are continuously journaled. When context compacts or a new turn begins,
+            <code>build_prompt_recall()</code> surfaces bounded <code>&lt;session_recall&gt;</code> state without re-reading files.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>5. Single-Round-Trip Batch Inspection</h3>
+          <p>
+            With <code>ctx_batch(commands=[...], queries=[...])</code>, an agent executes multiple read/diagnostic commands
+            and FTS5 searches in a single tool turn, returning one bounded report instead of burning 5–10 sequential LLM round-trips.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>6. Live Telemetry &amp; One-Command Preflight</h3>
+          <p>
+            A real-time <strong>Context-Mode Compression</strong> dashboard card tracks bytes saved and compression ratios
+            every 5 seconds, while <code>python3 qdrant_proxy_final.py --doctor</code> verifies Ollama, Qdrant, and SQLite FTS5
+            readiness in one command.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparison">
+      <h2>2. Architectural Comparison: Standalone Context-Mode vs. ContextCut-PRO</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th><code>mksglu/context-mode</code></th>
+            <th><code>ContextCut-PRO</code> (Integrated)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Interception Boundary</strong></td>
+            <td>MCP tool wrapper inside supported IDE</td>
+            <td>Universal HTTP Proxy Firewall (<code>/v1/chat/completions</code>) + MCP/Sandbox tools</td>
+          </tr>
+          <tr>
+            <td><strong>Lexical Search Engine</strong></td>
+            <td>SQLite FTS5 (Porter + Trigram + RRF)</td>
+            <td>Dual SQLite FTS5 (<code>porter</code> + <code>trigram</code> + RRF) with safe SQLite degradation</td>
+          </tr>
+          <tr>
+            <td><strong>Code-Block Integrity</strong></td>
+            <td>Markdown fence preservation</td>
+            <td>Heading-aware chunking keeping fenced code blocks intact up to 2,048 bytes</td>
+          </tr>
+          <tr>
+            <td><strong>Cross-Session Memory</strong></td>
+            <td>Per-session SQLite store</td>
+            <td>Per-session SQLite FTS5 + persistent Qdrant vector RAG + Strata telemetry</td>
+          </tr>
+          <tr>
+            <td><strong>Opt-Out &amp; Diagnostics</strong></td>
+            <td>MCP status command</td>
+            <td><code>X-ContextCut-Bypass-CM: 1</code> header, live web UI card, and <code>--doctor</code> CLI</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="methods">
+      <h2>3. Engineering Methods &amp; Autonomous Orchestration Pipeline</h2>
+      <p>
+        Rather than hand-editing a 12,000-line proxy monolith, the upgrade was decomposed into <strong>three isolated,
+        test-gated stages</strong> executed by ContextCut-PRO's self-healing orchestrator (<code>orch_manager.py</code>)
+        backed by a local fine-tuned coding model (<code>qwen4-cc:latest</code> on RTX 4090 @ ~108 tok/s).
+      </p>
+
+      <h3>Key Implementation Methods</h3>
+      <ol>
+        <li>
+          <strong>Fail-Fast Implementer → Verifier Loop (<code>orch_manager.py</code>):</strong>
+          Each stage ran with a strict mandate checklist, deterministic <code>pytest -q</code> gate, and an independent
+          LLM verifier that audited line-by-line evidence and test integrity before allowing a commit.
+        </li>
+        <li>
+          <strong>Backward-Compatible Schema Evolution:</strong>
+          <code>chunks_trigram</code> creation was isolated inside <code>_ensure_trigram_table()</code> with a
+          <code>try/except sqlite3.OperationalError</code> guard so older SQLite builds degrade cleanly to Porter-only RRF.
+        </li>
+        <li>
+          <strong>Proxy-Layer Message Rewriting:</strong>
+          <code>apply_inbound_tool_firewall()</code> intercepts <code>role == "tool"</code> messages exceeding 4,096 bytes
+          in <code>do_POST</code> prior to upstream forwarding, keying session stores by <code>X-Session-Id</code> or a SHA-256
+          digest of the opening system/user message.
+        </li>
+        <li>
+          <strong>Detached Atomic Deployment Hook (<code>--on-all-pass-cmd</code>):</strong>
+          On verifier pass, <code>orch_manager.py</code> automatically ran <code>pytest -q</code>, committed and pushed to
+          GitHub, synced files into <code>~/contextcut/</code>, and restarted background daemons with detached file descriptors
+          (<code>&lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp;</code>) so stdout pipes never blocked orchestrator exit.
+        </li>
+      </ol>
+
+      <div class="callout warn">
+        <strong>Operational Lesson Learned (SSH &amp; Shell Hygiene):</strong>
+        Multi-kilobyte terminal pastes over SSH can overflow Linux's 4,096-byte <code>N_TTY_BUF_SIZE</code> canonical buffer,
+        and unquoted pipe characters (<code>|</code>) inside <code>.env</code> secrets cause <code>source .env</code> to spawn subshells.
+        All stage prompts were kept under 3.5 KB and secret values in <code>.env</code> are single-quoted.
+      </div>
+    </section>
+
+    <section id="prompts">
+      <h2>4. Exact Prompts Used to Implement Stages A, B, and C</h2>
+
+      <h3>Stage A Prompt — Dual FTS5 (Porter + Trigram) + RRF + Code-Fence Chunking</h3>
+      <pre><code># Stage A: Upgrade `context_mode_store.py` to Dual FTS5 (Porter + Trigram) + RRF + Code-Fence Chunking
+
+Inspect `context_mode_store.py` and `tests/test_context_mode_store.py` first.
+
+Upgrade `ContextModeStore` in `~/dev/ContextCut-PRO/context_mode_store.py` to match `mksglu/context-mode`'s
+3-layer retrieval engine while preserving 100% backward compatibility with all existing method signatures
+(`index_text`, `search`, `log_event`, `build_compaction_snapshot`, `get_stats`, `db_path_for`):
+
+1. **Dual FTS5 Virtual Tables (with Safe Trigram Fallback):**
+   - Keep the existing `porter unicode61` FTS5 table (`chunks` or `chunks_porter`) for stemmed natural-language search.
+   - Add a secondary `trigram` FTS5 table (`chunks_trigram` using `tokenize='trigram'`) for exact substrings,
+     camelCase/snake_case symbols, error codes, and file paths. Wrap `trigram` table creation in a
+     `try/except sqlite3.OperationalError` fallback so older SQLite builds degrade gracefully without crashing.
+   - Whenever `index_text(...)` inserts chunks, populate both FTS5 tables in the same transaction.
+
+2. **Code-Fence &amp; Heading-Aware Chunking:**
+   - When chunking raw text in `index_text`, keep Markdown fenced code blocks (` ``` ... ``` `) intact up to
+     2,048 bytes instead of splitting mid-block, and attach the nearest preceding Markdown `#` heading
+     (when present) as the chunk title/metadata.
+
+3. **Reciprocal Rank Fusion (RRF) + Spelling/Substring Fallback in `search()`:**
+   - Query both `porter` and `trigram` FTS5 tables (sanitizing FTS5 special operators safely) and fuse rankings
+     using Reciprocal Rank Fusion:
+     score(id) = 1 / (60 + rank_porter) + 1 / (60 + rank_trigram)
+   - If both FTS5 queries return 0 hits, fall back to a case-insensitive substring / Levenshtein fuzzy match
+     over recent indexed chunks so near-miss symbol names still return top results.
+
+## Verification
+1. Add unit tests in `tests/test_context_mode_dual_fts5.py` verifying:
+   - Exact substring / camelCase / snake_case hits via trigram + RRF (`qdrant_proxy_final` or `AssertionError` matching).
+   - Code-fence preservation during chunking.
+   - Fallback retrieval when FTS5 returns no direct token hit.
+2. Run `python3 -m pytest -q` and ensure 0 failures.</code></pre>
+
+      <h3>Stage B Prompt — Universal Proxy Tool Firewall, Per-Turn <code>&lt;session_recall&gt;</code> &amp; <code>ctx_batch</code></h3>
+      <pre><code># Stage B: Universal Proxy Tool Firewall (`qdrant_proxy_final.py`), Per-Turn `&lt;session_recall&gt;`, &amp; `ctx_batch`
+
+Inspect `qdrant_proxy_final.py`, `context_mode_sandbox.py`, and `context_mode_store.py` first using `start_line`/`end_line` reads.
+
+Implement three capabilities:
+1. **Universal HTTP Proxy Tool Firewall (`qdrant_proxy_final.py`):**
+   - Add `compress_inbound_chat_messages(messages: list[dict], session_id: str | None = None) -&gt; tuple[list[dict], dict]`
+     and invoke it in `/v1/chat/completions` before forwarding upstream.
+   - When any inbound message has `role == "tool"` and `len(content) &gt; 4096` bytes, index its full content into
+     `ContextModeStore` (keyed by `X-Session-Id` or hash of the first system/user message), record telemetry
+     (`raw_bytes`, `returned_bytes`), and replace the message content with a `&lt;= 1,500`-byte digest containing
+     top BM25 snippets + `ctx_search` / `ctx_resume` retrieval handle.
+   - Respect opt-out header `X-ContextCut-Bypass-CM: 1`.
+2. **Per-Turn BM25 `&lt;session_recall&gt;` Injection (`context_mode_store.py` &amp; `qdrant_proxy_final.py`):**
+   - Add `build_prompt_recall(session_id: str, user_prompt: str, max_bytes: int = 1536) -&gt; str` in
+     `context_mode_store.py` that searches logged session events (`error`, `decision`, `edit_file`, `write_file`,
+     `task_goal`) matching keywords from `user_prompt` and returns a bounded `&lt;session_recall&gt;...&lt;/session_recall&gt;`
+     block (`&lt;= max_bytes`), or `""` when none match.
+3. **`ctx_batch` Multi-Query Tool (`context_mode_sandbox.py`):**
+   - Add `ctx_batch(commands: list[str] | None = None, queries: list[str] | None = None, session_id: str | None = None) -&gt; str`
+     to `context_mode_sandbox.py` and register it in `CONTEXT_MODE_TOOLS` / tool dispatch so an agent can execute
+     multiple safe inspection commands and FTS5 queries in one round-trip.
+
+## Verification
+1. Add unit tests in `tests/test_context_mode_proxy_firewall.py` covering inbound `role="tool"` compression
+   (`&gt; 4096` bytes), `X-ContextCut-Bypass-CM: 1` bypass, `build_prompt_recall`, and `ctx_batch`.
+2. Run `python3 -m pytest -q` and ensure 0 failures.</code></pre>
+
+      <h3>Stage C Prompt — Live Context-Mode Dashboard Card &amp; <code>--doctor</code> Preflight CLI</h3>
+      <pre><code># Stage C: Live Context-Mode Dashboard Card (`index.html` / `app.js`) &amp; `--doctor` Preflight CLI
+
+Inspect `index.html`, `app.js`, and `qdrant_proxy_final.py` (around `argparse` / `__main__`) first.
+
+1. **Live Context-Mode Card in Local Web UI (`index.html` &amp; `app.js`):**
+   - Add a compact **Context-Mode Compression** status badge/card in `index.html` and poll
+     `GET /api/context-mode/stats` inside `app.js` alongside `/api/strata/metrics`, displaying compression ratio,
+     bytes saved, and intercepted tool call count.
+
+2. **`--doctor` Diagnostic Flag (`qdrant_proxy_final.py`):**
+   - Add `--doctor` CLI flag to `qdrant_proxy_final.py` verifying upstream LLM URL reachability, Qdrant reachability,
+     SQLite FTS5 (`porter` + `trigram`) support, and printing a ready-to-copy
+     `OPENAI_BASE_URL=http://localhost:18787/v1` client snippet, exiting `0` when local checks pass.
+
+## Verification
+1. Add unit tests in `tests/test_context_mode_doctor.py` covering `--doctor` output and exit code `0`.
+2. Run `python3 -m pytest -q` and ensure 0 failures.</code></pre>
+
+      <h3>Orchestrator Execution Command</h3>
+      <pre><code>SYNC_CMD='cd "$HOME/contextcut" &amp;&amp; ./stop.sh &gt;/dev/null 2&gt;&amp;1; cp "$HOME/dev/ContextCut-PRO"/*.py "$HOME/dev/ContextCut-PRO"/index.html "$HOME/dev/ContextCut-PRO"/app.js "$HOME/contextcut/" &amp;&amp; ./start.sh &lt;/dev/null &gt;/dev/null 2&gt;&amp;1 &amp;'
+
+python3 "$HOME/contextcut/orch_manager.py" \
+  --workspace "$HOME/dev/ContextCut-PRO" \
+  --prompt-file "/tmp/cm_upgrade_prompts/stageC_dashboard_doctor.md" \
+  --check-command "pytest -q" \
+  --base-url "http://192.168.137.1:11434/v1" \
+  --api-key "local" \
+  --implementer-model "qwen4-cc:latest" \
+  --verifier-model "qwen4-cc:latest" \
+  --ctx-limit 28000 \
+  --max-runs 4 \
+  --implementer-max-steps 60 \
+  --verifier-max-steps 40 \
+  --on-all-pass-cmd "$SYNC_CMD"</code></pre>
+    </section>
+
+    <section id="quickstart">
+      <h2>5. Client Quickstart &amp; Preflight Verification</h2>
+      <div class="callout">
+        Point any OpenAI-compatible coding agent or script at ContextCut-PRO's proxy port to activate automatic
+        Context-Mode tool compression and Qdrant RAG memory immediately:
+      </div>
+      <pre><code># 1. Verify upstream LLM, Qdrant, and SQLite FTS5 (porter + trigram)
+set -a &amp;&amp; source ~/contextcut/.env &amp;&amp; set +a
+python3 ~/contextcut/qdrant_proxy_final.py --doctor
+
+# 2. Point any OpenAI-compatible client (OpenCode, Cline, Aider, Python SDK) at port 18787
+export OPENAI_BASE_URL="http://192.168.137.252:18787/v1"
+export OPENAI_API_KEY="local"</code></pre>
+    </section>
+
+    <footer>
+      ContextCut-PRO × Context-Mode Integration Blueprint • Commits <code>59dbe36</code> &amp; <code>3405d3e</code> • Verified on <code>openclaw</code> + RTX 4090
+    </footer>
+  </div>
+</body>
+</html>
