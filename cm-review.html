@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContextCut-PRO Daily Review — EMCraft</title>
+  <style>
+    :root { --bg: #0d1117; --card: #161b22; --border: #30363d; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; max-width: 1100px; margin-inline: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    a { color: var(--accent); text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi { font-size: 1.75rem; font-weight: 700; margin-top: 6px; }
+    .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .ok { background: rgba(63,185,80,0.15); color: var(--ok); }
+    .warn { background: rgba(210,153,34,0.18); color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    code { background: #21262d; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 style="margin:0;font-size:1.4rem;">ContextCut-PRO Daily Review</h1>
+      <div id="updated" style="color:var(--muted);font-size:0.85rem;margin-top:4px;">Loading report...</div>
+    </div>
+    <a href="index.html">← Back to EMCraft Hub</a>
+  </header>
+
+  <div class="grid">
+    <div class="card"><div class="label">Context Reduction</div><div id="kpi-pct" class="kpi">—</div></div>
+    <div class="card"><div class="label">Bytes Saved</div><div id="kpi-saved" class="kpi">—</div></div>
+    <div class="card"><div class="label">Indexed Docs / Events</div><div id="kpi-counts" class="kpi">—</div></div>
+    <div class="card"><div class="label">Upstream Sync</div><div id="kpi-sync" class="kpi" style="font-size:1.1rem;margin-top:10px;">—</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:22px;">
+    <div class="label" style="margin-bottom:10px;">Upstream mksglu/context-mode Status</div>
+    <div id="upstream-detail">Checking...</div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:10px;">Recent Context-Mode Events</div>
+    <table>
+      <thead><tr><th>Time</th><th>Type</th><th>Tool / Target</th><th>Raw → Returned</th><th>Summary</th></tr></thead>
+      <tbody id="events-body"><tr><td colspan="5" style="color:var(--muted);">Loading...</td></tr></tbody>
+    </table>
+  </div>
+
+  <script>
+    const fmtBytes = b => b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : b > 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
+    fetch('cm-review-data.json?t=' + Date.now())
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('updated').textContent = 'Last updated: ' + d.generated_at;
+        const s = d.local_stats;
+        document.getElementById('kpi-pct').textContent = s.reduction_pct + '%';
+        document.getElementById('kpi-saved').textContent = fmtBytes(s.saved_bytes);
+        document.getElementById('kpi-counts').textContent = `${s.indexed_documents} / ${s.logged_events}`;
+
+        const u = d.upstream;
+        const syncEl = document.getElementById('kpi-sync');
+        syncEl.innerHTML = u.in_sync
+          ? `<span class="badge ok">In Sync (${u.head_sha})</span>`
+          : `<span class="badge warn">${u.pending_commits.length} New Commits</span>`;
+
+        const upDiv = document.getElementById('upstream-detail');
+        if (u.in_sync) {
+          upDiv.innerHTML = `Baseline <code>${u.baseline_sha}</code> matches upstream <code>${u.head_sha}</code>. No porting required.`;
+        } else {
+          upDiv.innerHTML = `<p>Baseline <code>${u.baseline_sha}</code> → Upstream <code>${u.head_sha}</code>. Orchestrator prompt ready at <code>${u.prompt_path}</code>:</p>`
+            + `<ul>${u.pending_commits.map(c => `<li><code>${c}</code></li>`).join('')}</ul>`;
+        }
+
+        const tbody = document.getElementById('events-body');
+        if (!s.recent_events.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No events logged yet.</td></tr>';
+        } else {
+          tbody.innerHTML = s.recent_events.map(e => `
+            <tr>
+              <td>${e.ts || '—'}</td>
+              <td><code>${e.type}</code></td>
+              <td>${e.tool || ''} ${e.target ? `<code>${e.target}</code>` : ''}</td>
+              <td>${fmtBytes(e.raw_bytes)} → ${fmtBytes(e.returned_bytes)}</td>
+              <td>${e.summary || ''}</td>
+            </tr>`).join('');
+        }
+      });
+  </script>
+</body>
+</html>
