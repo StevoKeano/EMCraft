@@ -9,10 +9,11 @@
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; max-width: 1100px; margin-inline: auto; }
     header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
     a { color: var(--accent); text-decoration: none; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .kpi { font-size: 1.75rem; font-weight: 700; margin-top: 6px; }
-    .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi { font-size: 1.7rem; font-weight: 700; margin-top: 6px; }
+    .sub { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
     .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
     .ok { background: rgba(63,185,80,0.15); color: var(--ok); }
     .warn { background: rgba(210,153,34,0.18); color: var(--warn); }
@@ -20,6 +21,9 @@
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; }
     code { background: #21262d; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+    pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.82rem; margin: 10px 0 0; }
+    button { background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; }
+    button:hover { border-color: var(--accent); color: var(--accent); }
   </style>
 </head>
 <body>
@@ -32,15 +36,35 @@
   </header>
 
   <div class="grid">
-    <div class="card"><div class="label">Context Reduction</div><div id="kpi-pct" class="kpi">—</div></div>
-    <div class="card"><div class="label">Bytes Saved</div><div id="kpi-saved" class="kpi">—</div></div>
-    <div class="card"><div class="label">Indexed Docs / Events</div><div id="kpi-counts" class="kpi">—</div></div>
-    <div class="card"><div class="label">Upstream Sync</div><div id="kpi-sync" class="kpi" style="font-size:1.1rem;margin-top:10px;">—</div></div>
+    <div class="card">
+      <div class="label">Compression Ratio</div>
+      <div id="kpi-ratio" class="kpi">—</div>
+      <div id="kpi-pct" class="sub">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Context Bytes Saved</div>
+      <div id="kpi-saved" class="kpi">—</div>
+      <div id="kpi-flow" class="sub">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Chunks / Intercepted</div>
+      <div id="kpi-counts" class="kpi">—</div>
+      <div id="kpi-source" class="sub">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Upstream Sync</div>
+      <div id="kpi-sync" class="kpi" style="font-size:1.1rem;margin-top:10px;">—</div>
+      <div id="kpi-sha" class="sub">—</div>
+    </div>
   </div>
 
   <div class="card" style="margin-bottom:22px;">
-    <div class="label" style="margin-bottom:10px;">Upstream mksglu/context-mode Status</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div class="label">Upstream mksglu/context-mode Status</div>
+      <button id="copy-btn" style="display:none;" onclick="copySyncCmd()">Copy orch_manager Sync Command</button>
+    </div>
     <div id="upstream-detail">Checking...</div>
+    <pre id="sync-cmd" style="display:none;"></pre>
   </div>
 
   <div class="card">
@@ -53,32 +77,50 @@
 
   <script>
     const fmtBytes = b => b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : b > 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
+    function copySyncCmd() {
+      const cmd = document.getElementById('sync-cmd').textContent;
+      navigator.clipboard.writeText(cmd).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy orch_manager Sync Command'; }, 1800);
+      });
+    }
+
     fetch('cm-review-data.json?t=' + Date.now())
       .then(r => r.json())
       .then(d => {
         document.getElementById('updated').textContent = 'Last updated: ' + d.generated_at;
         const s = d.local_stats;
-        document.getElementById('kpi-pct').textContent = s.reduction_pct + '%';
-        document.getElementById('kpi-saved').textContent = fmtBytes(s.saved_bytes);
+        document.getElementById('kpi-ratio').textContent = (s.compression_ratio || 0) + 'x';
+        document.getElementById('kpi-pct').textContent = (s.reduction_pct || 0) + '% context reduction';
+        document.getElementById('kpi-saved').textContent = fmtBytes(s.saved_bytes || 0);
+        document.getElementById('kpi-flow').textContent = `${fmtBytes(s.raw_bytes || 0)} raw → ${fmtBytes(s.returned_bytes || 0)} sent`;
         document.getElementById('kpi-counts').textContent = `${s.indexed_documents} / ${s.logged_events}`;
+        document.getElementById('kpi-source').textContent = `Source: ${s.source || 'sqlite'} (${s.session_dbs} DBs)`;
 
         const u = d.upstream;
         const syncEl = document.getElementById('kpi-sync');
         syncEl.innerHTML = u.in_sync
-          ? `<span class="badge ok">In Sync (${u.head_sha})</span>`
+          ? `<span class="badge ok">In Sync</span>`
           : `<span class="badge warn">${u.pending_commits.length} New Commits</span>`;
+        document.getElementById('kpi-sha').textContent = `${u.baseline_sha} → ${u.head_sha}`;
 
         const upDiv = document.getElementById('upstream-detail');
         if (u.in_sync) {
           upDiv.innerHTML = `Baseline <code>${u.baseline_sha}</code> matches upstream <code>${u.head_sha}</code>. No porting required.`;
         } else {
-          upDiv.innerHTML = `<p>Baseline <code>${u.baseline_sha}</code> → Upstream <code>${u.head_sha}</code>. Orchestrator prompt ready at <code>${u.prompt_path}</code>:</p>`
-            + `<ul>${u.pending_commits.map(c => `<li><code>${c}</code></li>`).join('')}</ul>`;
+          const cmd = `python3 ~/contextcut/orch_manager.py --workspace ~/dev/ContextCut-PRO --prompt-file ${u.prompt_path} --check-command "pytest -q" --base-url "http://192.168.137.1:11434/v1" --api-key "local" --implementer-model "qwen4-cc:latest" --verifier-model "qwen4-cc:latest"`;
+          document.getElementById('copy-btn').style.display = 'inline-block';
+          const pre = document.getElementById('sync-cmd');
+          pre.style.display = 'block';
+          pre.textContent = cmd;
+          upDiv.innerHTML = `<p style="margin:0 0 8px;">Baseline <code>${u.baseline_sha}</code> → Upstream <code>${u.head_sha}</code>. Prompt ready at <code>${u.prompt_path}</code>:</p>`
+            + `<ul style="margin:0;">${u.pending_commits.map(c => `<li><code>${c}</code></li>`).join('')}</ul>`;
         }
 
         const tbody = document.getElementById('events-body');
-        if (!s.recent_events.length) {
-          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No events logged yet.</td></tr>';
+        if (!s.recent_events || !s.recent_events.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">No individual event rows logged yet (aggregate stats active).</td></tr>';
         } else {
           tbody.innerHTML = s.recent_events.map(e => `
             <tr>
