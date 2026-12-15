@@ -500,27 +500,6 @@ Provide a standalone FastAPI script `tools/jepa_embed_server.py` (run on Windows
             <td>First query: <code>"lazy_decodes_triggered": 1</code>; second query: <code>"cache_hits": 1</code>; <code>"decode_failures": 0</code>.</td>
           </tr>
         </tbody>
-        <tr><td>+ Thought: Implementing JEPA-style filter · 31.6s
-Implemented JEPA front-door + cross-modal latent index + lazy decode (text-only paths unchanged; all JEPA ops fail open when sidecar/Qdrant unavailable).
-Changed/added
-- jepa_protocol.py:1 — new module: encode_image_latent/encode_text_latent (sidecar client, L2-normalized), check_semantic_delta (per-session in-memory prev vector, JEPA_DELTA_THRESHOLD), index_visual_artifact (saves raw bytes to ~/contextcut/artifacts/mm/<sha256>.<ext>, upserts JEPA_QDRANT_COLLECTION cosine vectors with payload artifact_id/artifact_path/session_id/source_tool/timestamp/decoded_text=None/decoded=False), retrieve_and_lazy_decode (text-latent query -> Qdrant; decode only when score >= JEPA_DECODE_SCORE_THRESHOLD; one Ollama VLM/OCR pass via CONTEXTCUT_UPSTREAM + JEPA_LAZY_VLM_MODEL, caches decoded_text back to Qdrant payload; low-score = no decode), process_messages_for_jepa (replaces image payloads with 1-line delta stub or [Visual Artifact indexed: {id} | lazy-decode armed]), stats/counters.
-- qdrant_proxy_final.py:283 — env/config defaults (JEPA_ENABLED/URL/COLLECTION/VECTOR_DIM/DELTA_THRESHOLD/DECODE_SCORE_THRESHOLD/LAZY_VLM_MODEL) + lazy _get_jepa() loader.
-- qdrant_proxy_final.py:3058 — chat front-door interception before context build; lazy visual recall appended into prompt context only for high-similarity hits; hit metadata recorded.
-- qdrant_proxy_final.py:11170 — agent path: sanitizes multimodal image payloads in history + lazy JEPA visual recall injected into untrusted context block.
-- qdrant_proxy_final.py:2917 / qdrant_proxy_final.py:8633 / qdrant_proxy_final.py:8930 — GET /api/jepa/stats (returns filtered_duplicates,indexed_latents,lazy_decodes_triggered,cache_hits,jepa_sidecar_healthy + config/error).
-- .env — added JEPA defaults (backward-compatible).
-- tools/jepa_embed_server.py:1 — standalone FastAPI sidecar for Windows RTX4090 (0.0.0.0:8190), POST /v1/embed (image_b64 or text) + GET /health; auto openclip/siglip CUDA encoder, mock fallback for wiring only.
-- tests/test_jepa_protocol.py:1 — mocked pytest coverage (6 cases).
-Verification (ran): python3 -m pytest -q tests/test_jepa_protocol.py → 6 passed. python3 -m py_compile jepa_protocol.py qdrant_proxy_final.py tools/jepa_embed_server.py OK (existing unrelated qdrant_proxy_final.py SyntaxWarnings remain).
-Sync to deploy dir (don’t run restart myself; you run it):
-cp ~/dev/ContextCut-PRO/jepa_protocol.py ~/contextcut/
-cp ~/dev/ContextCut-PRO/qdrant_proxy_final.py ~/contextcut/
-cp ~/dev/ContextCut-PRO/.env ~/contextcut/
-mkdir -p ~/contextcut/tools ~/contextcut/tests
-cp ~/dev/ContextCut-PRO/tools/jepa_embed_server.py ~/contextcut/tools/
-cp ~/dev/ContextCut-PRO/tests/test_jepa_protocol.py ~/contextcut/tests/
-cd ~/contextcut && ./stop.sh && ./start.sh
-RTX4090 sidecar (Windows host, 192.168.137.1): run python tools/jepa_embed_server.py --host 0.0.0.0 --port 8190 (see header for venv/CUDA/open_clip install; JEPA_BACKEND=openclip|siglip|mock). With sidecar down, proxy logs a warning and bypasses JEPA filtering/decoding (safe).</td></tr>
       </table>
     </div>
     <h2>6. Opencode final output</h2>
