@@ -8,7 +8,63 @@
 
 **Description:** EMCraft by stevokeano — interactive 3D visualizations for electromagnetics and vector calculus, hosted at https://stevokeano.github.io/EMCraft/.
 
-**Topics:** `EMCraft` · `stevokeano` · `electromagnetics` · `vector-calculus` · `maxwells-equations` · `threejs` · `webgl` · `physics` · `visualization` · `github-pages`
+**Topics:** `EMCraft` · `stevokeano` · `electromagnetics` · `vector-calculus` · `maxwells-equations` · `threejs` · `webgl` · `physics` · `visualization` · `github-pages`1
+3D Surface Plotter
+Launch ↗
+2
+EM Vector Calculus
+Launch ↗
+3
+Maxwell 3D
+Launch ↗
+4
+EMFCraft
+Launch ↗
+5
+EM-Kraus-LAB
+Launch ↗
+6
+EM-TRANSMISSION-LINES
+Launch ↗
+7
+EM-WAVE-PROPAGATION
+Launch ↗
+8
+EM-ANTENNAS-CH5
+Launch ↗
+9
+EM-ELECTRODYNAMICS-CH6
+Launch ↗
+—
+EM-DIELECTRICS-MAGNETICS-CH7
+Launch ↗
+—
+EM-WAVEGUIDES-RESONATORS-FIBER-CH8
+Launch ↗
+—
+bioelectromagnetics
+Launch ↗
+—
+em-high-speed-digital-systems
+Launch ↗
+—
+em_ch11_numerical
+Launch ↗
+—
+EM-PROGRAMS
+Launch ↗
+—
+Disquisitiones Arithmeticae
+Launch ↗
+—
+cycle-engine
+Launch ↗
+—
+Context-Mode
+Launch ↗
+—
+Neighborhood Propane Billing
+Launch ↗
 
 ![status](https://img.shields.io/badge/build-none-brightgreen) ![stack](https://img.shields.io/badge/stack-HTML%20%2B%20Three.js-blue) ![license](https://img.shields.io/badge/license-not%20specified-lightgrey)
 
