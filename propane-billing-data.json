@@ -1,11 +1,11 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-16T05:33:43.406978+00:00",
+  "generated_at": "2026-12-16T20:46:24.216146+00:00",
   "source_status": [
     {
       "source": "fred_DPROPANEMBTX",
       "status": "live",
-      "observations": 249,
+      "observations": 254,
       "warning": null
     },
     {
@@ -51,9 +51,9 @@
   },
   "summary": {
     "latest_date": "2026-12-16",
-    "sma_30d_usd_per_gal": 2.61067,
-    "sma_30d_usd_per_ccf": 7.17414,
-    "sma_30d_usd_per_therm": 2.85319
+    "sma_30d_usd_per_gal": 2.60873,
+    "sma_30d_usd_per_ccf": 7.16881,
+    "sma_30d_usd_per_therm": 2.85107
   },
   "daily_series": [
     {
@@ -63,7 +63,7 @@
       "delivered_usd_per_gal": 2.2476,
       "delivered_usd_per_ccf": 6.17642,
       "delivered_usd_per_therm": 2.45639,
-      "hdd": 14.4
+      "hdd": 13.8
     },
     {
       "date": "2025-12-17",
@@ -72,7 +72,7 @@
       "delivered_usd_per_gal": 2.2436,
       "delivered_usd_per_ccf": 6.16543,
       "delivered_usd_per_therm": 2.45202,
-      "hdd": 5.5
+      "hdd": 4.8
     },
     {
       "date": "2025-12-18",
@@ -81,7 +81,7 @@
       "delivered_usd_per_gal": 2.2416,
       "delivered_usd_per_ccf": 6.15993,
       "delivered_usd_per_therm": 2.44984,
-      "hdd": 1.7
+      "hdd": 1.1
     },
     {
       "date": "2025-12-19",
@@ -90,7 +90,7 @@
       "delivered_usd_per_gal": 2.2506,
       "delivered_usd_per_ccf": 6.18467,
       "delivered_usd_per_therm": 2.45967,
-      "hdd": 11.4
+      "hdd": 10.8
     },
     {
       "date": "2025-12-20",
@@ -99,7 +99,7 @@
       "delivered_usd_per_gal": 2.2506,
       "delivered_usd_per_ccf": 6.18467,
       "delivered_usd_per_therm": 2.45967,
-      "hdd": 2.2
+      "hdd": 1.6
     },
     {
       "date": "2025-12-21",
@@ -108,7 +108,7 @@
       "delivered_usd_per_gal": 2.2506,
       "delivered_usd_per_ccf": 6.18467,
       "delivered_usd_per_therm": 2.45967,
-      "hdd": 7.5
+      "hdd": 6.9
     },
     {
       "date": "2025-12-22",
@@ -117,7 +117,7 @@
       "delivered_usd_per_gal": 2.2506,
       "delivered_usd_per_ccf": 6.18467,
       "delivered_usd_per_therm": 2.45967,
-      "hdd": 2.0
+      "hdd": 1.3
     },
     {
       "date": "2025-12-23",
@@ -180,7 +180,7 @@
       "delivered_usd_per_gal": 2.2466,
       "delivered_usd_per_ccf": 6.17367,
       "delivered_usd_per_therm": 2.4553,
-      "hdd": 20.7
+      "hdd": 20.1
     },
     {
       "date": "2025-12-30",
@@ -189,7 +189,7 @@
       "delivered_usd_per_gal": 2.2376,
       "delivered_usd_per_ccf": 6.14894,
       "delivered_usd_per_therm": 2.44546,
-      "hdd": 18.3
+      "hdd": 17.7
     },
     {
       "date": "2025-12-31",
@@ -198,7 +198,7 @@
       "delivered_usd_per_gal": 2.2376,
       "delivered_usd_per_ccf": 6.14894,
       "delivered_usd_per_therm": 2.44546,
-      "hdd": 13.9
+      "hdd": 13.3
     },
     {
       "date": "2026-01-01",
@@ -207,7 +207,7 @@
       "delivered_usd_per_gal": 2.2376,
       "delivered_usd_per_ccf": 6.14894,
       "delivered_usd_per_therm": 2.44546,
-      "hdd": 6.9
+      "hdd": 6.2
     },
     {
       "date": "2026-01-02",
@@ -225,7 +225,7 @@
       "delivered_usd_per_gal": 2.2376,
       "delivered_usd_per_ccf": 6.14894,
       "delivered_usd_per_therm": 2.44546,
-      "hdd": 1.8
+      "hdd": 1.2
     },
     {
       "date": "2026-01-04",
@@ -234,7 +234,7 @@
       "delivered_usd_per_gal": 2.2376,
       "delivered_usd_per_ccf": 6.14894,
       "delivered_usd_per_therm": 2.44546,
-      "hdd": 9.8
+      "hdd": 9.2
     },
     {
       "date": "2026-01-05",
@@ -243,7 +243,7 @@
       "delivered_usd_per_gal": 2.2206,
       "delivered_usd_per_ccf": 6.10223,
       "delivered_usd_per_therm": 2.42689,
-      "hdd": 3.3
+      "hdd": 2.7
     },
     {
       "date": "2026-01-06",
@@ -261,7 +261,7 @@
       "delivered_usd_per_gal": 2.2186,
       "delivered_usd_per_ccf": 6.09673,
       "delivered_usd_per_therm": 2.4247,
-      "hdd": 1.7
+      "hdd": 1.0
     },
     {
       "date": "2026-01-08",
@@ -279,7 +279,7 @@
       "delivered_usd_per_gal": 2.2356,
       "delivered_usd_per_ccf": 6.14345,
       "delivered_usd_per_therm": 2.44328,
-      "hdd": 4.7
+      "hdd": 4.1
     },
     {
       "date": "2026-01-10",
@@ -288,7 +288,7 @@
       "delivered_usd_per_gal": 2.2356,
       "delivered_usd_per_ccf": 6.14345,
       "delivered_usd_per_therm": 2.44328,
-      "hdd": 16.3
+      "hdd": 15.7
     },
     {
       "date": "2026-01-11",
@@ -297,7 +297,7 @@
       "delivered_usd_per_gal": 2.2356,
       "delivered_usd_per_ccf": 6.14345,
       "delivered_usd_per_therm": 2.44328,
-      "hdd": 17.8
+      "hdd": 17.2
     },
     {
       "date": "2026-01-12",
@@ -306,7 +306,7 @@
       "delivered_usd_per_gal": 2.2226,
       "delivered_usd_per_ccf": 6.10772,
       "delivered_usd_per_therm": 2.42907,
-      "hdd": 16.6
+      "hdd": 16.0
     },
     {
       "date": "2026-01-13",
@@ -315,7 +315,7 @@
       "delivered_usd_per_gal": 2.2336,
       "delivered_usd_per_ccf": 6.13795,
       "delivered_usd_per_therm": 2.44109,
-      "hdd": 14.8
+      "hdd": 14.2
     },
     {
       "date": "2026-01-14",
@@ -324,7 +324,7 @@
       "delivered_usd_per_gal": 2.2286,
       "delivered_usd_per_ccf": 6.12421,
       "delivered_usd_per_therm": 2.43563,
-      "hdd": 10.9
+      "hdd": 10.2
     },
     {
       "date": "2026-01-15",
@@ -333,7 +333,7 @@
       "delivered_usd_per_gal": 2.2116,
       "delivered_usd_per_ccf": 6.07749,
       "delivered_usd_per_therm": 2.41705,
-      "hdd": 15.0
+      "hdd": 14.4
     },
     {
       "date": "2026-01-16",
@@ -342,7 +342,7 @@
       "delivered_usd_per_gal": 2.2226,
       "delivered_usd_per_ccf": 6.10772,
       "delivered_usd_per_therm": 2.42907,
-      "hdd": 9.6
+      "hdd": 9.0
     },
     {
       "date": "2026-01-17",
@@ -351,7 +351,7 @@
       "delivered_usd_per_gal": 2.2226,
       "delivered_usd_per_ccf": 6.10772,
       "delivered_usd_per_therm": 2.42907,
-      "hdd": 21.3
+      "hdd": 20.7
     },
     {
       "date": "2026-01-18",
@@ -360,7 +360,7 @@
       "delivered_usd_per_gal": 2.2226,
       "delivered_usd_per_ccf": 6.10772,
       "delivered_usd_per_therm": 2.42907,
-      "hdd": 21.4
+      "hdd": 20.8
     },
     {
       "date": "2026-01-19",
@@ -369,7 +369,7 @@
       "delivered_usd_per_gal": 2.2226,
       "delivered_usd_per_ccf": 6.10772,
       "delivered_usd_per_therm": 2.42907,
-      "hdd": 15.3
+      "hdd": 14.7
     },
     {
       "date": "2026-01-20",
@@ -378,7 +378,7 @@
       "delivered_usd_per_gal": 2.2326,
       "delivered_usd_per_ccf": 6.1352,
       "delivered_usd_per_therm": 2.44,
-      "hdd": 17.5
+      "hdd": 16.9
     },
     {
       "date": "2026-01-21",
@@ -387,7 +387,7 @@
       "delivered_usd_per_gal": 2.2916,
       "delivered_usd_per_ccf": 6.29733,
       "delivered_usd_per_therm": 2.50448,
-      "hdd": 4.4
+      "hdd": 3.8
     },
     {
       "date": "2026-01-22",
@@ -396,7 +396,7 @@
       "delivered_usd_per_gal": 2.2916,
       "delivered_usd_per_ccf": 6.29733,
       "delivered_usd_per_therm": 2.50448,
-      "hdd": 7.2
+      "hdd": 6.6
     },
     {
       "date": "2026-01-23",
@@ -405,7 +405,7 @@
       "delivered_usd_per_gal": 2.2756,
       "delivered_usd_per_ccf": 6.25337,
       "delivered_usd_per_therm": 2.48699,
-      "hdd": 6.3
+      "hdd": 5.7
     },
     {
       "date": "2026-01-24",
@@ -414,7 +414,7 @@
       "delivered_usd_per_gal": 2.2756,
       "delivered_usd_per_ccf": 6.25337,
       "delivered_usd_per_therm": 2.48699,
-      "hdd": 32.1
+      "hdd": 31.5
     },
     {
       "date": "2026-01-25",
@@ -423,7 +423,7 @@
       "delivered_usd_per_gal": 2.2756,
       "delivered_usd_per_ccf": 6.25337,
       "delivered_usd_per_therm": 2.48699,
-      "hdd": 40.3
+      "hdd": 39.7
     },
     {
       "date": "2026-01-26",
@@ -432,7 +432,7 @@
       "delivered_usd_per_gal": 2.2706,
       "delivered_usd_per_ccf": 6.23963,
       "delivered_usd_per_therm": 2.48153,
-      "hdd": 39.3
+      "hdd": 38.7
     },
     {
       "date": "2026-01-27",
@@ -441,7 +441,7 @@
       "delivered_usd_per_gal": 2.2736,
       "delivered_usd_per_ccf": 6.24787,
       "delivered_usd_per_therm": 2.48481,
-      "hdd": 31.9
+      "hdd": 31.3
     },
     {
       "date": "2026-01-28",
@@ -450,7 +450,7 @@
       "delivered_usd_per_gal": 2.2806,
       "delivered_usd_per_ccf": 6.26711,
       "delivered_usd_per_therm": 2.49246,
-      "hdd": 26.2
+      "hdd": 25.6
     },
     {
       "date": "2026-01-29",
@@ -459,7 +459,7 @@
       "delivered_usd_per_gal": 2.2886,
       "delivered_usd_per_ccf": 6.28909,
       "delivered_usd_per_therm": 2.5012,
-      "hdd": 17.1
+      "hdd": 16.5
     },
     {
       "date": "2026-01-30",
@@ -468,7 +468,7 @@
       "delivered_usd_per_gal": 2.2866,
       "delivered_usd_per_ccf": 6.28359,
       "delivered_usd_per_therm": 2.49902,
-      "hdd": 21.7
+      "hdd": 21.1
     },
     {
       "date": "2026-01-31",
@@ -477,7 +477,7 @@
       "delivered_usd_per_gal": 2.2866,
       "delivered_usd_per_ccf": 6.28359,
       "delivered_usd_per_therm": 2.49902,
-      "hdd": 28.7
+      "hdd": 28.1
     },
     {
       "date": "2026-02-01",
@@ -486,7 +486,7 @@
       "delivered_usd_per_gal": 2.2866,
       "delivered_usd_per_ccf": 6.28359,
       "delivered_usd_per_therm": 2.49902,
-      "hdd": 26.0
+      "hdd": 25.4
     },
     {
       "date": "2026-02-02",
@@ -495,7 +495,7 @@
       "delivered_usd_per_gal": 2.2486,
       "delivered_usd_per_ccf": 6.17917,
       "delivered_usd_per_therm": 2.45749,
-      "hdd": 12.8
+      "hdd": 12.2
     },
     {
       "date": "2026-02-03",
@@ -504,7 +504,7 @@
       "delivered_usd_per_gal": 2.2556,
       "delivered_usd_per_ccf": 6.19841,
       "delivered_usd_per_therm": 2.46514,
-      "hdd": 3.4
+      "hdd": 2.8
     },
     {
       "date": "2026-02-04",
@@ -513,7 +513,7 @@
       "delivered_usd_per_gal": 2.2656,
       "delivered_usd_per_ccf": 6.22589,
       "delivered_usd_per_therm": 2.47607,
-      "hdd": 13.6
+      "hdd": 13.0
     },
     {
       "date": "2026-02-05",
@@ -522,7 +522,7 @@
       "delivered_usd_per_gal": 2.2486,
       "delivered_usd_per_ccf": 6.17917,
       "delivered_usd_per_therm": 2.45749,
-      "hdd": 14.5
+      "hdd": 13.9
     },
     {
       "date": "2026-02-06",
@@ -531,7 +531,7 @@
       "delivered_usd_per_gal": 2.2476,
       "delivered_usd_per_ccf": 6.17642,
       "delivered_usd_per_therm": 2.45639,
-      "hdd": 5.1
+      "hdd": 4.5
     },
     {
       "date": "2026-02-07",
@@ -540,7 +540,7 @@
       "delivered_usd_per_gal": 2.2476,
       "delivered_usd_per_ccf": 6.17642,
       "delivered_usd_per_therm": 2.45639,
-      "hdd": 4.9
+      "hdd": 4.3
     },
     {
       "date": "2026-02-08",
@@ -549,7 +549,7 @@
       "delivered_usd_per_gal": 2.2476,
       "delivered_usd_per_ccf": 6.17642,
       "delivered_usd_per_therm": 2.45639,
-      "hdd": 1.8
+      "hdd": 1.2
     },
     {
       "date": "2026-02-09",
@@ -567,7 +567,7 @@
       "delivered_usd_per_gal": 2.2406,
       "delivered_usd_per_ccf": 6.15719,
       "delivered_usd_per_therm": 2.44874,
-      "hdd": 2.2
+      "hdd": 1.6
     },
     {
       "date": "2026-02-11",
@@ -576,7 +576,7 @@
       "delivered_usd_per_gal": 2.2456,
       "delivered_usd_per_ccf": 6.17093,
       "delivered_usd_per_therm": 2.45421,
-      "hdd": 4.2
+      "hdd": 3.6
     },
     {
       "date": "2026-02-12",
@@ -585,7 +585,7 @@
       "delivered_usd_per_gal": 2.2256,
       "delivered_usd_per_ccf": 6.11597,
       "delivered_usd_per_therm": 2.43235,
-      "hdd": 2.8
+      "hdd": 2.2
     },
     {
       "date": "2026-02-13",
@@ -603,7 +603,7 @@
       "delivered_usd_per_gal": 2.2256,
       "delivered_usd_per_ccf": 6.11597,
       "delivered_usd_per_therm": 2.43235,
-      "hdd": 1.2
+      "hdd": 0.6
     },
     {
       "date": "2026-02-15",
@@ -612,7 +612,7 @@
       "delivered_usd_per_gal": 2.2256,
       "delivered_usd_per_ccf": 6.11597,
       "delivered_usd_per_therm": 2.43235,
-      "hdd": 2.8
+      "hdd": 2.2
     },
     {
       "date": "2026-02-16",
@@ -621,7 +621,7 @@
       "delivered_usd_per_gal": 2.2256,
       "delivered_usd_per_ccf": 6.11597,
       "delivered_usd_per_therm": 2.43235,
-      "hdd": 4.5
+      "hdd": 3.9
     },
     {
       "date": "2026-02-17",
@@ -657,7 +657,7 @@
       "delivered_usd_per_gal": 2.2426,
       "delivered_usd_per_ccf": 6.16268,
       "delivered_usd_per_therm": 2.45093,
-      "hdd": 4.7
+      "hdd": 4.1
     },
     {
       "date": "2026-02-21",
@@ -666,7 +666,7 @@
       "delivered_usd_per_gal": 2.2426,
       "delivered_usd_per_ccf": 6.16268,
       "delivered_usd_per_therm": 2.45093,
-      "hdd": 6.2
+      "hdd": 5.6
     },
     {
       "date": "2026-02-22",
@@ -675,7 +675,7 @@
       "delivered_usd_per_gal": 2.2426,
       "delivered_usd_per_ccf": 6.16268,
       "delivered_usd_per_therm": 2.45093,
-      "hdd": 15.3
+      "hdd": 14.7
     },
     {
       "date": "2026-02-23",
@@ -684,7 +684,7 @@
       "delivered_usd_per_gal": 2.2326,
       "delivered_usd_per_ccf": 6.1352,
       "delivered_usd_per_therm": 2.44,
-      "hdd": 15.5
+      "hdd": 14.9
     },
     {
       "date": "2026-02-24",
@@ -693,7 +693,7 @@
       "delivered_usd_per_gal": 2.2126,
       "delivered_usd_per_ccf": 6.08024,
       "delivered_usd_per_therm": 2.41814,
-      "hdd": 8.1
+      "hdd": 7.5
     },
     {
       "date": "2026-02-25",
@@ -792,7 +792,7 @@
       "delivered_usd_per_gal": 2.3676,
       "delivered_usd_per_ccf": 6.50618,
       "delivered_usd_per_therm": 2.58754,
-      "hdd": 0.4
+      "hdd": 0.0
     },
     {
       "date": "2026-03-08",
@@ -801,7 +801,7 @@
       "delivered_usd_per_gal": 2.3676,
       "delivered_usd_per_ccf": 6.50618,
       "delivered_usd_per_therm": 2.58754,
-      "hdd": 6.0
+      "hdd": 5.4
     },
     {
       "date": "2026-03-09",
@@ -837,7 +837,7 @@
       "delivered_usd_per_gal": 2.3576,
       "delivered_usd_per_ccf": 6.4787,
       "delivered_usd_per_therm": 2.57661,
-      "hdd": 9.0
+      "hdd": 8.4
     },
     {
       "date": "2026-03-13",
@@ -846,7 +846,7 @@
       "delivered_usd_per_gal": 2.4176,
       "delivered_usd_per_ccf": 6.64358,
       "delivered_usd_per_therm": 2.64219,
-      "hdd": 2.0
+      "hdd": 1.4
     },
     {
       "date": "2026-03-14",
@@ -873,7 +873,7 @@
       "delivered_usd_per_gal": 2.3516,
       "delivered_usd_per_ccf": 6.46221,
       "delivered_usd_per_therm": 2.57005,
-      "hdd": 18.8
+      "hdd": 18.2
     },
     {
       "date": "2026-03-17",
@@ -882,7 +882,7 @@
       "delivered_usd_per_gal": 2.3516,
       "delivered_usd_per_ccf": 6.46221,
       "delivered_usd_per_therm": 2.57005,
-      "hdd": 15.4
+      "hdd": 14.8
     },
     {
       "date": "2026-03-18",
@@ -891,7 +891,7 @@
       "delivered_usd_per_gal": 2.3516,
       "delivered_usd_per_ccf": 6.46221,
       "delivered_usd_per_therm": 2.57005,
-      "hdd": 5.8
+      "hdd": 5.2
     },
     {
       "date": "2026-03-19",
@@ -981,7 +981,7 @@
       "delivered_usd_per_gal": 2.3516,
       "delivered_usd_per_ccf": 6.46221,
       "delivered_usd_per_therm": 2.57005,
-      "hdd": 4.9
+      "hdd": 4.3
     },
     {
       "date": "2026-03-29",
@@ -1053,7 +1053,7 @@
       "delivered_usd_per_gal": 2.3616,
       "delivered_usd_per_ccf": 6.48969,
       "delivered_usd_per_therm": 2.58098,
-      "hdd": 6.3
+      "hdd": 5.7
     },
     {
       "date": "2026-04-06",
@@ -1062,7 +1062,7 @@
       "delivered_usd_per_gal": 2.3556,
       "delivered_usd_per_ccf": 6.47321,
       "delivered_usd_per_therm": 2.57443,
-      "hdd": 5.3
+      "hdd": 4.7
     },
     {
       "date": "2026-04-07",
@@ -1071,7 +1071,7 @@
       "delivered_usd_per_gal": 2.3636,
       "delivered_usd_per_ccf": 6.49519,
       "delivered_usd_per_therm": 2.58317,
-      "hdd": 3.9
+      "hdd": 3.3
     },
     {
       "date": "2026-04-08",
@@ -1170,7 +1170,7 @@
       "delivered_usd_per_gal": 2.3726,
       "delivered_usd_per_ccf": 6.51992,
       "delivered_usd_per_therm": 2.59301,
-      "hdd": 3.4
+      "hdd": 2.8
     },
     {
       "date": "2026-04-19",
@@ -1179,7 +1179,7 @@
       "delivered_usd_per_gal": 2.3726,
       "delivered_usd_per_ccf": 6.51992,
       "delivered_usd_per_therm": 2.59301,
-      "hdd": 6.0
+      "hdd": 5.4
     },
     {
       "date": "2026-04-20",
@@ -1188,7 +1188,7 @@
       "delivered_usd_per_gal": 2.3876,
       "delivered_usd_per_ccf": 6.56114,
       "delivered_usd_per_therm": 2.6094,
-      "hdd": 7.5
+      "hdd": 6.9
     },
     {
       "date": "2026-04-21",
@@ -1197,7 +1197,7 @@
       "delivered_usd_per_gal": 2.3976,
       "delivered_usd_per_ccf": 6.58862,
       "delivered_usd_per_therm": 2.62033,
-      "hdd": 4.8
+      "hdd": 4.1
     },
     {
       "date": "2026-04-22",
@@ -1287,7 +1287,7 @@
       "delivered_usd_per_gal": 2.5116,
       "delivered_usd_per_ccf": 6.9019,
       "delivered_usd_per_therm": 2.74492,
-      "hdd": 6.5
+      "hdd": 5.8
     },
     {
       "date": "2026-05-02",
@@ -1296,7 +1296,7 @@
       "delivered_usd_per_gal": 2.5116,
       "delivered_usd_per_ccf": 6.9019,
       "delivered_usd_per_therm": 2.74492,
-      "hdd": 3.1
+      "hdd": 2.5
     },
     {
       "date": "2026-05-03",
@@ -1341,7 +1341,7 @@
       "delivered_usd_per_gal": 2.4236,
       "delivered_usd_per_ccf": 6.66007,
       "delivered_usd_per_therm": 2.64874,
-      "hdd": 2.9
+      "hdd": 2.3
     },
     {
       "date": "2026-05-08",
@@ -2799,7 +2799,7 @@
       "delivered_usd_per_gal": 2.7406,
       "delivered_usd_per_ccf": 7.53119,
       "delivered_usd_per_therm": 2.99519,
-      "hdd": 1.4
+      "hdd": 0.8
     },
     {
       "date": "2026-10-17",
@@ -2808,7 +2808,7 @@
       "delivered_usd_per_gal": 2.7406,
       "delivered_usd_per_ccf": 7.53119,
       "delivered_usd_per_therm": 2.99519,
-      "hdd": 7.7
+      "hdd": 7.1
     },
     {
       "date": "2026-10-18",
@@ -2817,7 +2817,7 @@
       "delivered_usd_per_gal": 2.7406,
       "delivered_usd_per_ccf": 7.53119,
       "delivered_usd_per_therm": 2.99519,
-      "hdd": 5.2
+      "hdd": 4.6
     },
     {
       "date": "2026-10-19",
@@ -2826,7 +2826,7 @@
       "delivered_usd_per_gal": 2.7576,
       "delivered_usd_per_ccf": 7.57791,
       "delivered_usd_per_therm": 3.01377,
-      "hdd": 1.7
+      "hdd": 1.1
     },
     {
       "date": "2026-10-20",
@@ -2925,7 +2925,7 @@
       "delivered_usd_per_gal": 2.9126,
       "delivered_usd_per_ccf": 8.00385,
       "delivered_usd_per_therm": 3.18317,
-      "hdd": 0.1
+      "hdd": 0.0
     },
     {
       "date": "2026-10-31",
@@ -2970,7 +2970,7 @@
       "delivered_usd_per_gal": 2.6876,
       "delivered_usd_per_ccf": 7.38555,
       "delivered_usd_per_therm": 2.93727,
-      "hdd": 0.7
+      "hdd": 0.1
     },
     {
       "date": "2026-11-05",
@@ -2988,7 +2988,7 @@
       "delivered_usd_per_gal": 2.7826,
       "delivered_usd_per_ccf": 7.64661,
       "delivered_usd_per_therm": 3.04109,
-      "hdd": 2.8
+      "hdd": 2.2
     },
     {
       "date": "2026-11-07",
@@ -2997,7 +2997,7 @@
       "delivered_usd_per_gal": 2.7826,
       "delivered_usd_per_ccf": 7.64661,
       "delivered_usd_per_therm": 3.04109,
-      "hdd": 3.2
+      "hdd": 2.6
     },
     {
       "date": "2026-11-08",
@@ -3006,7 +3006,7 @@
       "delivered_usd_per_gal": 2.7826,
       "delivered_usd_per_ccf": 7.64661,
       "delivered_usd_per_therm": 3.04109,
-      "hdd": 5.2
+      "hdd": 4.6
     },
     {
       "date": "2026-11-09",
@@ -3015,7 +3015,7 @@
       "delivered_usd_per_gal": 2.6986,
       "delivered_usd_per_ccf": 7.41577,
       "delivered_usd_per_therm": 2.94929,
-      "hdd": 5.3
+      "hdd": 4.7
     },
     {
       "date": "2026-11-10",
@@ -3024,7 +3024,7 @@
       "delivered_usd_per_gal": 2.6986,
       "delivered_usd_per_ccf": 7.41577,
       "delivered_usd_per_therm": 2.94929,
-      "hdd": 1.7
+      "hdd": 1.0
     },
     {
       "date": "2026-11-11",
@@ -3033,7 +3033,7 @@
       "delivered_usd_per_gal": 2.6886,
       "delivered_usd_per_ccf": 7.38829,
       "delivered_usd_per_therm": 2.93836,
-      "hdd": 0.3
+      "hdd": 0.0
     },
     {
       "date": "2026-11-12",
@@ -3042,7 +3042,7 @@
       "delivered_usd_per_gal": 2.6886,
       "delivered_usd_per_ccf": 7.38829,
       "delivered_usd_per_therm": 2.93836,
-      "hdd": 1.6
+      "hdd": 0.9
     },
     {
       "date": "2026-11-13",
@@ -3051,7 +3051,7 @@
       "delivered_usd_per_gal": 2.7236,
       "delivered_usd_per_ccf": 7.48447,
       "delivered_usd_per_therm": 2.97661,
-      "hdd": 2.1
+      "hdd": 1.5
     },
     {
       "date": "2026-11-14",
@@ -3060,7 +3060,7 @@
       "delivered_usd_per_gal": 2.7236,
       "delivered_usd_per_ccf": 7.48447,
       "delivered_usd_per_therm": 2.97661,
-      "hdd": 8.0
+      "hdd": 7.3
     },
     {
       "date": "2026-11-15",
@@ -3069,7 +3069,7 @@
       "delivered_usd_per_gal": 2.7236,
       "delivered_usd_per_ccf": 7.48447,
       "delivered_usd_per_therm": 2.97661,
-      "hdd": 12.3
+      "hdd": 11.7
     },
     {
       "date": "2026-11-16",
@@ -3078,7 +3078,7 @@
       "delivered_usd_per_gal": 2.6526,
       "delivered_usd_per_ccf": 7.28937,
       "delivered_usd_per_therm": 2.89902,
-      "hdd": 13.6
+      "hdd": 13.0
     },
     {
       "date": "2026-11-17",
@@ -3087,7 +3087,7 @@
       "delivered_usd_per_gal": 2.6466,
       "delivered_usd_per_ccf": 7.27288,
       "delivered_usd_per_therm": 2.89246,
-      "hdd": 12.4
+      "hdd": 11.7
     },
     {
       "date": "2026-11-18",
@@ -3096,7 +3096,7 @@
       "delivered_usd_per_gal": 2.6376,
       "delivered_usd_per_ccf": 7.24815,
       "delivered_usd_per_therm": 2.88262,
-      "hdd": 8.7
+      "hdd": 8.1
     },
     {
       "date": "2026-11-19",
@@ -3105,7 +3105,7 @@
       "delivered_usd_per_gal": 2.6556,
       "delivered_usd_per_ccf": 7.29761,
       "delivered_usd_per_therm": 2.9023,
-      "hdd": 7.0
+      "hdd": 6.4
     },
     {
       "date": "2026-11-20",
@@ -3114,7 +3114,7 @@
       "delivered_usd_per_gal": 2.6526,
       "delivered_usd_per_ccf": 7.28937,
       "delivered_usd_per_therm": 2.89902,
-      "hdd": 5.4
+      "hdd": 4.8
     },
     {
       "date": "2026-11-21",
@@ -3123,7 +3123,7 @@
       "delivered_usd_per_gal": 2.6526,
       "delivered_usd_per_ccf": 7.28937,
       "delivered_usd_per_therm": 2.89902,
-      "hdd": 2.0
+      "hdd": 1.4
     },
     {
       "date": "2026-11-22",
@@ -3132,7 +3132,7 @@
       "delivered_usd_per_gal": 2.6526,
       "delivered_usd_per_ccf": 7.28937,
       "delivered_usd_per_therm": 2.89902,
-      "hdd": 2.4
+      "hdd": 1.8
     },
     {
       "date": "2026-11-23",
@@ -3141,7 +3141,7 @@
       "delivered_usd_per_gal": 2.6086,
       "delivered_usd_per_ccf": 7.16845,
       "delivered_usd_per_therm": 2.85093,
-      "hdd": 14.3
+      "hdd": 13.7
     },
     {
       "date": "2026-11-24",
@@ -3150,7 +3150,7 @@
       "delivered_usd_per_gal": 2.6016,
       "delivered_usd_per_ccf": 7.14922,
       "delivered_usd_per_therm": 2.84328,
-      "hdd": 18.5
+      "hdd": 17.9
     },
     {
       "date": "2026-11-25",
@@ -3159,7 +3159,7 @@
       "delivered_usd_per_gal": 2.6026,
       "delivered_usd_per_ccf": 7.15196,
       "delivered_usd_per_therm": 2.84437,
-      "hdd": 20.0
+      "hdd": 19.4
     },
     {
       "date": "2026-11-26",
@@ -3168,7 +3168,7 @@
       "delivered_usd_per_gal": 2.6026,
       "delivered_usd_per_ccf": 7.15196,
       "delivered_usd_per_therm": 2.84437,
-      "hdd": 19.6
+      "hdd": 19.0
     },
     {
       "date": "2026-11-27",
@@ -3177,7 +3177,7 @@
       "delivered_usd_per_gal": 2.6026,
       "delivered_usd_per_ccf": 7.15196,
       "delivered_usd_per_therm": 2.84437,
-      "hdd": 13.6
+      "hdd": 13.0
     },
     {
       "date": "2026-11-28",
@@ -3186,7 +3186,7 @@
       "delivered_usd_per_gal": 2.6026,
       "delivered_usd_per_ccf": 7.15196,
       "delivered_usd_per_therm": 2.84437,
-      "hdd": 6.8
+      "hdd": 6.2
     },
     {
       "date": "2026-11-29",
@@ -3195,7 +3195,7 @@
       "delivered_usd_per_gal": 2.6026,
       "delivered_usd_per_ccf": 7.15196,
       "delivered_usd_per_therm": 2.84437,
-      "hdd": 8.3
+      "hdd": 7.7
     },
     {
       "date": "2026-11-30",
@@ -3204,7 +3204,7 @@
       "delivered_usd_per_gal": 2.6356,
       "delivered_usd_per_ccf": 7.24265,
       "delivered_usd_per_therm": 2.88044,
-      "hdd": 16.8
+      "hdd": 16.2
     },
     {
       "date": "2026-12-01",
@@ -3213,7 +3213,7 @@
       "delivered_usd_per_gal": 2.6506,
       "delivered_usd_per_ccf": 7.28387,
       "delivered_usd_per_therm": 2.89683,
-      "hdd": 8.5
+      "hdd": 7.9
     },
     {
       "date": "2026-12-02",
@@ -3240,7 +3240,7 @@
       "delivered_usd_per_gal": 2.5806,
       "delivered_usd_per_ccf": 7.09151,
       "delivered_usd_per_therm": 2.82033,
-      "hdd": 0.2
+      "hdd": 0.0
     },
     {
       "date": "2026-12-05",
@@ -3258,7 +3258,7 @@
       "delivered_usd_per_gal": 2.5806,
       "delivered_usd_per_ccf": 7.09151,
       "delivered_usd_per_therm": 2.82033,
-      "hdd": 1.8
+      "hdd": 1.2
     },
     {
       "date": "2026-12-07",
@@ -3267,7 +3267,7 @@
       "delivered_usd_per_gal": 2.5866,
       "delivered_usd_per_ccf": 7.108,
       "delivered_usd_per_therm": 2.82689,
-      "hdd": 14.4
+      "hdd": 13.8
     },
     {
       "date": "2026-12-08",
@@ -3276,7 +3276,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 18.4
+      "hdd": 17.8
     },
     {
       "date": "2026-12-09",
@@ -3285,7 +3285,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 12.4
+      "hdd": 11.8
     },
     {
       "date": "2026-12-10",
@@ -3294,7 +3294,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 13.6
+      "hdd": 13.0
     },
     {
       "date": "2026-12-11",
@@ -3303,7 +3303,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 12.7
+      "hdd": 12.1
     },
     {
       "date": "2026-12-12",
@@ -3312,7 +3312,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 1.8
+      "hdd": 1.2
     },
     {
       "date": "2026-12-13",
@@ -3321,7 +3321,7 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 12.4
+      "hdd": 11.7
     },
     {
       "date": "2026-12-14",
@@ -3330,25 +3330,25 @@
       "delivered_usd_per_gal": 2.5916,
       "delivered_usd_per_ccf": 7.12174,
       "delivered_usd_per_therm": 2.83235,
-      "hdd": 20.6
+      "hdd": 20.0
     },
     {
       "date": "2026-12-15",
-      "mont_belvieu_usd_per_gal": 0.964,
-      "rack_usd_per_gal": 1.104,
-      "delivered_usd_per_gal": 2.5916,
-      "delivered_usd_per_ccf": 7.12174,
-      "delivered_usd_per_therm": 2.83235,
-      "hdd": 21.9
+      "mont_belvieu_usd_per_gal": 0.935,
+      "rack_usd_per_gal": 1.075,
+      "delivered_usd_per_gal": 2.5626,
+      "delivered_usd_per_ccf": 7.04204,
+      "delivered_usd_per_therm": 2.80066,
+      "hdd": 21.3
     },
     {
       "date": "2026-12-16",
-      "mont_belvieu_usd_per_gal": 0.964,
-      "rack_usd_per_gal": 1.104,
-      "delivered_usd_per_gal": 2.5916,
-      "delivered_usd_per_ccf": 7.12174,
-      "delivered_usd_per_therm": 2.83235,
-      "hdd": 15.3
+      "mont_belvieu_usd_per_gal": 0.935,
+      "rack_usd_per_gal": 1.075,
+      "delivered_usd_per_gal": 2.5626,
+      "delivered_usd_per_ccf": 7.04204,
+      "delivered_usd_per_therm": 2.80066,
+      "hdd": 15.4
     }
   ]
 }
