@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-19T07:30:01-06:00",
+  "generated_at": "2026-12-20T07:30:01-06:00",
   "local_stats": {
     "session_dbs": 0,
     "compression_ratio": 0.0,
     "indexed_documents": 0,
     "logged_events": 0,
-    "raw_bytes": 0,
+    "raw_bytes": 63,
     "returned_bytes": 0,
-    "saved_bytes": 0,
-    "reduction_pct": 0.0,
+    "saved_bytes": 63,
+    "reduction_pct": 100.0,
     "source": "live_api",
     "recent_events": []
   },
