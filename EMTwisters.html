@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.114056">
+  <meta name="app-version" content="2026.12.22.114306">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1993,279 +1993,160 @@ modules.push({
   ],
 
   build() {
-    Object.assign(this.state, {
-      rho: 0.8,
-      projAngle: 0.5,
-      winding: 1,
-      showPatch: false,
-      showFieldLines: true,
-      time: 0,
-      instantonMesh: null,
-      fieldLinesGroup: null
-    });
+    Object.assign(this.state, { rho: 0.8, theta: 0.0, k: 1, showPatch: false, showLines: true });
+    const g = new THREE.Group();
 
-    this.buildScene();
-    this.buildChart();
-    this.updateHUD();
-  },
-
-  buildScene() {
-    content.clear();
-    this.createInstantonSurface();
-    if (this.state.showFieldLines) {
-      this.createFieldLines();
-    }
-  },
-
-  createInstantonSurface() {
-    const { rho, projAngle } = this.state;
-    const segments = 64;
-    const geometry = new THREE.BufferGeometry();
-    const vertices = [];
-    const colors = [];
-
-    // BPST instanton profile visualization
-    // R^4 embedded as S^3 with stereographic projection
-    for (let i = 0; i <= segments; i++) {
-      const u = (i / segments) * Math.PI;
-      for (let j = 0; j <= segments; j++) {
-        const v = (j / segments) * Math.PI * 2;
-
-        // Instanton density profile: ρ^4 / ((x^2 + ρ^2)^2)
-        const r = Math.sin(u);
-        const x = r * Math.cos(v);
-        const y = r * Math.sin(v);
-        const z = Math.cos(u);
-
-        // Apply projection with angle parameter
-        const projX = x * Math.cos(projAngle) - z * Math.sin(projAngle);
-        const projZ = x * Math.sin(projAngle) + z * Math.cos(projAngle);
-
-        // Instanton profile modulation
-        const dist = Math.sqrt(x * x + y * y + (z - 1) * (z - 1));
-        const density = Math.pow(rho, 4) / (Math.pow(dist, 2) + Math.pow(rho, 2));
-
-        const scale = 1.0 + 0.3 * density;
-
-        vertices.push(projX * scale, y * scale, projZ * scale);
-
-        // Color based on field strength
-        const intensity = Math.min(1.0, density * 0.5);
-        colors.push(0.3 + 0.7 * intensity, 0.5 + 0.3 * (1 - intensity), 0.8 - 0.5 * intensity);
-      }
-    }
-
-    // Create indexed geometry
-    const indices = [];
-    for (let i = 0; i < segments; i++) {
-      for (let j = 0; j < segments; j++) {
-        const a = i * (segments + 1) + j;
-        const b = i * (segments + 1) + j + 1;
-        const c = (i + 1) * (segments + 1) + j;
-        const d = (i + 1) * (segments + 1) + j + 1;
-        indices.push(a, c, b);
-        indices.push(b, c, d);
-      }
-    }
-
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-
-    const material = new THREE.MeshPhongMaterial({
-      vertexColors: true,
-      shininess: 30,
-      side: THREE.DoubleSide
-    });
-
-    const mesh = new THREE.Mesh(geometry, material);
-    content.add(mesh);
-    this.state.instantonMesh = mesh;
-  },
-
-  createFieldLines() {
-    const { rho } = this.state;
-    const fieldGroup = new THREE.Group();
-
-    // Field lines showing self-dual structure
-    const numLines = 12;
-    for (let i = 0; i < numLines; i++) {
-      const angle = (i / numLines) * Math.PI * 2;
-      const points = [];
-
-      for (let t = 0; t <= 50; t++) {
-        const s = (t / 50) * 2 - 1;
-        const r = rho * Math.sqrt(1 - s * s * 0.5);
-        const x = r * Math.cos(angle + s * 0.5);
-        const y = r * Math.sin(angle + s * 0.5);
-        const z = s * 1.5;
-
-        points.push(new THREE.Vector3(x, y, z));
-      }
-
-      const geometry = new THREE.BufferGeometry().setFromPoints(points);
-      const material = new THREE.LineBasicMaterial({
-        color: 0x7fd1ff,
-        transparent: true,
-        opacity: 0.6
-      });
-      const line = new THREE.Line(geometry, material);
-      fieldGroup.add(line);
-    }
-
-    content.add(fieldGroup);
-    this.state.fieldLinesGroup = fieldGroup;
-  },
-
-  buildChart() {
-    const ctx = chartEl.getContext('2d');
-    const w = chartEl.width;
-    const h = chartEl.height;
-
-    ctx.clearRect(0, 0, w, h);
-
-    if (this.state.showPatch) {
-      this.drawPatchingDiagram(ctx, w, h);
-    } else {
-      this.drawInstantonProfile(ctx, w, h);
-    }
-  },
-
-  drawInstantonProfile(ctx, w, h) {
-    const { rho } = this.state;
-    const cx = w / 2;
-    const cy = h / 2;
-
-    // Background
-    ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(0, 0, w, h);
-
-    // Draw field strength profile |F(r)| = ρ²/(r² + ρ²)²
-    ctx.strokeStyle = '#7fd1ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-
-    for (let px = 0; px < w; px++) {
-      const r = (px / w) * 5;
-      const fieldStrength = Math.pow(rho, 4) / Math.pow(r * r + rho * rho, 2);
-      const y = cy - fieldStrength * h * 0.4;
-
-      if (px === 0) {
-        ctx.moveTo(px, y);
-      } else {
-        ctx.lineTo(px, y);
-      }
-    }
-    ctx.stroke();
-
-    // Mark ρ
-    const rhoX = (rho / 5) * w;
-    ctx.strokeStyle = '#ff6b6b';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath();
-    ctx.moveTo(rhoX, 0);
-    ctx.lineTo(rhoX, h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Labels
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '12px monospace';
-    ctx.fillText('|F(r)| = ρ⁴/(r² + ρ²)²', 10, 20);
-    ctx.fillText(`ρ = ${rho.toFixed(2)}`, rhoX + 5, 35);
-  },
-
-  drawPatchingDiagram(ctx, w, h) {
-    ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(0, 0, w, h);
-
-    const cx = w / 2;
-    const cy = h / 2;
-    const radius = Math.min(w, h) * 0.3;
-
-    // Draw two overlapping circles representing the Riemann sphere charts
-    // North chart U_N and South chart U_S
-
-    // North chart
-    ctx.strokeStyle = '#7fd1ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx - radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // South chart
-    ctx.strokeStyle = '#ff6b6b';
-    ctx.beginPath();
-    ctx.arc(cx + radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Overlap region (transition)
-    ctx.fillStyle = 'rgba(127, 209, 255, 0.2)';
-    ctx.beginPath();
-    ctx.arc(cx - radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(255, 107, 107, 0.2)';
-    ctx.beginPath();
-    ctx.arc(cx + radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Labels
-    ctx.fillStyle = '#7fd1ff';
-    ctx.font = '14px monospace';
-    ctx.fillText('U_N (North)', cx - radius * 0.3 - 30, cy - radius * 0.7 - 10);
-
-    ctx.fillStyle = '#ff6b6b';
-    ctx.fillText('U_S (South)', cx + radius * 0.3 - 30, cy - radius * 0.7 - 10);
-
-    // Transition function visualization
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '11px monospace';
-    ctx.fillText('Transition: g_{NS}(λ) ∈ GL(k, O*(2))', 10, h - 40);
-    ctx.fillText(`Winding: k = ${this.state.winding}`, 10, h - 20);
-  },
-
-  updateHUD() {
-    const { rho } = this.state;
-    const winding = parseInt(String(this.state.winding).replace(/[^-\d]/g, ''), 10) || 1;
-    const action = Math.abs(winding) * 8 * Math.pow(Math.PI / 2, 2);
-
-    setHud(
-      '8. Ward Construction & Self-Dual Yang-Mills Instantons',
-      'F_{\\mu\\nu} = \\star F_{\\mu\\nu} \\quad \\Rightarrow \\quad S = \\frac{8\\pi^2 |k|}{g^2}',
-      [
-        { k: 'Instanton size ρ', v: rho.toFixed(2) },
-        { k: 'Topological charge k', v: winding.toString() },
-        { k: 'Action S', v: action.toFixed(2) },
-        { k: '\'t Hooft index', v: (4 * Math.abs(winding)).toString() }
-      ]
+    // Translucent instanton core (scales with rho)
+    this.coreMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.95, 32, 24),
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.22 })
     );
-  },
+    g.add(this.coreMesh);
 
+    // Subtle wireframe shell for spatial reference
+    this.shellWire = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.16 })
+    );
+    g.add(this.shellWire);
+
+    // Equatorial Ward patching transition ring (gluing North & South charts)
+    this.patchRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.16, 0.04, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9 })
+    );
+    this.patchRing.rotation.x = Math.PI / 2;
+    g.add(this.patchRing);
+
+    // Winding SU(2) gauge field lines
+    this.fieldGroup = new THREE.Group();
+    this.fieldLines = [];
+    this.numLines = 24;
+    const segs = 64;
+    for (let i = 0; i < this.numLines; i++) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((segs + 1) * 3), 3));
+      const hue = 0.52 + (i / this.numLines) * 0.16;
+      const line = new THREE.Line(
+        geo,
+        new THREE.LineBasicMaterial({ color: new THREE.Color().setHSL(hue, 0.85, 0.65), transparent: true, opacity: 0.85 })
+      );
+      this.fieldGroup.add(line);
+      this.fieldLines.push({ line, segs, phi0: (i / this.numLines) * Math.PI * 2 });
+    }
+    g.add(this.fieldGroup);
+
+    content.add(g);
+    this.group = g;
+    camera.position.set(2.8, 2.0, 3.4);
+    camera.lookAt(0, 0, 0);
+  },
+  updateFieldLines() {
+    const { rho, theta, k, showPatch, showLines } = this.state;
+    const rScale = 0.55 + rho * 0.55;
+    if (this.coreMesh) {
+      this.coreMesh.scale.setScalar(rScale);
+      const col = k === 1 ? 0x3b82f6 : (k === 2 ? 0x8b5cf6 : (k === 3 ? 0x10b981 : 0xf59e0b));
+      this.coreMesh.material.color.setHex(col);
+    }
+    if (this.shellWire) {
+      this.shellWire.rotation.y = theta;
+    }
+    if (this.patchRing) {
+      this.patchRing.visible = !!showPatch;
+      this.patchRing.rotation.z = theta * 0.5;
+    }
+    if (this.fieldGroup) {
+      this.fieldGroup.visible = !!showLines;
+      const winding = Math.max(1, k);
+      for (const fl of this.fieldLines) {
+        const pos = fl.line.geometry.attributes.position.array;
+        for (let j = 0; j <= fl.segs; j++) {
+          const u = j / fl.segs; // 0 (south) -> 1 (north)
+          const lat = (u - 0.5) * Math.PI * 0.94;
+          const lon = fl.phi0 + theta + u * Math.PI * 2 * (0.45 * winding);
+          const rr = 1.18 + Math.sin(u * Math.PI) * 0.25 * rScale;
+          pos[j * 3] = rr * Math.cos(lat) * Math.cos(lon);
+          pos[j * 3 + 1] = rr * Math.sin(lat);
+          pos[j * 3 + 2] = rr * Math.cos(lat) * Math.sin(lon);
+        }
+        fl.line.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+  },
   update() {
-    const st = this.state;
+    const rhoEl = document.getElementById('rho');
+    const thEl = document.getElementById('theta');
+    const kEl = document.getElementById('k') || document.getElementById('charge');
+    const pEl = document.getElementById('showPatch');
+    const lEl = document.getElementById('showLines');
 
-    // Rebuild scene when parameters change
-    this.buildScene();
-    this.buildChart();
-    this.updateHUD();
+    if (rhoEl) this.state.rho = parseFloat(rhoEl.value);
+    if (thEl) this.state.theta = parseFloat(thEl.value);
+    if (kEl) {
+      const m = String(kEl.value).match(/-?\d+/);
+      this.state.k = m ? Math.abs(parseInt(m[0], 10)) || 1 : 1;
+    }
+    if (pEl) this.state.showPatch = pEl.checked;
+    if (lEl) this.state.showLines = lEl.checked;
+
+    this.updateFieldLines();
+
+    // 2D analytical plot: |F(r)| = ρ^4 / (r^2 + ρ^2)^2
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+
+      const rho = Math.max(0.1, this.state.rho);
+      const rMax = 3.5;
+      const padL = 12, padB = 14, padT = 38, padR = 12;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      // Dashed vertical line at r = ρ
+      const rx = padL + (rho / rMax) * plotW;
+      ctx.strokeStyle = 'rgba(255, 90, 95, 0.7)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(rx, padT); ctx.lineTo(rx, H - padB); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Field density curve
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const r = (i / 100) * rMax;
+        const val = Math.pow(rho, 4) / Math.pow(r * r + rho * rho, 2);
+        const x = padL + (r / rMax) * plotW;
+        const y = H - padB - val * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#7fd1ff';
+      ctx.font = '12px monospace';
+      ctx.fillText('|F(r)| = ρ⁴/(r² + ρ²)²', 10, 17);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText(`ρ = ${rho.toFixed(2)}   k = ${this.state.k}`, 10, 32);
+    }
+
+    const actionS = (8 * Math.PI * Math.PI * this.state.k) / 4.0;
+    setHud(this.title,
+      `F_{\\mu\\nu} = \\star F_{\\mu\\nu} \\;\\Rightarrow\\; S = \\frac{8\\pi^2 |k|}{g^2}`,
+      [
+        { k: 'Instanton size ρ', v: this.state.rho.toFixed(2) },
+        { k: 'Topological charge k', v: `${this.state.k}` },
+        { k: 'Action S', v: actionS.toFixed(2) },
+        { k: "'t Hooft index", v: `${4 * this.state.k}` }
+      ]);
   },
-
   tick(dt) {
-    this.state.time += dt;
-
-    // Gentle rotation for visual interest
-    if (this.state.instantonMesh) {
-      this.state.instantonMesh.rotation.y += dt * 0.2;
-    }
-
-    if (this.state.fieldLinesGroup) {
-      this.state.fieldLinesGroup.rotation.y += dt * 0.15;
-    }
+    if (this.group) this.group.rotation.y += dt * 0.14;
   },
-
   lesson: String.raw`
 # Ward Construction & Self-Dual Yang-Mills Instantons
 
