@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.22.172248">
+  <meta name="app-version" content="2026.12.22.173817">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -569,11 +569,13 @@ modules.push({
     { id: 'phi', type: 'range', min: 0, max: 2*Math.PI, step: 0.01, value: 0.5, label: 'φ (azimuth)' },
     { id: 'boost', type: 'range', min: -2, max: 2, step: 0.01, value: 0, label: 'Rapidity η' },
     { id: 'rot', type: 'range', min: 0, max: 2*Math.PI, step: 0.01, value: 0, label: 'Rotation ψ' },
-    { id: 'showRays', type: 'check', value: true, label: 'Show projection rays' }
+    { id: 'showRays', type: 'check', value: true, label: 'Show projection rays' },
+      { id: 'rayMode', label: 'Ray path', type: 'select', value: 'straight', options: [{ value: 'straight', label: 'Straight (sightline)' },{ value: 'quadratic', label: 'Quadratic Bezier (bend)' },{ value: 'catmull', label: 'Catmull-Rom (sheared)' }] },
+      { id: 'rayStride', label: 'Star density', type: 'select', value: '2', options: [{ value: '1', label: 'Every star (160)' },{ value: '2', label: 'Every other star (80)' },{ value: '4', label: 'Every 4th star (40)' }] }
   ],
   state: {},
   build() {
-    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true });
+    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true, rayMode: 'straight', rayStride: 2 });
     // Unit sphere wireframe
     const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, wireframe: true, opacity: 0.3, transparent: true });
@@ -639,6 +641,10 @@ modules.push({
       this.abStarGeo,
       new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.95 })
     );
+    this.cockpitRayMat = new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.28, depthWrite: false });
+    this.cockpitRays = new THREE.LineSegments(new THREE.BufferGeometry(), this.cockpitRayMat);
+    this.cockpitRays.name = 'cockpitStarRays';
+    content.add(this.cockpitRays);
     content.add(this.abStars);
 
     // Helper: deform rest-frame point along +Z boost and compute Doppler RGB
@@ -759,6 +765,50 @@ modules.push({
         beta
       );
       this.abStarGeo.attributes.position.needsUpdate = true;
+    // updateCockpitRays: back-project active starfield to cockpit/origin
+    if (this.cockpitRays && this.abStarGeo) {
+      const st = this.state;
+      const show = st.showRays !== false;
+      this.cockpitRays.visible = show;
+      if (show) {
+        const posAttr = this.abStarGeo.attributes.position;
+        const stride = Math.max(1, parseInt(st.rayStride, 10) || 1);
+        const mode = st.rayMode || 'straight';
+        const origin = this.cockpitMode
+          ? camera.position.clone().sub(content.position)
+          : new THREE.Vector3(0, 0, 0);
+        const segs = 12;
+        const verts = [];
+        for (let i = 0; i < posAttr.count; i += stride) {
+          const star = new THREE.Vector3(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
+          let pts;
+          if (mode === 'quadratic') {
+            const mid = origin.clone().lerp(star, 0.5);
+            const radial = star.clone().sub(origin);
+            const bend = new THREE.Vector3(-radial.z, radial.y * 0.3 + 0.2, radial.x).normalize();
+            const ctrl = mid.addScaledVector(bend, radial.length() * 0.16);
+            pts = new THREE.QuadraticBezierCurve3(origin, ctrl, star).getPoints(segs);
+          } else if (mode === 'catmull') {
+            const dir = star.clone().sub(origin);
+            const len = dir.length();
+            const n1 = new THREE.Vector3(-dir.z, 0.18 * len, dir.x).normalize();
+            const n2 = new THREE.Vector3().crossVectors(dir, n1).normalize();
+            const p1 = origin.clone().lerp(star, 0.33).addScaledVector(n1, Math.cos(i * 0.7) * 0.1 * len);
+            const p2 = origin.clone().lerp(star, 0.67).addScaledVector(n2, Math.sin(i * 0.7) * 0.1 * len);
+            pts = new THREE.CatmullRomCurve3([origin, p1, p2, star]).getPoints(segs);
+          } else {
+            pts = [origin, star];
+          }
+          for (let j = 0; j < pts.length - 1; j++) {
+            verts.push(pts[j].x, pts[j].y, pts[j].z, pts[j + 1].x, pts[j + 1].y, pts[j + 1].z);
+          }
+        }
+        const nextGeo = new THREE.BufferGeometry();
+        nextGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        this.cockpitRays.geometry.dispose();
+        this.cockpitRays.geometry = nextGeo;
+      }
+    }
       this.abStarGeo.attributes.color.needsUpdate = true;
     }
     const st = this.state;
@@ -3894,6 +3944,10 @@ const CANVAS_LEGENDS = {
       [
         "#4488ff",
         "Sphere wireframe"
+      ],
+      [
+        "#7fd1ff",
+        "Cockpit star rays (toggleable)"
       ]
     ]
   },
