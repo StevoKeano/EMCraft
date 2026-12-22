@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.114818">
+  <meta name="app-version" content="2026.12.22.114854">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2589,120 +2589,188 @@ modules.push({
     { id: 'showCelestial', type: 'check', value: true, label: 'Celestial sphere overlay' }
   ],
   build() {
-    Object.assign(this.state, { k: 3, n: 6, twist: 0.3, singScale: 1.5, showCelestial: true });
-    this.meshes = [];
-    this.celestialGroup = new THREE.Group();
-    content.add(this.celestialGroup);
-    this.polytopeGroup = new THREE.Group();
-    content.add(this.polytopeGroup);
-    this.update();
+    Object.assign(this.state, { k: 3, n: 6, twist: 0.3, singScale: 1.0, showCelestial: true });
+    const g = new THREE.Group();
+
+    // Subtle celestial sphere wireframe overlay (toggleable)
+    this.celestialSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 32, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true, transparent: true, opacity: 0.16 })
+    );
+    g.add(this.celestialSphere);
+
+    // Amplituhedron polytope group
+    this.polyGroup = new THREE.Group();
+    g.add(this.polyGroup);
+
+    // Twistor deformation loop inside the polytope
+    const loopGeo = new THREE.BufferGeometry();
+    loopGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(97 * 3), 3));
+    this.twistorLoop = new THREE.Line(
+      loopGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 })
+    );
+    g.add(this.twistorLoop);
+
+    content.add(g);
+    this.group = g;
+    this._rebuildPolytope();
+    camera.position.set(2.8, 2.0, 3.6);
+    camera.lookAt(0, 0, 0);
   },
-  update() {
-    const st = this.state;
-    this.meshes.forEach(m => this.polytopeGroup.remove(m));
-    this.meshes = [];
-    // Build amplituhedron-like convex polytope projection
-    const { k, n, twist } = st;
+  _rebuildPolytope() {
+    if (!this.polyGroup) return;
+    while (this.polyGroup.children.length) {
+      const ch = this.polyGroup.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material) ch.material.dispose();
+    }
+
+    const { k, n, twist, singScale } = this.state;
+    const rings = Math.max(2, Math.min(6, k));
+    const segs = Math.max(4, Math.min(14, n));
+    const R = 1.25 * (0.75 + 0.25 * singScale);
+
+    // Generate vertices arranged on latitude bands with twistor deformation
     const verts = [];
-    const faces = [];
-    // Generate vertices via positive Grassmannian sampling
-    for (let i = 0; i < 40; i++) {
-      const theta = (i / 40) * Math.PI * 2;
-      const r = 2 + twist * Math.sin(k * theta) * 0.5;
-      const phi = (i / 40) * Math.PI * (k - 1);
-      verts.push(new THREE.Vector3(
-        r * Math.cos(theta) * Math.cos(phi),
-        r * Math.sin(theta),
-        r * Math.cos(theta) * Math.sin(phi)
-      ));
-    }
-    // Create convex hull approximation with triangulated surface
-    const geo = new THREE.BufferGeometry();
-    const positions = [];
-    for (let i = 0; i < verts.length - 2; i++) {
-      const a = verts[i], b = verts[i + 1], c = verts[i + 2];
-      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    }
-    // Close the loop
-    const a0 = verts[verts.length - 2], a1 = verts[verts.length - 1], a2 = verts[0];
-    positions.push(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z, a2.x, a2.y, a2.z);
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshPhongMaterial({ color: 0x44aaff, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geo, mat);
-    this.polytopeGroup.add(mesh);
-    this.meshes.push(mesh);
-    // Celestial sphere overlay
-    this.celestialGroup.children.length = 0;
-    if (st.showCelestial) {
-      const sphereGeo = new THREE.SphereGeometry(3.5, 32, 32);
-      const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffcc44, wireframe: true, transparent: true, opacity: 0.15 });
-      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
-      this.celestialGroup.add(sphere);
-    }
-    // 2D canonical form logarithmic singularity plot
-    const ctx = chartEl.getContext('2d');
-    const W = chartEl.width, H = chartEl.height;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(0, 0, W, H);
-    // Draw logarithmic singularity heatmap (fast ImageData)
-    const scale = st.singScale;
-    const img = ctx.createImageData(W, H);
-    const data = img.data;
-    const alphas = [];
-    for (let i = 1; i <= n; i++) {
-      const a = i * Math.PI / n;
-      alphas.push([Math.cos(a), Math.sin(a)]);
-    }
-    for (let py = 0; py < H; py++) {
-      const y = (py - H / 2) / (H / 4) * scale;
-      for (let px = 0; px < W; px++) {
-        const x = (px - W / 2) / (W / 4) * scale;
-        let val = 0;
-        for (let i = 0; i < n; i++) {
-          const boundary = x * alphas[i][0] + y * alphas[i][1];
-          const dist = Math.abs(boundary - 1);
-          if (dist > 0.01) val += Math.log(dist) / dist;
-        }
-        val /= n;
-        const intensity = Math.min(1, Math.abs(val) * 0.3);
-        const idx = (py * W + px) * 4;
-        if (val > 0) {
-          data[idx] = Math.round(40 + intensity * 60);
-          data[idx + 1] = Math.round(110 + intensity * 120);
-          data[idx + 2] = Math.round(180 + intensity * 75);
-        } else {
-          data[idx] = Math.round(160 + intensity * 95);
-          data[idx + 1] = Math.round(90 + intensity * 80);
-          data[idx + 2] = Math.round(30 + intensity * 30);
-        }
-        data[idx + 3] = 255;
+    for (let r = 0; r <= rings; r++) {
+      const v = r / rings;
+      const phi = (v - 0.5) * Math.PI * 0.92;
+      const rad = Math.cos(phi) * R;
+      const y = Math.sin(phi) * R;
+      for (let sIdx = 0; sIdx < segs; sIdx++) {
+        const theta = (sIdx / segs) * Math.PI * 2 + twist * phi * 2.2;
+        const wobble = 1 + 0.14 * twist * Math.sin(theta * 2 + phi * 3);
+        verts.push(new THREE.Vector3(Math.cos(theta) * rad * wobble, y, Math.sin(theta) * rad * wobble));
       }
     }
-    ctx.putImageData(img, 0, 0);
-    // Axes
-    ctx.strokeStyle = '#ffffff44';
-    ctx.beginPath();
-    ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H);
-    ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2);
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = '11px monospace';
-    ctx.fillText('log α\'s (kinematic invariants)', 10, H - 10);
-    setHud(
-      this.title,
-      '\\mathcal{A}_{n,k} = \\{ Y = Z \\cdot C \\mid C \\in Gr^{+}(k,n) \\}',
-      [
-        { k: 'Gr(k,n)', v: `${k},${n}` },
-        { k: 'Vertices', v: '40' },
-        { k: 'Twist', v: st.twist.toFixed(2) }
-      ]
+
+    // Build faceted translucent shell
+    const posArr = [];
+    for (let r = 0; r < rings; r++) {
+      for (let sIdx = 0; sIdx < segs; sIdx++) {
+        const sNext = (sIdx + 1) % segs;
+        const a = verts[r * segs + sIdx];
+        const b = verts[r * segs + sNext];
+        const c = verts[(r + 1) * segs + sIdx];
+        const d = verts[(r + 1) * segs + sNext];
+        posArr.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z);
+        posArr.push(a.x, a.y, a.z, d.x, d.y, d.z, c.x, c.y, c.z);
+      }
+    }
+    const faceGeo = new THREE.BufferGeometry();
+    faceGeo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    faceGeo.computeVertexNormals();
+    const faceMesh = new THREE.Mesh(
+      faceGeo,
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
     );
+    this.polyGroup.add(faceMesh);
+
+    // Crisp wireframe edges
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(faceGeo, 1),
+      new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.85 })
+    );
+    this.polyGroup.add(edges);
+
+    // Glowing vertex nodes
+    const nodeGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    const nodeMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+    const inst = new THREE.InstancedMesh(nodeGeo, nodeMat, verts.length);
+    const dummy = new THREE.Object3D();
+    verts.forEach((pt, idx) => {
+      dummy.position.copy(pt);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    });
+    this.polyGroup.add(inst);
+
+    // Internal BCFW triangulation rays from origin to outer vertices
+    const rayPts = [];
+    for (let i = 0; i < verts.length; i += Math.max(1, Math.floor(verts.length / 18))) {
+      rayPts.push(new THREE.Vector3(0, 0, 0), verts[i]);
+    }
+    this.polyGroup.add(
+      new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(rayPts),
+        new THREE.LineBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.35 })
+      )
+    );
+
+    // Update twistor deformation loop
+    if (this.twistorLoop) {
+      const lp = this.twistorLoop.geometry.attributes.position.array;
+      for (let i = 0; i <= 96; i++) {
+        const t = (i / 96) * Math.PI * 2;
+        const rr = R * 0.72;
+        lp[i * 3] = Math.cos(t) * rr;
+        lp[i * 3 + 1] = Math.sin(t * 2 + twist) * rr * 0.55;
+        lp[i * 3 + 2] = Math.sin(t) * rr;
+      }
+      this.twistorLoop.geometry.attributes.position.needsUpdate = true;
+    }
+
+    this._vertexCount = verts.length;
+  },
+  update() {
+    const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
+    const st = this.state;
+    st.k = Math.round(get('k', get('grassmannianK', st.k)));
+    st.n = Math.round(get('n', get('particlesN', st.n)));
+    st.twist = get('twist', get('deform', st.twist));
+    st.singScale = get('singScale', st.singScale);
+    const celEl = document.getElementById('showCelestial') || document.getElementById('celestialOverlay');
+    if (celEl) st.showCelestial = celEl.checked;
+
+    if (this.celestialSphere) this.celestialSphere.visible = !!st.showCelestial;
+    this._rebuildPolytope();
+
+    // 2D Canonical form singularity ridge plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W / 2, cy = H * 0.48;
+      const rays = Math.max(4, st.n);
+      // Warm logarithmic singularity ridges
+      for (let i = 0; i < rays; i++) {
+        const ang = (i / rays) * Math.PI * 2 + st.twist;
+        const grad = ctx.createLinearGradient(cx, cy, cx + Math.cos(ang) * W * 0.6, cy + Math.sin(ang) * H * 0.6);
+        grad.addColorStop(0, 'rgba(255, 209, 102, 0.9)');
+        grad.addColorStop(0.5, 'rgba(249, 115, 22, 0.55)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.max(2, 6 * st.singScale);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * W * 0.7, cy + Math.sin(ang) * H * 0.7);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(14, 23, 38, 0.82)';
+      ctx.fillRect(0, H - 22, W, 22);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText("log α's (kinematic invariants)", W / 2, H - 7);
+    }
+
+    setHud(this.title,
+      `\\mathcal{A}_{n,k} = \\{Y = Z \\cdot C \\mid C \\in Gr^+(k, n)\\}`,
+      [
+        { k: 'Gr(k,n)', v: `${st.k},${st.n}` },
+        { k: 'Vertices', v: `${this._vertexCount || 0}` },
+        { k: 'Twist', v: st.twist.toFixed(2) }
+      ]);
   },
   tick(dt) {
-    this.polytopeGroup.rotation.y += dt * 0.3;
-    this.celestialGroup.rotation.y -= dt * 0.15;
+    if (this.group) this.group.rotation.y += dt * 0.14;
   },
   lesson: String.raw`
 ## The Amplituhedron Revolution (2013-2026)
