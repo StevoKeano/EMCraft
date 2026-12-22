@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.114306">
+  <meta name="app-version" content="2026.12.22.114653">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2399,127 +2399,64 @@ modules.push({
     const st = this.state;
     const n = st.n;
     const ctx = chartEl.getContext('2d');
-    const W = chartEl.width;
-    const H = chartEl.height;
+    const W = chartEl.width, H = chartEl.height;
     ctx.clearRect(0, 0, W, H);
-
-    // Background
-    ctx.fillStyle = '#0a0a1a';
+    ctx.fillStyle = '#0e1726';
     ctx.fillRect(0, 0, W, H);
 
-    // Compute amplitude matrix
-    const scale = st.spinorScale;
-    const margin = 60;
-    const plotW = W - 2 * margin;
-    const plotH = H - 2 * margin;
-    const cellW = plotW / n;
-    const cellH = plotH / n;
-
-    // Generate spinor bracket values
-    const brackets = [];
-    for (let i = 0; i < n; i++) {
-      brackets.push([]);
-      for (let j = 0; j < n; j++) {
-        const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
-        const angle_j = (2 * Math.PI * j) / n + st.twistAngle;
-        const dTheta = angle_j - angle_i;
-        const val = scale * Math.sin(dTheta / 2);
-        brackets[i][j] = val;
-      }
-    }
-
-    // Draw heatmap cells
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        const x = margin + j * cellW;
-        const y = margin + i * cellH;
-        const val = brackets[i][j];
-        const absVal = Math.abs(val);
-
-        let r, g, b;
-        if (i === j) {
-          r = 20; g = 20; b = 40;
-        } else if (val > 0) {
-          const intensity = Math.min(1, absVal / 2);
-          r = Math.floor(20 + 200 * intensity);
-          g = Math.floor(20 + 50 * intensity);
-          b = Math.floor(40 + 80 * (1 - intensity));
-        } else {
-          const intensity = Math.min(1, absVal / 2);
-          r = Math.floor(20 + 40 * (1 - intensity));
-          g = Math.floor(20 + 80 * intensity);
-          b = Math.floor(40 + 200 * intensity);
-        }
-
-        ctx.fillStyle = `rgb(${r},${g},${b})`;
-        ctx.fillRect(x, y, cellW - 1, cellH - 1);
-
-        // Value text
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '11px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const displayVal = i === j ? '0' : val.toFixed(2);
-        ctx.fillText(displayVal, x + cellW / 2, y + cellH / 2);
-      }
-    }
-
-    // Axis labels
-    ctx.fillStyle = '#aabbcc';
-    ctx.font = '13px monospace';
-    for (let i = 0; i < n; i++) {
-      ctx.textAlign = 'center';
-      ctx.fillText(`λ${i + 1}`, margin + i * cellW + cellW / 2, margin - 15);
-      ctx.textAlign = 'right';
-      ctx.fillText(`λ${i + 1}`, margin - 10, margin + i * cellH + cellH / 2);
-    }
-
-    // Title
     ctx.fillStyle = '#7fd1ff';
-    ctx.font = 'bold 14px monospace';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('Spinor-Bracket Matrix ⟨ij⟩', W / 2, 20);
+    ctx.fillText('Spinor-Bracket Matrix ⟨ij⟩', W / 2, 18);
 
-    // Parke-Taylor denominator product
-    let ptDenom = 1;
-    for (let i = 0; i < n; i++) {
-      ptDenom *= brackets[i][(i + 1) % n];
+    const nG = this.state.n || 5;
+    const sc = this.state.scale || 1;
+    const top = 34, bottom = 26, left = 26, right = 12;
+    const cellW = (W - left - right) / nG;
+    const cellH = (H - top - bottom) / nG;
+
+    // Column headers
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px monospace';
+    for (let j = 0; j < nG; j++) {
+      ctx.fillText(`λ${j + 1}`, left + j * cellW + cellW / 2, top - 4);
     }
-    const ptNumer = Math.pow(brackets[0][1], 4);
-    const ptVal = Math.abs(ptNumer / ptDenom);
 
-    ctx.fillStyle = '#ffcc44';
-    ctx.font = '12px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`Parke-Taylor |A_n| = ${ptVal.toExponential(3)}`, margin, H - 15);
-  },
-
-  update() {
-    const st = this.state;
-    st.time += 0.016;
-
-    // Rebuild 3D scene
-    const oldGroup = content.getObjectByName('twistorGroup');
-    if (oldGroup) content.remove(oldGroup);
-    this._buildScene();
-
-    // Update HUD
-    const n = st.n;
-    const scale = st.spinorScale;
-
-    // Compute Parke-Taylor amplitude
+    // Matrix cells + Parke-Taylor denominator product
     let ptDenom = 1;
-    for (let i = 0; i < n; i++) {
-      const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
-      const angle_j = (2 * Math.PI * ((i + 1) % n)) / n + st.twistAngle;
-      const dTheta = angle_j - angle_i;
-      ptDenom *= scale * Math.sin(dTheta / 2);
+    for (let i = 0; i < nG; i++) {
+      const dNext = (1 / nG) * Math.PI * 2;
+      ptDenom *= Math.max(1e-4, Math.abs(sc * Math.sin(dNext / 2)));
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.fillText(`λ${i + 1}`, left - 5, top + i * cellH + cellH / 2 + 3);
+      ctx.textAlign = 'center';
+
+      for (let j = 0; j < nG; j++) {
+        const dTheta = ((j - i) / nG) * Math.PI * 2;
+        const val = Math.abs(sc * Math.sin(dTheta / 2));
+        const x = left + j * cellW;
+        const y = top + i * cellH;
+        if (i === j) {
+          ctx.fillStyle = '#1e293b';
+        } else {
+          const intensity = Math.min(1, val / Math.max(0.5, sc));
+          ctx.fillStyle = `rgba(56, 189, 248, ${(0.14 + 0.52 * intensity).toFixed(2)})`;
+        }
+        ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+        ctx.fillStyle = i === j ? '#475569' : '#e2e8f0';
+        ctx.font = `${Math.max(8, Math.min(10, cellH * 0.55))}px monospace`;
+        ctx.fillText(val.toFixed(1), x + cellW / 2, y + cellH / 2 + 3);
+      }
     }
-    const angle_0 = st.twistAngle;
-    const angle_1 = (2 * Math.PI) / n + st.twistAngle;
-    const dTheta01 = angle_1 - angle_0;
-    const ptNumer = Math.pow(scale * Math.sin(dTheta01 / 2), 4);
-    const ptVal = Math.abs(ptNumer / ptDenom);
+
+    const numVal = Math.pow(Math.max(1e-4, Math.abs(sc * Math.sin((1 / nG) * Math.PI))), 4);
+    const ampVal = numVal / Math.max(1e-8, ptDenom);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Parke-Taylor |A_${nG}| = ${ampVal.toExponential(2)}`, W / 2, H - 8);
 
     setHud(
       this.title,
