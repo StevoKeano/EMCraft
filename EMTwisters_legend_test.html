@@ -247,7 +247,7 @@ canvas.chart-expanded {
 body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(100vw - 280px))}
 #canvasLegend:empty{display:none!important}
 </style>
-  <meta name="app-version" content="2026.12.22.164341">
+  <meta name="app-version" content="2026.12.22.164458">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3877,7 +3877,9 @@ const CANVAS_LEGENDS = {"riemann_celestial_sphere": {"label": "1. The Celestial 
 function renderCanvasLegend(moduleId){
   const el = document.getElementById('canvasLegend');
   if(!el) return;
-  const entry = CANVAS_LEGENDS[moduleId];
+  const raw = moduleId || (typeof currentMod !== 'undefined' && currentMod?.id) || document.getElementById('moduleSelect')?.value || location.hash.replace(/^#mod-/, '');
+  const key = String(raw || '').replace(/^mod-/, '');
+  const entry = (typeof CANVAS_LEGENDS !== 'undefined') && CANVAS_LEGENDS[key];
   if(!entry){ el.style.display='none'; el.replaceChildren(); return; }
   const frag = document.createDocumentFragment();
   const t = document.createElement('div'); t.className='lg-title'; t.textContent=entry.label; frag.appendChild(t);
