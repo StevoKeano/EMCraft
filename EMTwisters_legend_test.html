@@ -244,7 +244,7 @@ canvas.chart-expanded {
 #canvasLegend .lg-swatch{width:10px;height:10px;border-radius:2px;flex:0 0 10px;border:1px solid rgba(255,255,255,.25)}
 
 </style>
-  <meta name="app-version" content="2026.12.22.162715">
+  <meta name="app-version" content="2026.12.22.163210">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3889,24 +3889,6 @@ function renderCanvasLegend(moduleId){
 // --- CANVAS_LEGENDS_END ---
 </script>
 <script>
-// --- CANVAS_LEGENDS_START ---
-const CANVAS_LEGENDS = {"riemann_celestial_sphere": {"label": "1. The Celestial Sphere & Stereographic Projection (CP1)", "items": [["#ff4444", "Poles"], ["#ffcc00", "Source & ray"], ["#00ff88", "Projected ζ-plane point"], ["#4488ff", "Sphere wireframe"]]}, "two_component_spinors": {"label": "2. Two-Component Spinors & The Flagpole Geometry", "items": [["#334466", "Layer 1"], ["#7fd1ff", "Layer 2"], ["#44aaff", "Layer 3"], ["#ffdd44", "Layer 4"]]}, "twistor_incidence": {"label": "3. Twistor Space T = C4 & The Incidence Relation", "items": [["#3b82f6", "Layer 1"], ["#38bdf8", "Layer 2"], ["#ff5a5f", "Layer 3"], ["#3ddc84", "Layer 4"]]}, "hermitian_norm_null": {"label": "4. Hermitian Norm Σ = ZαZ_α & Null vs. Non-Null Twistors", "items": [["#38bdf8", "Layer 1"], ["#3ddc84", "Layer 2"], ["#ff5a5f", "Layer 3"], ["#ffd166", "Layer 4"]]}, "robinson_congruence": {"label": "5. The Robinson Congruence & Hopf Fibration (1967)", "items": [["#38bdf8", "Layer 1"], ["#1e3a8a", "Layer 2"], ["#0e1726", "Layer 3"], ["#7fd1ff", "Layer 4"]]}, "klein_correspondence": {"label": "6. Complexified Minkowski Space MC & Klein Correspondence", "items": [["#3b82f6", "Layer 1"], ["#38bdf8", "Layer 2"], ["#3ddc84", "Layer 3"], ["#ffd166", "Layer 4"]]}, "penrose_transform": {"label": "7. The Penrose Transform & Contour Integrals", "items": [["#3b82f6", "Layer 1"], ["#334155", "Layer 2"], ["#ff4d4d", "Layer 3"], ["#ffcc00", "Layer 4"]]}, "ward_yang_mills": {"label": "8. Ward Construction & Self-Dual Yang-Mills Instantons (1977)", "items": [["#3b82f6", "Layer 1"], ["#38bdf8", "Layer 2"], ["#ffd166", "Layer 3"], ["#8b5cf6", "Layer 4"]]}, "twistor_strings_mhv": {"label": "9. Witten\\", "items": [["#7fd1ff", "Layer 1"], ["#444466", "Layer 2"], ["#223355", "Layer 3"], ["#0e1726", "Layer 4"]]}, "amplituhedron_capstone": {"label": "10. Modern Frontier: Amplituhedron, Celestial Holography & Capstone (2013–2026)", "items": [["#facc15", "Layer 1"], ["#38bdf8", "Layer 2"], ["#7fd1ff", "Layer 3"], ["#ffd166", "Layer 4"]]}};
-function renderCanvasLegend(moduleId){
-  const el = document.getElementById('canvasLegend');
-  if(!el) return;
-  const entry = CANVAS_LEGENDS[moduleId];
-  if(!entry){ el.style.display='none'; el.replaceChildren(); return; }
-  const frag = document.createDocumentFragment();
-  const t = document.createElement('div'); t.className='lg-title'; t.textContent=entry.label; frag.appendChild(t);
-  for(const [hex,desc] of entry.items){
-    const row = document.createElement('div'); row.className='lg-row';
-    const sw = document.createElement('span'); sw.className='lg-swatch'; sw.style.background=hex;
-    const tx = document.createElement('span'); tx.textContent=desc;
-    row.append(sw, tx); frag.appendChild(row);
-  }
-  el.replaceChildren(frag); el.style.display='block';
-}
-// --- CANVAS_LEGENDS_END ---
 </script>
 </body>
 </html>
