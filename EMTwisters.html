@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.22.175204">
+  <meta name="app-version" content="2026.12.22.175625">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -769,7 +769,32 @@ modules.push({
     if (this.cockpitRays && this.abStarGeo) {
       const st = this.state;
       const show = st.showRays !== false;
+      
+    // setSphereGridDim: dim non-ray wireframe/grid materials to 20% when rays are active
+    const setSphereGridDim = (dimmed) => {
+      if (typeof content === 'undefined' || !content) return;
+      content.traverse((obj) => {
+        if (obj === this.cockpitRays || obj.name === 'cockpitStarRays') return;
+        const isGrid = Boolean(obj.isLineSegments || obj.isLine || (obj.material && obj.material.wireframe));
+        if (!isGrid) return;
+        const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of list) {
+          if (!mat || mat === this.cockpitRayMat) continue;
+          if (mat._baseOpacity === undefined) {
+            mat._baseOpacity = typeof mat.opacity === 'number' ? mat.opacity : 1;
+          }
+          const target = dimmed ? Math.min(mat._baseOpacity * 0.2, 0.2) : mat._baseOpacity;
+          if (mat.opacity !== target || (dimmed && !mat.transparent)) {
+            mat.transparent = true;
+            mat.opacity = target;
+            mat.needsUpdate = true;
+          }
+        }
+      });
+    };
+
       this.cockpitRays.visible = show;
+      setSphereGridDim(show);
       // dimSphereForRays: keep wireframe at 20% while rays are primary
       const sphereMats = [this.wireMat, this.sphWireMat, this.sphereWireMat].filter(Boolean);
       for (const m of sphereMats) {
