@@ -82,14 +82,39 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 
-/* --- Fixed Sidebar & Hide/Unhide Toggle --- */
+/* --- Fullscreen 3D + Floating Sidebar + Overlay 2D Plot --- */
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+#viewport, #canvas-wrap, #stage, main, .main, .viewport, .stage {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 1 !important;
+}
+#viewport canvas, #canvas-wrap canvas, main canvas {
+  width: 100vw !important;
+  height: 100vh !important;
+  display: block !important;
+}
 #sidebar, .sidebar, aside {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
+  width: 320px !important;
+  max-width: 90vw !important;
   height: 100vh !important;
   overflow-y: auto !important;
   z-index: 40 !important;
+  background: rgba(11, 18, 32, 0.90) !important;
+  backdrop-filter: blur(8px) !important;
   transition: transform 0.22s ease !important;
 }
 body.sidebar-hidden #sidebar,
@@ -98,55 +123,54 @@ body.sidebar-hidden aside {
   transform: translateX(-100%) !important;
 }
 #btnToggleSidebar {
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  z-index: 60;
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid #38bdf8;
-  background: rgba(14, 23, 38, 0.92);
-  color: #7fd1ff;
-  font: 12px monospace;
-  cursor: pointer;
+  position: fixed !important;
+  top: 10px !important;
+  left: 10px !important;
+  z-index: 60 !important;
+  padding: 5px 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid #38bdf8 !important;
+  background: rgba(14, 23, 38, 0.94) !important;
+  color: #7fd1ff !important;
+  font: 12px monospace !important;
+  cursor: pointer !important;
 }
 body:not(.sidebar-hidden) #btnToggleSidebar {
-  left: 332px;
+  left: 330px !important;
 }
-
-/* --- Fixed, Expandable 2D Analytical Plot --- */
 #chart-wrap, .chart-wrap, #chartBox {
   position: fixed !important;
   right: 16px !important;
   bottom: 16px !important;
   z-index: 45 !important;
-  transition: width 0.2s ease, height 0.2s ease, transform 0.2s ease !important;
+  transform-origin: bottom right !important;
+  transition: transform 0.2s ease !important;
 }
 #chart-wrap.chart-expanded,
 .chart-wrap.chart-expanded,
 #chartBox.chart-expanded,
 canvas.chart-expanded {
-  transform: scale(1.9) !important;
+  transform: scale(1.85) !important;
   transform-origin: bottom right !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75) !important;
   border: 1px solid #38bdf8 !important;
   z-index: 55 !important;
 }
 #btnExpandChart {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 65;
-  padding: 3px 8px;
-  border-radius: 5px;
-  border: 1px solid #38bdf8;
-  background: rgba(14, 23, 38, 0.9);
-  color: #ffd166;
-  font: 11px monospace;
-  cursor: pointer;
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 18px !important;
+  z-index: 65 !important;
+  padding: 3px 8px !important;
+  border-radius: 5px !important;
+  border: 1px solid #38bdf8 !important;
+  background: rgba(14, 23, 38, 0.92) !important;
+  color: #ffd166 !important;
+  font: 11px monospace !important;
+  cursor: pointer !important;
 }
 </style>
-  <meta name="app-version" content="2026.12.22.121026">
+  <meta name="app-version" content="2026.12.22.122143">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3602,6 +3626,7 @@ requestAnimationFrame(animate);
       exBtn.textContent = expanded ? 'Shrink 2D' : 'Expand 2D';
     };
     document.body.appendChild(exBtn);
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
   }
 })();
 </script>
