@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.113438">
+  <meta name="app-version" content="2026.12.22.113605">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1091,96 +1091,129 @@ modules.push({
     { id: 'mode', type: 'select', label: 'View', options: ['Shell', 'Torus', 'Phase'], default: 'Shell' }
   ],
   build() {
-    Object.assign(this.state, { reW: 1, imW: 0, helicity: 1, mode: 'Shell' });
-    this.meshes = [];
-    this._buildScene();
-    this._buildChart();
-    this._updateHUD();
-  },
-  _buildScene() {
+    Object.assign(this.state, { reW: 1.0, imW: 0.0, helicity: 1.0 });
     const g = new THREE.Group();
-    // Helicity shell representation - color coded by signature
-    for (let i = 0; i < 3; i++) {
-      const geo = new THREE.TorusGeometry(2, 0.3 + i * 0.2, 16, 48);
-      const mat = new THREE.MeshStandardMaterial({ 
-        color: [0x4488ff, 0xff4444, 0x44ff44][i], 
-        transparent: true, opacity: 0.6 
-      });
-      const m = new THREE.Mesh(geo, mat);
-      m.rotation.x = (i * Math.PI) / 3;
-      g.add(m);
-      this.meshes.push(m);
-    }
+
+    // PN (Σ = 0): translucent wireframe hypersurface shell (null twistors)
+    this.pnMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.42, 20, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.25 })
+    );
+    g.add(this.pnMesh);
+
+    // PT+ (Σ > 0): inner right-handed core ring
+    this.ptPlus = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.22, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.55 })
+    );
+    this.ptPlus.rotation.x = Math.PI / 2;
+    g.add(this.ptPlus);
+
+    // PT- (Σ < 0): outer left-handed ring
+    this.ptMinus = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.22, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0xff5a5f, transparent: true, opacity: 0.55 })
+    );
+    this.ptMinus.rotation.y = Math.PI / 2;
+    g.add(this.ptMinus);
+
+    // Live twistor marker that moves into PT+, PT-, or onto PN
+    this.twistorDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    );
+    g.add(this.twistorDot);
+
+    // Subtle reference axes
+    g.add(new THREE.AxesHelper(2.2));
+
     content.add(g);
     this.group = g;
-    camera.position.set(0, 0.8, 2.2);
+    camera.position.set(2.8, 2.1, 3.6);
     camera.lookAt(0, 0, 0);
   },
-  _buildChart() {
-    const ctx = chartEl.getContext('2d');
-    const w = chartEl.width, h = chartEl.height;
-    ctx.clearRect(0, 0, w, h);
-    // Phase sweep showing Σ = 0 (null condition)
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
-    ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h);
-    ctx.stroke();
-    // Null locus: Σ = 0 curve
-    ctx.strokeStyle = '#ffcc00';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let px = 0; px < w; px++) {
-      const reW = (px / w) * 6 - 3;
-      const imW = ((h - h/2) / (h/2)) * 3;
-      const sigma = reW * reW + imW * imW;
-      const py = h/2 - (sigma / 9) * (h/2);
-      if (px === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    // Current point marker
+  update() {
+    const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
     const st = this.state;
-    const cx = ((st.reW + 3) / 6) * w;
-    const cy = h/2 - ((st.reW * st.reW + st.imW * st.imW) / 9) * (h/2);
-    ctx.fillStyle = '#ff4444';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-    ctx.fill();
-  },
-  _updateHUD() {
-    const st = this.state;
+    st.reW = get('reW', st.reW);
+    st.imW = get('imW', st.imW);
+    st.helicity = get('helicity', st.helicity);
+
     const sigma = 2 * st.reW * (st.helicity - 1.5) - st.imW * st.imW * 0.25;
-    const helicity = st.helicity;
-    setHud(
-      this.title,
-      String.raw`\Sigma = Z_\alpha Z^\alpha = \omega_A \pi^A + \omega_{A'} \pi^{A'} = ${sigma.toFixed(2)}`,
+    const isNull = Math.abs(sigma) < 0.12;
+    const isPlus = sigma >= 0.12;
+    const typeLabel = isNull ? 'PN (null light ray)' : (isPlus ? 'PT⁺ (right)' : 'PT⁻ (left)');
+
+    // Highlight active region
+    if (this.ptPlus)  this.ptPlus.material.opacity  = isPlus ? 0.85 : 0.18;
+    if (this.ptMinus) this.ptMinus.material.opacity = (!isPlus && !isNull) ? 0.85 : 0.18;
+    if (this.pnMesh)  this.pnMesh.material.opacity  = isNull ? 0.65 : 0.20;
+
+    // Move gold twistor marker onto the active ring
+    if (this.twistorDot) {
+      const t = performance.now() * 0.0012;
+      const r = 1.35;
+      if (isNull) {
+        this.twistorDot.position.set(Math.cos(t) * r, Math.sin(t) * r, 0);
+        this.twistorDot.material.color.setHex(0x38bdf8);
+      } else if (isPlus) {
+        this.twistorDot.position.set(Math.cos(t) * r, 0, Math.sin(t) * r);
+        this.twistorDot.material.color.setHex(0x3ddc84);
+      } else {
+        this.twistorDot.position.set(0, Math.sin(t) * r, Math.cos(t) * r);
+        this.twistorDot.material.color.setHex(0xff5a5f);
+      }
+    }
+
+    // 2D Σ sign / phase-space plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+
+      const midX = W / 2, barY = H * 0.52;
+      // Left (PT-) and right (PT+) shaded bands
+      ctx.fillStyle = 'rgba(255, 90, 95, 0.18)';
+      ctx.fillRect(16, barY - 18, midX - 16, 36);
+      ctx.fillStyle = 'rgba(61, 220, 132, 0.18)';
+      ctx.fillRect(midX, barY - 18, midX - 16, 36);
+
+      // Center PN (Σ = 0) dividing line
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(midX, barY - 26); ctx.lineTo(midX, barY + 26); ctx.stroke();
+
+      // Marker position clamped to [-4, 4]
+      const clamped = Math.max(-4, Math.min(4, sigma));
+      const mx = midX + (clamped / 4) * (midX - 24);
+      ctx.fillStyle = isNull ? '#38bdf8' : (isPlus ? '#3ddc84' : '#ff5a5f');
+      ctx.beginPath(); ctx.arc(mx, barY, 7, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = '12px monospace';
+      ctx.fillStyle = '#7fd1ff';
+      ctx.fillText(`Σ = ${sigma.toFixed(2)}  →  ${typeLabel}`, 12, 22);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText('PT⁻ (Σ<0)', 18, H - 14);
+      ctx.fillText('PN (0)', midX - 20, H - 14);
+      ctx.fillText('PT⁺ (Σ>0)', W - 78, H - 14);
+    }
+
+    setHud(this.title,
+      `\\Sigma = Z_\\alpha\\bar{Z}^\\alpha = \\omega_A\\bar{\\pi}^A + \\bar{\\omega}_{A'}\\pi^{A'} = ${sigma.toFixed(2)}`,
       [
         { k: 'Re ω', v: st.reW.toFixed(2) },
         { k: 'Im ω', v: st.imW.toFixed(2) },
-        { k: 'Helicity s', v: helicity.toFixed(1) },
+        { k: 'Helicity s', v: st.helicity.toFixed(1) },
         { k: 'Σ', v: sigma.toFixed(2) },
-        { k: 'Type', v: sigma > 0 ? 'PT⁺ (right)' : sigma < 0 ? 'PT⁻ (left)' : 'PN (null)' }
-      ]
-    );
-  },
-  update() {
-    const st = this.state;
-    const sigma = 2 * st.reW * (st.helicity - 1.5) - st.imW * st.imW * 0.25;
-    // Update mesh colors based on signature
-    for (let i = 0; i < this.meshes.length; i++) {
-      const m = this.meshes[i];
-      const scale = 1 + sigma * 0.1 * (st.helicity / 2);
-      m.scale.set(scale, scale, scale);
-      m.material.opacity = 0.3 + 0.4 * Math.min(1, Math.abs(sigma) / 4);
-    }
-    if (this.group) this.group.rotation.y += 0.005;
-    this._buildChart();
-    this._updateHUD();
+        { k: 'Type', v: typeLabel }
+      ]);
   },
   tick(dt) {
-    if (this.group) this.group.rotation.y += 0.01 * dt;
+    if (this.group) this.group.rotation.y += dt * 0.16;
+    this.update();
   },
   lesson: String.raw`
 ## Hermitian Norm and Null Twistors
