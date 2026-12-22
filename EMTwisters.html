@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.112628">
+  <meta name="app-version" content="2026.12.22.113028">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -420,8 +420,8 @@ modules.push({
     // North pole marker
     const poleGeo = new THREE.SphereGeometry(0.04, 8, 8);
     const poleMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
-    const np = new THREE.Mesh(poleGeo, poleMat); np.position.set(0,0,1); content.add(np);
-    const sp = new THREE.Mesh(poleGeo, poleMat); sp.position.set(0,0,-1); content.add(sp);
+    const np = new THREE.Mesh(poleGeo, poleMat); np.position.set(0,1,0); content.add(np);
+    const sp = new THREE.Mesh(poleGeo, poleMat); sp.position.set(0,-1,0); content.add(sp);
     // Point on sphere marker
     const ptGeo = new THREE.SphereGeometry(0.06, 12, 12);
     const ptMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
@@ -471,23 +471,44 @@ modules.push({
     const zpIm = (numIm*denRe - numRe*denIm)/denMag;
     // Place projected point on plane (scale for visibility)
     const scale = 0.5;
-    this.projMesh.position.set(zpRe*scale, -1.5, -zpIm*scale);
-    // Projection ray from south pole through sphere point to plane
+    this.projMesh.position.set(zpRe*scale, -1.5, zpIm*scale);
+    // Projection ray from North pole (0, 1, 0) through sphere point down to plane
     const rayPos = this.rayLine.geometry.attributes.position;
-    const sp = new THREE.Vector3(0, -1, 0); // south pole in Three.js coords
+    const np = new THREE.Vector3(0, 1, 0);
     const pt = this.pointMesh.position.clone();
-    // Extend ray to plane
-    const dir = pt.clone().sub(sp);
-    const t = (-1.5 - sp.y) / (dir.y || 1e-10);
-    const endPt = sp.clone().add(dir.multiplyScalar(Math.min(t, 5)));
-    rayPos.setXYZ(0, sp.x, sp.y, sp.z);
+    const endPt = (Math.abs(boost) < 1e-3 && Math.abs(rot) < 1e-3)
+      ? this.projMesh.position.clone()
+      : np.clone().add(pt.clone().sub(np).multiplyScalar(Math.min(2.5 / Math.max(0.05, 1 - z), 6)));
+    rayPos.setXYZ(0, np.x, np.y, np.z);
     rayPos.setXYZ(1, endPt.x, endPt.y, endPt.z);
     rayPos.needsUpdate = true;
     this.rayLine.visible = st.showRays;
+
+    // Draw clean 2D ζ-plane plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, sc = Math.min(W, H) * 0.16;
+      ctx.strokeStyle = '#24344d';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, sc, 0, Math.PI * 2); ctx.strokeStyle = '#335577'; ctx.stroke();
+      const px = Math.max(8, Math.min(W - 8, cx + zpRe * sc));
+      const py = Math.max(8, Math.min(H - 8, cy - zpIm * sc));
+      ctx.fillStyle = '#00ff88';
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7fd1ff';
+      ctx.font = '12px monospace';
+      ctx.fillText(`ζ' = ${zpRe.toFixed(2)} ${zpIm >= 0 ? '+' : '-'} ${Math.abs(zpIm).toFixed(2)}i`, 10, 18);
+    }
     // HUD
     const absZeta = Math.sqrt(zpRe*zpRe + zpIm*zpIm);
     setHud(this.title,
-      `\\zeta = \\frac{x+iy}{1-z},\\quad \\zeta^{\prime} = \\frac{a\\zeta+b}{c\\zeta+d}`,
+      `\\zeta = \\frac{x+iy}{1-z},\\quad \\zeta' = \\frac{a\\zeta+b}{c\\zeta+d}`,
       [
         { k: 'θ', v: theta.toFixed(2) },
         { k: 'φ', v: phi.toFixed(2) },
@@ -506,7 +527,7 @@ $$\zeta = \frac{x + iy}{1 - z}$$
 
 This is a conformal (angle-preserving) bijection between $S^2 \setminus \{S\}$ and $\mathbb{C}$. The south pole maps to $\infty$, compactifying $\mathbb{C}$ to $\mathbb{C}\cup\{\infty\} = \hat{\mathbb{C}} \cong S^2$.
 
-**Möbius transformations** $\zeta^{\prime} = \frac{a\zeta + b}{c\zeta + d}$ with $ad - bc = 1$ form the group $\text{SL}(2,\mathbb{C})/\{\pm I\}$, which is the Lorentz group $\text{SO}^+(1,3)$.
+**Möbius transformations** $\zeta' = \frac{a\zeta + b}{c\zeta + d}$ with $ad - bc = 1$ form the group $\text{SL}(2,\mathbb{C})/\{\pm I\}$, which is the Lorentz group $\text{SO}^+(1,3)$.
 
 These transformations act conformally on $S^2$, corresponding to Lorentz boosts and rotations of the celestial sphere as seen by a moving observer. The rapidity parameter $\eta$ controls a hyperbolic boost, while $\psi$ adds a rotational phase.
 
