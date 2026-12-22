@@ -237,8 +237,18 @@ canvas.chart-expanded {
 #guideBody h3 { margin: 0 0 6px; font-size: 14px; color: #ffd166; }
 #guideBody p { margin: 0 0 10px; color: #cbd5e1; }
 #guideBody strong { color: #7fd1ff; }
+
+#canvasLegend{position:fixed;top:56px;left:12px;z-index:12;pointer-events:none;background:rgba(11,18,32,.86);border:1px solid rgba(127,209,255,.28);border-radius:8px;padding:8px 10px;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#dce7f7;backdrop-filter:blur(4px);max-width:260px;transition:left .2s ease}
+#canvasLegend .lg-title{color:#7fd1ff;font-weight:600;margin-bottom:4px}
+#canvasLegend .lg-row{display:flex;align-items:center;gap:7px;margin:2px 0}
+#canvasLegend .lg-swatch{width:10px;height:10px;border-radius:2px;flex:0 0 10px;border:1px solid rgba(255,255,255,.25)}
+
+
+body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(100vw - 280px))}
+#canvasLegend:empty{display:none!important}
+.lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.22.130939">
+  <meta name="app-version" content="2026.12.22.172735">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -291,6 +301,7 @@ canvas.chart-expanded {
   </aside>
   <main id="stage">
     <canvas id="chart" width="640" height="400"></canvas>
+<div id="canvasLegend" aria-live="polite"></div>
     <div id="chartLabel">2D analytical plot</div>
   </main>
 </div>
@@ -3860,6 +3871,264 @@ requestAnimationFrame(animate);
     if (modal.classList.contains('open')) render();
   });
 })();
+</script>
+<script>
+// --- CANVAS_LEGENDS_START ---
+const CANVAS_LEGENDS = {
+  "riemann_celestial_sphere": {
+    "label": "1. Celestial Sphere & Stereographic Projection",
+    "note": "3D sphere + 2D ζ-plane inset",
+    "items": [
+      [
+        "#ff4444",
+        "North / South poles"
+      ],
+      [
+        "#ffcc00",
+        "Source point & ray"
+      ],
+      [
+        "#00ff88",
+        "Projected ζ-plane point"
+      ],
+      [
+        "#4488ff",
+        "Sphere wireframe"
+      ]
+    ]
+  },
+  "two_component_spinors": {
+    "label": "2. Two-Component Spinors & Flagpole",
+    "note": "Arrow + flag plane + null cone",
+    "items": [
+      [
+        "#7fd1ff",
+        "Flagpole direction"
+      ],
+      [
+        "#ffdd44",
+        "Spinor marker"
+      ],
+      [
+        "#44aaff",
+        "Flag-plane sheet"
+      ],
+      [
+        "#334466",
+        "Cone wireframe"
+      ]
+    ]
+  },
+  "twistor_incidence": {
+    "label": "3. Twistor Space T = C4 & Incidence",
+    "note": "ω⁰/ω¹ components + ray bundle",
+    "items": [
+      [
+        "#38bdf8",
+        "Null rays & ω⁰"
+      ],
+      [
+        "#3ddc84",
+        "ω¹ component"
+      ],
+      [
+        "#ff5a5f",
+        "Incidence A"
+      ],
+      [
+        "#ffd166",
+        "Incidence B"
+      ]
+    ]
+  },
+  "hermitian_norm_null": {
+    "label": "4. Hermitian Norm Σ & Null Twistors",
+    "note": "Active twistor tracks Σ color (may blend on red torus)",
+    "items": [
+      [
+        "#38bdf8",
+        "Null (Σ = 0) & shell"
+      ],
+      [
+        "#3ddc84",
+        "Positive norm (Σ > 0)"
+      ],
+      [
+        "#ff5a5f",
+        "Negative norm (Σ < 0)"
+      ],
+      [
+        "#ffd166",
+        "Active twistor (dynamic)"
+      ]
+    ]
+  },
+  "robinson_congruence": {
+    "label": "5. Robinson Congruence & Hopf Fibration",
+    "note": "Fibers cycle via HSL hue",
+    "items": [
+      [
+        "#38bdf8",
+        "Congruence axis"
+      ],
+      [
+        "#7fd1ff",
+        "Hopf fibers (HSL ramp)"
+      ],
+      [
+        "#1e3a8a",
+        "Outer wireframe"
+      ]
+    ]
+  },
+  "klein_correspondence": {
+    "label": "6. Complexified Minkowski & Klein Map",
+    "note": "Rulings = α/β families; tint shifts with slice mode",
+    "items": [
+      [
+        "#3ddc84",
+        "α-family lines"
+      ],
+      [
+        "#ffd166",
+        "β-family lines"
+      ],
+      [
+        "#3b82f6",
+        "Light-cone / slice"
+      ],
+      [
+        "#334155",
+        "Lattice wireframe"
+      ]
+    ]
+  },
+  "penrose_transform": {
+    "label": "7. Penrose Transform & Contours",
+    "note": "Greyed when contour misses poles",
+    "items": [
+      [
+        "#ff4d4d",
+        "Enclosing contour"
+      ],
+      [
+        "#ffcc00",
+        "Poles & residues"
+      ],
+      [
+        "#7fd1ff",
+        "Massless wave"
+      ],
+      [
+        "#64748b",
+        "Inactive / outside"
+      ]
+    ]
+  },
+  "ward_yang_mills": {
+    "label": "8. Ward Construction & Instantons",
+    "note": "k > 1 adds HSL/charge layers",
+    "items": [
+      [
+        "#3b82f6",
+        "Base / k = 1"
+      ],
+      [
+        "#ffd166",
+        "Instanton core"
+      ],
+      [
+        "#8b5cf6",
+        "Charge k = 2"
+      ],
+      [
+        "#10b981",
+        "Charge k = 3 / fibers"
+      ]
+    ]
+  },
+  "twistor_strings_mhv": {
+    "label": "9. Twistor Strings & MHV Scattering",
+    "note": "Branches use HSL + accents",
+    "items": [
+      [
+        "#7fd1ff",
+        "MHV lines & branches"
+      ],
+      [
+        "#ffd166",
+        "Highlighted nodes"
+      ],
+      [
+        "#444466",
+        "Axes"
+      ]
+    ]
+  },
+  "amplituhedron_capstone": {
+    "label": "10. Amplituhedron & Holography",
+    "note": "Curves & edges share line mat; faces are alpha-blended",
+    "items": [
+      [
+        "#facc15",
+        "Outer sphere & polytope wire"
+      ],
+      [
+        "#38bdf8",
+        "Faces (translucent) & lines/loops"
+      ],
+      [
+        "#ffd166",
+        "Nodes / vertices"
+      ],
+      [
+        "#3ddc84",
+        "Secondary links (if shown)"
+      ]
+    ]
+  }
+};
+function renderCanvasLegend(moduleId){
+  const el = document.getElementById('canvasLegend');
+  if(!el) return;
+  const raw = moduleId || (typeof currentMod !== 'undefined' && currentMod?.id) || document.getElementById('moduleSelect')?.value || location.hash.replace(/^#mod-/, '');
+  const key = String(raw || '').replace(/^mod-/, '');
+  const entry = (typeof CANVAS_LEGENDS !== 'undefined') && CANVAS_LEGENDS[key];
+  if(!entry){ el.style.display='none'; el.replaceChildren(); return; }
+  const frag = document.createDocumentFragment();
+  const t = document.createElement('div'); t.className='lg-title'; t.textContent=entry.label; frag.appendChild(t);
+  if(entry.note){const nt=document.createElement('div');nt.className='lg-note';nt.textContent=entry.note;frag.appendChild(nt);}
+  if(entry.items.some(([,d])=>/^Layer\s+\d/i.test(d)))console.warn('Stale Layer label in CANVAS_LEGENDS:',key);
+  for(const [hex,desc] of entry.items){
+    const row = document.createElement('div'); row.className='lg-row';
+    const sw = document.createElement('span'); sw.className='lg-swatch'; sw.style.background=hex;
+    const tx = document.createElement('span'); tx.textContent=desc;
+    row.append(sw, tx); frag.appendChild(row);
+  }
+  el.replaceChildren(frag); el.style.display='block';
+}
+// --- CANVAS_LEGENDS_END ---
+
+(function(){
+  function syncLegend(){
+    const id = (typeof currentMod !== 'undefined' && currentMod && currentMod.id)
+      || location.hash.replace(/^#mod-/, '')
+      || (typeof CANVAS_LEGENDS !== 'undefined' && Object.keys(CANVAS_LEGENDS)[0]);
+    if (typeof renderCanvasLegend === 'function') renderCanvasLegend(id);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(syncLegend, 0));
+  } else {
+    setTimeout(syncLegend, 0);
+  }
+  window.addEventListener('hashchange', syncLegend);
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'moduleSelect') syncLegend();
+  });
+})();
+
+</script>
+<script>
 </script>
 </body>
 </html>
