@@ -179,8 +179,66 @@ canvas.chart-expanded {
   font: 11px monospace !important;
   cursor: pointer !important;
 }
+
+/* --- Plain-English & Teen/Student Guide Overlay --- */
+#btnGuideToggle {
+  position: fixed !important;
+  top: 10px !important;
+  right: 16px !important;
+  z-index: 65 !important;
+  padding: 5px 11px !important;
+  border-radius: 6px !important;
+  border: 1px solid #38bdf8 !important;
+  background: rgba(14, 23, 38, 0.94) !important;
+  color: #ffd166 !important;
+  font: 12px monospace !important;
+  cursor: pointer !important;
+}
+#guideModal {
+  position: fixed !important;
+  top: 48px !important;
+  right: 16px !important;
+  width: min(440px, 92vw) !important;
+  max-height: 76vh !important;
+  overflow-y: auto !important;
+  z-index: 70 !important;
+  display: none;
+  padding: 14px 16px !important;
+  border-radius: 10px !important;
+  border: 1px solid #38bdf8 !important;
+  background: rgba(10, 17, 30, 0.96) !important;
+  backdrop-filter: blur(10px) !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72) !important;
+  color: #e2e8f0 !important;
+  font: 13px/1.55 system-ui, -apple-system, sans-serif !important;
+}
+#guideModal.open { display: block !important; }
+#guideTabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+  padding-bottom: 8px;
+}
+.guide-tab {
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: transparent;
+  color: #94a3b8;
+  font: 12px monospace;
+  cursor: pointer;
+}
+.guide-tab.active {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7fd1ff;
+  border-color: #38bdf8;
+}
+#guideBody h3 { margin: 0 0 6px; font-size: 14px; color: #ffd166; }
+#guideBody p { margin: 0 0 10px; color: #cbd5e1; }
+#guideBody strong { color: #7fd1ff; }
 </style>
-  <meta name="app-version" content="2026.12.22.123417">
+  <meta name="app-version" content="2026.12.22.123744">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3702,6 +3760,110 @@ requestAnimationFrame(animate);
     document.body.appendChild(exBtn);
   setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
   }
+})();
+</script>
+
+<script>
+(() => {
+  const GUIDES = {
+    riemann_celestial_sphere: {
+      title: "1. Riemann / Celestial Sphere & Aberration",
+      plain: "Every direction in the night sky maps to a single point on the complex plane via stereographic projection. As you accelerate toward light speed, relativistic aberration compresses the sky forward into your direction of travel (the headlight effect). Using rapidity (η) keeps velocity smooth: β = tanh(η) approaches 1 without jumping.",
+      teen: "Imagine flying a spaceship near the speed of light. Use **Cockpit View** to sit inside the sphere looking forward, then drag the boost slider. Instead of stars rushing past equally, the whole sky bunches up in front of you like you're looking through a bright cosmic windshield!"
+    },
+    two_component_spinors: {
+      title: "2. Two-Component Spinors",
+      plain: "A Weyl spinor is the square root of a light ray: it encodes both a null direction (flagpole) and a phase angle (flag plane). Rotating a spinor by 360° flips its sign—you need a full 720° turn to return to where you started.",
+      teen: "Think of a tiny arrow with a flat ribbon attached to it. Spin it once (360°) and the ribbon twists backwards; spin it twice (720°) and it untwists completely. Light and electrons secretly use this two-turn rule."
+    },
+    twistor_incidence: {
+      title: "3. Twistor Incidence Relation",
+      plain: "In twistor space, a point in spacetime corresponds to a line (a Riemann sphere), and a single twistor point corresponds to a light ray moving through spacetime. The incidence equation links position, spinor direction, and phase.",
+      teen: "Instead of building the universe out of dots (events), twistors flip the script and treat **light rays** as the basic dots. A single spacetime moment shows up as a whole curve of rays that all pass through that spot."
+    },
+    hermitian_norm_null: {
+      title: "4. Hermitian Norm & Null Twist",
+      plain: "The twistor norm divides twistor space into positive helicity, negative helicity, and null twistors (zero norm). Null twistors represent light rays that pass through a real point in ordinary spacetime without twisting.",
+      teen: "The norm is like a spin-meter for light rays. Zero means the ray flies straight through a real spot. Positive or negative means it spirals around an invisible axis—right-handed or left-handed."
+    },
+    robinson_congruence: {
+      title: "5. Robinson Congruence (Hopf Fibration)",
+      plain: "A non-null twistor creates a family of linked, twisting null circles in 3D space—a Hopf fibration. Drag **Number of Rings** to add/remove outer fiber circles and toggle **Hopf Fibration Mode** to inspect the nested shell and guide torus.",
+      teen: "Picture a bunch of hula hoops that are all linked together in 3D without ever touching, twisting around a central pole like a cosmic vortex. That's what a single twisting twistor looks like in ordinary space!"
+    },
+    klein_correspondence: {
+      title: "6. Klein Correspondence",
+      plain: "Every line in complex projective 3-space (twistor space) maps cleanly to a point on a 4D quadric surface—compactified spacetime. Parallel and intersecting lines tell you which spacetime events are connected by light.",
+      teen: "It's a mathematical translator dictionary: a straight line in Twistor World becomes a single dot in Spacetime World, and two lines crossing means a flash of light can travel between those two events."
+    },
+    penrose_transform: {
+      title: "7. Penrose Transform",
+      plain: "Free massless fields (like electromagnetic waves in vacuum) can be generated automatically by integrating holomorphic functions over lines in twistor space—no differential equations required.",
+      teen: "Normally you have to solve gnarly calculus equations to find valid light waves. The Penrose Transform is like a cheat code: pick a smooth complex function in twistor space, integrate it along a loop, and a real EM wave pops out automatically."
+    },
+    ward_yang_mills: {
+      title: "8. Ward Construction (Yang-Mills)",
+      plain: "The Ward construction generalizes the Penrose transform to non-abelian gauge fields (self-dual Yang-Mills), turning nonlinear field equations into geometric vector bundles over twistor space.",
+      teen: "When force fields interact with themselves (like gluons inside protons), the math usually explodes. Ward showed you can untangle the knots by stretching them out as twisted bundles in twistor space."
+    },
+    twistor_strings_mhv: {
+      title: "9. Twistor Strings & MHV Amplitudes",
+      plain: "Parke–Taylor MHV scattering amplitudes collapse huge sums of Feynman diagrams into a single compact fraction built from spinor angle brackets ⟨ij⟩. Adjust **n** and **helicity** to inspect the bracket matrix.",
+      teen: "When particles collide in a smasher, standard diagrams can take hundreds of pages. With spinor brackets, the whole answer shrinks to one tiny fraction you can fit on a sticky note!"
+    },
+    amplituhedron_capstone: {
+      title: "10. The Amplituhedron",
+      plain: "Scattering amplitudes can be computed directly as the volume of a high-dimensional geometric polytope—the amplituhedron—where locality and unitarity emerge naturally from the geometry.",
+      teen: "Imagine the odds of particles colliding being equal to the **volume of a glowing crystal**. You don't even have to assume space and time exist first—just measure the crystal's shape!"
+    }
+  };
+
+  if (document.getElementById('btnGuideToggle')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'btnGuideToggle';
+  btn.type = 'button';
+  btn.textContent = '? Guide';
+  document.body.appendChild(btn);
+
+  const modal = document.createElement('div');
+  modal.id = 'guideModal';
+  modal.innerHTML = `
+    <div id="guideTabs">
+      <button type="button" class="guide-tab active" data-tab="plain">Plain-English Guide</button>
+      <button type="button" class="guide-tab" data-tab="teen">🎓 Teen / Student Guide</button>
+    </div>
+    <div id="guideBody"></div>
+  `;
+  document.body.appendChild(modal);
+
+  let activeTab = 'plain';
+  const getModKey = () => {
+    const h = (window.location.hash || '').replace(/^#mod-/, '');
+    return GUIDES[h] ? h : 'riemann_celestial_sphere';
+  };
+  const render = () => {
+    const key = getModKey();
+    const g = GUIDES[key];
+    const body = modal.querySelector('#guideBody');
+    const txt = (g[activeTab] || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    body.innerHTML = `<h3>${g.title}</h3><p>${txt}</p>`;
+  };
+
+  btn.onclick = () => {
+    modal.classList.toggle('open');
+    if (modal.classList.contains('open')) render();
+  };
+  modal.querySelectorAll('.guide-tab').forEach(t => {
+    t.onclick = () => {
+      activeTab = t.dataset.tab;
+      modal.querySelectorAll('.guide-tab').forEach(x => x.classList.toggle('active', x === t));
+      render();
+    };
+  });
+  window.addEventListener('hashchange', () => {
+    if (modal.classList.contains('open')) render();
+  });
 })();
 </script>
 </body>
