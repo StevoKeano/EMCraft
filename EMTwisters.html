@@ -52,7 +52,12 @@
   #hudEq { font-size:13px; margin-bottom:8px; }
   #hudRows { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; }
   #hudRows .k { color:var(--muted); }
-  #lesson { font-size:12px; line-height:1.5; color:#c9d6e8; margin-bottom:12px; }
+  #lesson { font-size:12px; line-height:1.5; color:#c9d6e8; margin-bottom:12px; overflow-wrap:break-word; }
+  #lesson h1, #lesson h2, #lesson h3, #lesson h4 { color:var(--accent); margin:10px 0 4px; font-size:13px; }
+  #lesson table { width:100%; border-collapse:collapse; margin:8px 0; font-size:11px; }
+  #lesson th, #lesson td { border:1px solid #24344d; padding:4px 6px; text-align:left; }
+  #lesson th { background:#16233a; color:#ffd166; }
+  #lesson .katex-display { overflow-x:auto; overflow-y:hidden; padding:4px 0; }
   #quiz { font-size:12px; }
   #quiz .q { margin-bottom:8px; }
   #quiz .opts { display:flex; flex-direction:column; gap:4px; }
@@ -77,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.111332">
+  <meta name="app-version" content="2026.12.22.111638">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1840,7 +1845,7 @@ modules.push({
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#111';
     ctx.fillRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2, sc = Math.min(W, H) * 0.3;
+    const cx = W / 2, cy = H * 0.42, sc = Math.min(W, H) * 0.22;
     ctx.strokeStyle = '#333';
     ctx.beginPath(); ctx.moveTo(cx - sc * 2, cy); ctx.lineTo(cx + sc * 2, cy); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx, cy - sc * 2); ctx.lineTo(cx, cy + sc * 2); ctx.stroke();
@@ -1861,7 +1866,7 @@ modules.push({
     const res = contourR > poleR ? 1 : 0;
     ctx.fillText(`Contour encloses pole: ${res ? 'Yes → Res=1' : 'No → Res=0'}`, 10, 20);
     ctx.fillText(`Spin s=${s} → Helicity field φ_{A'B'...}`, 10, 40);
-    const waveY = H * 0.75;
+    const waveY = H * 0.86;
     ctx.strokeStyle = '#7fd1ff';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -1872,7 +1877,7 @@ modules.push({
     }
     ctx.stroke();
     ctx.fillStyle = '#aaa';
-    ctx.fillText(`Field amplitude ∝ 1/(1+s)`, 10, waveY - 20);
+    ctx.fillText(`Field amplitude ∝ 1/(1+s)`, 10, waveY - 26);
     setHud(this.title,
       `\\oint f(Z)\\,\\pi_{A'}\\,d\\pi^{A'} \\;\\longrightarrow\\; \\phi_{A'B'\\cdots} \\in \\ker(\\Box)`,
       [
@@ -2852,6 +2857,37 @@ The amplituhedron program suggests that spacetime and quantum mechanics may be *
   ]
 });
 /* === UI CONTROLLER === */
+function renderSimpleMd(src) {
+  let txt = (src || '').trim();
+  const blocks = [];
+  txt = txt.replace(/\$\$[\s\S]*?\$\$/g, (m) => { blocks.push(m); return `@@MATH${blocks.length-1}@@`; });
+  const esc = (t) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const lines = txt.split(/\r?\n/);
+  const out = [];
+  let inTable = false;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (/^\|.*\|$/.test(ln.trim())) {
+      if (/^\|[\s\-:|]+\|$/.test(ln.trim())) continue;
+      const cells = ln.trim().slice(1, -1).split('|').map(c => c.trim());
+      if (!inTable) { out.push('<table><tr>' + cells.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>'); inTable = true; }
+      else { out.push('<tr>' + cells.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>'); }
+      continue;
+    } else if (inTable) { out.push('</table>'); inTable = false; }
+    if (/^###\s+/.test(ln)) out.push('<h3>' + esc(ln.replace(/^###\s+/, '')) + '</h3>');
+    else if (/^##\s+/.test(ln)) out.push('<h2>' + esc(ln.replace(/^##\s+/, '')) + '</h2>');
+    else if (/^#\s+/.test(ln)) out.push('<h2>' + esc(ln.replace(/^#\s+/, '')) + '</h2>');
+    else if (/^\s*[-*]\s+/.test(ln)) out.push('<div style="margin-left:10px;">• ' + esc(ln.replace(/^\s*[-*]\s+/, '')) + '</div>');
+    else if (ln.trim() === '') out.push('<div style="height:6px;"></div>');
+    else out.push('<div>' + esc(ln) + '</div>');
+  }
+  if (inTable) out.push('</table>');
+  let html = out.join('\n');
+  html = html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  html = html.replace(/\*(.+?)\*/g, '<i>$1</i>');
+  html = html.replace(/@@MATH(\d+)@@/g, (_, idx) => blocks[Number(idx)]);
+  return html;
+}
 function loadModule(mod) {
   if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
   active = mod;
@@ -2868,7 +2904,7 @@ function loadModule(mod) {
   buildControls(mod);
   mod.build();
   mod.update();
-  lessonEl.innerHTML = mod.lesson;
+  lessonEl.innerHTML = renderSimpleMd(mod.lesson);
   renderTex(lessonEl, KATEX_OPTS);
   buildQuiz(mod);
   if (selectEl) selectEl.value = mod.id;
