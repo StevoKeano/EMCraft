@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.113605">
+  <meta name="app-version" content="2026.12.22.113805">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1265,250 +1265,172 @@ modules.push({
   ],
 
   build() {
-    Object.assign(this.state, {
-      helicity: 2.0,
-      impact: 1.5,
-      numRings: 7,
-      showHopf: false,
-      showArrows: true,
-      animSpeed: 1.0,
-      time: 0
-    });
+    Object.assign(this.state, { twist: 2.0, impact: 1.5, animSpeed: 1.0, time: 0 });
+    const g = new THREE.Group();
 
-    this.ringGroup = new THREE.Group();
-    this.hopfGroup = new THREE.Group();
-    content.add(this.ringGroup);
-    content.add(this.hopfGroup);
+    // Central null axis (the core geodesic of the Robinson congruence)
+    const axisGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, -2.6, 0),
+      new THREE.Vector3(0, 2.6, 0)
+    ]);
+    g.add(new THREE.Line(axisGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
 
-    this.rebuildRings();
-    this.rebuildHopf();
-  },
-
-  rebuildRings() {
-    while (this.ringGroup.children.length) {
-      const c = this.ringGroup.children[0];
-      this.ringGroup.remove(c);
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
-    }
-
-    const st = this.state;
-    const n = st.numRings;
-    const impact = st.impact;
-    const helicity = st.helicity;
-
-    for (let i = 0; i < n; i++) {
-      const t = (i / n) * Math.PI * 2;
-      const hue = 0.55 + 0.35 * (i / n);
-      const color = new THREE.Color().setHSL(hue, 0.85, 0.55);
-
-      const ringGeo = new THREE.TorusGeometry(impact * 0.4, 0.04, 16, 64);
-      const ringMat = new THREE.MeshStandardMaterial({
-        color: color,
-        emissive: color,
-        emissiveIntensity: 0.3,
-        metalness: 0.6,
-        roughness: 0.3
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-
-      const cx = Math.cos(t) * impact * 0.8;
-      const cz = Math.sin(t) * impact * 0.8;
-      const cy = (i - n / 2) * 0.35 * helicity * 0.3;
-
-      ring.position.set(cx, cy, cz);
-      ring.userData = { baseT: t, baseY: cy, idx: i };
-      this.ringGroup.add(ring);
-    }
-  },
-
-  rebuildHopf() {
-    while (this.hopfGroup.children.length) {
-      const c = this.hopfGroup.children[0];
-      this.hopfGroup.remove(c);
-      if (c.geometry) c.geometry.dispose();
-      if (c.material) c.material.dispose();
-    }
-
-    if (!this.state.showHopf || this.state.showHopf === 'Off') return;
-
-    const numFibers = 24;
-    for (let f = 0; f < numFibers; f++) {
-      const phi = (f / numFibers) * Math.PI * 2;
-      const theta = 0.3 + (f % 4) * 0.5;
-
-      const points = [];
-      const steps = 80;
-      for (let s = 0; s <= steps; s++) {
-        const chi = (s / steps) * Math.PI * 2;
-        const x = Math.cos(chi) * Math.sin(theta) * Math.cos(phi);
-        const y = Math.sin(chi) * Math.sin(theta) * Math.cos(phi) + Math.cos(theta);
-        const z = Math.sin(theta) * Math.sin(phi);
-
-        const denom = 1.0 + z * 0.3;
-        const px = x / denom * 2.5;
-        const py = y / denom * 2.5;
-        const pz = z / denom * 2.5;
-        points.push(new THREE.Vector3(px, py, pz));
-      }
-
-      const hue = 0.0 + 0.6 * (f / numFibers);
-      const color = new THREE.Color().setHSL(hue, 0.9, 0.6);
-      const curve = new THREE.CatmullRomCurve3(points);
-      const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.02, 8, false);
-      const tubeMat = new THREE.MeshStandardMaterial({
-        color: color,
-        emissive: color,
-        emissiveIntensity: 0.5,
-        transparent: true,
-        opacity: 0.7
-      });
-      const tube = new THREE.Mesh(tubeGeo, tubeMat);
-      this.hopfGroup.add(tube);
-    }
-  },
-
-  update() {
-    const st = this.state;
-    const prevHopf = this._lastHopf;
-    this._lastHopf = st.showHopf;
-
-    if (prevHopf !== st.showHopf) {
-      this.rebuildHopf();
-    }
-
-    const prevNum = this._lastNum;
-    const prevHel = this._lastHel;
-    const prevImp = this._lastImp;
-    if (prevNum !== st.numRings || prevHel !== st.helicity || prevImp !== st.impact) {
-      this.rebuildRings();
-    }
-    this._lastNum = st.numRings;
-    this._lastHel = st.helicity;
-    this._lastImp = st.impact;
-
-    const t = st.time;
-    const helicity = st.helicity;
-    const impact = st.impact;
-    const n = st.numRings;
-
-    for (let i = 0; i < this.ringGroup.children.length; i++) {
-      const ring = this.ringGroup.children[i];
-      const ud = ring.userData;
-      const phase = ud.baseT + t * 0.5;
-
-      const twist = Math.sin(phase * helicity * 0.5) * 0.5;
-      ring.rotation.x = twist;
-      ring.rotation.y = phase * 0.3;
-      ring.rotation.z = Math.cos(phase * helicity * 0.3) * 0.3;
-
-      const radialPulse = 1.0 + 0.15 * Math.sin(t * 2 + ud.idx);
-      ring.scale.set(radialPulse, radialPulse, radialPulse);
-
-      const yOsc = ud.baseY + Math.sin(t + ud.baseT * 2) * 0.1 * helicity;
-      ring.position.y = yOsc;
-    }
-
-    this.hopfGroup.rotation.y = t * 0.2;
-
-    this.drawChart();
-
-    const shearVal = (helicity * impact).toFixed(2);
-    const twistVal = helicity.toFixed(1);
-    const impVal = impact.toFixed(1);
-    const linkVal = n;
-
-    setHud(
-      '5. Robinson Congruence & Hopf Fibration',
-      String.raw`F^{\mu\nu}F_{\mu\nu} = 0,\quad \Psi_4 \neq 0,\quad \kappa \neq 0`,
-      [
-        { k: 'Twist (helicity)', v: twistVal },
-        { k: 'Impact parameter', v: impVal },
-        { k: 'Shear × Helicity', v: shearVal },
-        { k: 'Linked rings', v: String(linkVal) }
-      ]
+    // Subtle translucent Hopf torus guide
+    this.guideTorus = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.55, 16, 48),
+      new THREE.MeshBasicMaterial({ color: 0x1e3a8a, wireframe: true, transparent: true, opacity: 0.14 })
     );
-  },
+    this.guideTorus.rotation.x = Math.PI / 2;
+    g.add(this.guideTorus);
 
-  tick(dt) {
-    this.state.time += dt * this.state.animSpeed;
-    this.drawChart();
-  },
+    // Linked Hopf / Villarceau fiber circles generated via stereographic projection from S^3 -> R^3
+    this.fibersGroup = new THREE.Group();
+    this.fiberLines = [];
+    this.numFibers = 16;
+    const segs = 72;
+    for (let i = 0; i < this.numFibers; i++) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((segs + 1) * 3), 3));
+      const hue = 0.52 + (i / this.numFibers) * 0.34;
+      const col = new THREE.Color().setHSL(hue, 0.85, 0.65);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+      this.fibersGroup.add(line);
+      this.fiberLines.push({ line, segs, basePhi: (i / this.numFibers) * Math.PI * 2 });
+    }
+    g.add(this.fibersGroup);
 
+    // Inner nested shell of tighter linked circles
+    this.innerGroup = new THREE.Group();
+    this.innerFibers = [];
+    const innerCount = 8;
+    for (let i = 0; i < innerCount; i++) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((segs + 1) * 3), 3));
+      const hue = 0.85 - (i / innerCount) * 0.22;
+      const col = new THREE.Color().setHSL(hue, 0.8, 0.72);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.65 }));
+      this.innerGroup.add(line);
+      this.innerFibers.push({ line, segs, basePhi: (i / innerCount) * Math.PI * 2 });
+    }
+    g.add(this.innerGroup);
+
+    content.add(g);
+    this.group = g;
+    camera.position.set(3.2, 2.4, 3.8);
+    camera.lookAt(0, 0, 0);
+  },
+  updateFibers() {
+    const st = this.state;
+    const twist = st.twist ?? 2.0;
+    const impact = Math.max(0.4, st.impact ?? 1.5);
+    const phase = st.time * 0.45;
+    const scale = 0.78 + impact * 0.22;
+
+    const projectSet = (list, eta, twistMult) => {
+      const sinE = Math.sin(eta), cosE = Math.cos(eta);
+      for (const f of list) {
+        const pos = f.line.geometry.attributes.position.array;
+        const phi0 = f.basePhi + phase;
+        for (let j = 0; j <= f.segs; j++) {
+          const t = (j / f.segs) * Math.PI * 2;
+          // Point on S^3 along the Hopf fiber
+          const x1 = cosE * Math.cos(t);
+          const x2 = cosE * Math.sin(t);
+          const x3 = sinE * Math.cos(phi0 + t * twistMult);
+          const x4 = sinE * Math.sin(phi0 + t * twistMult);
+          const denom = Math.max(0.28, 1.35 - x4 * 0.65);
+          // Stereographic projection R^4 -> R^3 (Y-up)
+          const px = (x1 / denom) * scale;
+          const pz = (x2 / denom) * scale;
+          const py = (x3 / denom) * scale * (0.55 + Math.abs(twist) * 0.14);
+          pos[j * 3] = px;
+          pos[j * 3 + 1] = py;
+          pos[j * 3 + 2] = pz;
+        }
+        f.line.geometry.attributes.position.needsUpdate = true;
+      }
+    };
+
+    const tm = Math.max(0.5, Math.min(2.5, Math.abs(twist) * 0.5));
+    projectSet(this.fiberLines, 0.78, tm);
+    projectSet(this.innerFibers, 0.46, tm);
+
+    if (this.guideTorus) {
+      this.guideTorus.scale.set(scale * 0.9, scale * 0.9, scale * 0.9);
+    }
+  },
   drawChart() {
+    if (typeof chartEl === 'undefined' || !chartEl) return;
     const ctx = chartEl.getContext('2d');
-    const W = chartEl.width;
-    const H = chartEl.height;
-    ctx.clearRect(0, 0, W, H);
+    const W = chartEl.width, H = chartEl.height;
+    const st = this.state;
+    const twist = st.twist ?? 2.0;
+    const impact = st.impact ?? 1.5;
 
-    ctx.fillStyle = '#0a0a1a';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0e1726';
     ctx.fillRect(0, 0, W, H);
 
-    const st = this.state;
-    const helicity = st.helicity;
-    const impact = st.impact;
-    const t = st.time;
+    // Header band (kept clear of the vector field)
+    ctx.fillStyle = '#0e1726';
+    ctx.fillRect(0, 0, W, 42);
+    ctx.fillStyle = '#7fd1ff';
+    ctx.font = '12px monospace';
+    ctx.fillText('Twist-field cross-section', 10, 17);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px monospace';
+    ctx.fillText(`helicity=${twist.toFixed(1)}, impact=${impact.toFixed(1)}`, 10, 34);
 
-    if (!st.showArrows) {
-      ctx.fillStyle = '#556';
-      ctx.font = '14px monospace';
-      ctx.fillText('Twist-field arrows hidden', 20, H / 2);
-      return;
-    }
+    // Vector field grid below header
+    const cols = 12, rows = 6;
+    const topY = 48, padX = 18;
+    const usableW = W - padX * 2, usableH = H - topY - 12;
+    const cx = W / 2, cy = topY + usableH / 2;
 
-    const cx = W / 2;
-    const cy = H / 2;
-    const gridN = 12;
-    const spacing = Math.min(W, H) / (gridN + 2);
-
-    for (let i = 0; i < gridN; i++) {
-      for (let j = 0; j < gridN; j++) {
-        const px = (i - gridN / 2 + 0.5) * spacing + cx;
-        const py = (j - gridN / 2 + 0.5) * spacing + cy;
-
-        const dx = px - cx;
-        const dy = py - cy;
-        const r = Math.sqrt(dx * dx + dy * dy);
-        if (r < 5) continue;
-
-        const angle = Math.atan2(dy, dx);
-        const twistAngle = angle + Math.PI / 2 + helicity * 0.3 * Math.sin(r * 0.05 - t);
-        const mag = Math.min(spacing * 0.4, 8 + helicity * 3 * Math.exp(-r * 0.02));
-
-        const ex = px + Math.cos(twistAngle) * mag;
-        const ey = py + Math.sin(twistAngle) * mag;
-
-        const hue = 0.55 + 0.3 * (r / (gridN * spacing * 0.7));
-        ctx.strokeStyle = `hsl(${hue * 360}, 80%, 60%)`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
-
-        const arrowLen = 5;
-        const aAngle = twistAngle;
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(ex - arrowLen * Math.cos(aAngle - 0.4), ey - arrowLen * Math.sin(aAngle - 0.4));
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(ex - arrowLen * Math.cos(aAngle + 0.4), ey - arrowLen * Math.sin(aAngle + 0.4));
-        ctx.stroke();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = padX + (c / (cols - 1)) * usableW;
+        const y = topY + (r / (rows - 1)) * usableH;
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.hypot(dx, dy) + 1e-4;
+        const ang = Math.atan2(dy, dx) + Math.PI / 2 + twist * 0.18 + Math.sin(st.time + dist * 0.04) * 0.15;
+        const len = Math.min(10, 4 + (impact * 2.2) / (1 + dist * 0.02));
+        const tx = x + Math.cos(ang) * len;
+        const ty = y + Math.sin(ang) * len;
+        const hue = 195 + (dist / (W * 0.6)) * 100;
+        ctx.strokeStyle = `hsl(${hue}, 80%, 65%)`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = `hsl(${hue}, 80%, 75%)`;
+        ctx.beginPath(); ctx.arc(tx, ty, 1.5, 0, Math.PI * 2); ctx.fill();
       }
     }
-
-    ctx.strokeStyle = '#334';
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, impact * spacing * 1.5, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = '#8af';
-    ctx.font = '12px monospace';
-    ctx.fillText('Twist-field cross-section', 10, 18);
-    ctx.fillText(`helicity=${helicity.toFixed(1)}  impact=${impact.toFixed(1)}`, 10, 34);
   },
+  update() {
+    const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
+    const st = this.state;
+    st.twist = get('twist', st.twist);
+    st.impact = get('impact', st.impact);
+    st.animSpeed = get('animSpeed', st.animSpeed);
 
+    this.updateFibers();
+    this.drawChart();
+
+    setHud(this.title,
+      `F^{\\mu\\nu}F_{\\mu\\nu} = 0, \\; \\Psi_4 \\neq 0, \\; \\kappa \\neq 0`,
+      [
+        { k: 'Twist (helicity)', v: st.twist.toFixed(1) },
+        { k: 'Impact parameter', v: st.impact.toFixed(1) },
+        { k: 'Shear × Helicity', v: (st.twist * st.impact).toFixed(2) },
+        { k: 'Linked rings', v: `${this.numFibers + this.innerFibers.length}` }
+      ]);
+  },
+  tick(dt) {
+    this.state.time += dt * (this.state.animSpeed ?? 1.0);
+    if (this.group) this.group.rotation.y += dt * 0.14;
+    this.updateFibers();
+    this.drawChart();
+  },
   lesson: String.raw`
 ## The Robinson Congruence & Hopf Fibration
 
