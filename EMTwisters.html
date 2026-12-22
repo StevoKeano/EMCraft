@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.115022">
+  <meta name="app-version" content="2026.12.22.115219">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -344,7 +344,7 @@ function buildControls(mod) {
       input.id = c.id; input.dataset.id = c.id; input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value ?? c.default;
       input.addEventListener('input', () => {
         mod.state[c.id] = parseFloat(input.value);
-        if (typeof mod.update === 'function') mod.update();
+        if (typeof mod.update === 'function') if (typeof mod.update === 'function') mod.update();
         if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     } else if (c.type === 'select') {
@@ -358,7 +358,7 @@ function buildControls(mod) {
       input.id = c.id; input.dataset.id = c.id; input.value = c.value ?? c.default;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.value;
-        mod.update();
+        if (typeof mod.update === 'function') mod.update();
         if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     } else if (c.type === 'check') {
@@ -367,7 +367,7 @@ function buildControls(mod) {
       input.id = c.id; input.dataset.id = c.id; input.checked = !!(c.value ?? c.default);
       input.addEventListener('change', () => {
         mod.state[c.id] = input.checked;
-        mod.update();
+        if (typeof mod.update === 'function') mod.update();
         if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
       });
     }
@@ -2847,7 +2847,7 @@ function loadModule(mod) {
   }
   buildControls(mod);
   mod.build();
-  mod.update();
+  if (typeof mod.update === 'function') mod.update();
   lessonEl.innerHTML = renderSimpleMd(mod.lesson);
   renderTex(lessonEl, KATEX_OPTS);
   buildQuiz(mod);
