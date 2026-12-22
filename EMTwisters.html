@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <link rel="icon" href="data:," />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title><!-- APP_TITLE --></title>
+<title>EMTwisters — Twistor Theory & Spinor Lab</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
@@ -77,7 +77,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.110159">
+  <meta name="app-version" content="2026.12.22.111031">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -115,8 +115,8 @@
 <body>
 <div id="app">
   <aside id="sidebar">
-    <h1><!-- APP_TITLE --></h1>
-    <div class="sub"><!-- APP_SUBTITLE --><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/template_shell.html" target="_blank" rel="noopener noreferrer" title="View template_shell.html commit history on GitHub" aria-label="View template_shell.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
+    <h1>EMTwisters — Twistor Theory & Spinor Lab</h1>
+    <div class="sub">Interactive 3D labs from the Riemann celestial sphere to the amplituhedron<a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/template_shell.html" target="_blank" rel="noopener noreferrer" title="View template_shell.html commit history on GitHub" aria-label="View template_shell.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
     <div class="help-bar" style="flex-wrap:wrap;">
       <button id="helpToggleBtn" class="help-btn" type="button">? Plain-English Guide</button>
       <button id="teenToggleBtn" class="help-btn" type="button" style="color:#ffd166; border-color:#5c4b1e;">🎓 Teen / Student Guide</button>
@@ -336,7 +336,7 @@ function buildControls(mod) {
     if (c.type === 'range') {
       input = document.createElement('input');
       input.type = 'range';
-      input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value;
+      input.id = c.id; input.dataset.id = c.id; input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value ?? c.default;
       input.addEventListener('input', () => {
         mod.state[c.id] = parseFloat(input.value);
         mod.update();
@@ -350,7 +350,7 @@ function buildControls(mod) {
         opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
         input.appendChild(opt);
       }
-      input.value = c.value;
+      input.id = c.id; input.dataset.id = c.id; input.value = c.value ?? c.default;
       input.addEventListener('change', () => {
         mod.state[c.id] = input.value;
         mod.update();
@@ -359,7 +359,7 @@ function buildControls(mod) {
     } else if (c.type === 'check') {
       input = document.createElement('input');
       input.type = 'checkbox';
-      input.checked = !!c.value;
+      input.id = c.id; input.dataset.id = c.id; input.checked = !!(c.value ?? c.default);
       input.addEventListener('change', () => {
         mod.state[c.id] = input.checked;
         mod.update();
@@ -533,7 +533,7 @@ modules.push({
     this.meshes = {};
     this.buildScene();
     this.buildChart();
-    this.updateHUD();
+    this.update();
   },
   buildScene() {
     // Clear previous content
@@ -932,7 +932,7 @@ modules.push({
     ctx.fillStyle = '#44bbff';
     ctx.fill();
     ctx.fillStyle = '#44bbff';
-    ctx.font = '12px monitude';
+    ctx.font = '12px monospace';
     ctx.fillText('ω₁', ox1 + 8, oy1 - 4);
 
     // Draw trajectory traces (faint)
@@ -1394,7 +1394,7 @@ modules.push({
       if (c.material) c.material.dispose();
     }
 
-    if (!this.state.showHopf) return;
+    if (!this.state.showHopf || this.state.showHopf === 'Off') return;
 
     const numFibers = 24;
     for (let f = 0; f < numFibers; f++) {
@@ -1577,7 +1577,7 @@ modules.push({
 
 ### Background
 
-In 1967, **Isabella Robinson** proved a landmark theorem in general relativity:
+In 1967, **Ivor Robinson** proved a landmark theorem in general relativity:
 a **shear-free null geodesic congruence** in vacuum spacetime must have
 **twisting** (rotational) rays - the congruence is a **Kerr-Schild** solution.
 This is the **Robinson Theorem**.
@@ -2166,7 +2166,8 @@ modules.push({
   },
 
   updateHUD() {
-    const { rho, winding } = this.state;
+    const { rho } = this.state;
+    const winding = parseInt(String(this.state.winding).replace(/[^-\d]/g, ''), 10) || 1;
     const action = Math.abs(winding) * 8 * Math.pow(Math.PI / 2, 2);
 
     setHud(
@@ -2229,7 +2230,7 @@ where $k$ is the topological winding number (Pontryagin index).
 
 ## The BPST Instanton
 
-The **Babelon-Perk-Schwarz-Tyupkin** instanton (often called BPST) has profile:
+The **Belavin-Polyakov-Schwarz-Tyupkin** instanton (often called BPST) has profile:
 
 $$A_\mu(x) = \frac{\rho^2}{x^2 + \rho^2} \cdot g^{-1} \partial_\mu g$$
 
@@ -2764,27 +2765,41 @@ modules.push({
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#0a0a1a';
     ctx.fillRect(0, 0, W, H);
-    // Draw logarithmic singularity heatmap
+    // Draw logarithmic singularity heatmap (fast ImageData)
     const scale = st.singScale;
-    for (let px = 0; px < W; px++) {
-      for (let py = 0; py < H; py++) {
+    const img = ctx.createImageData(W, H);
+    const data = img.data;
+    const alphas = [];
+    for (let i = 1; i <= n; i++) {
+      const a = i * Math.PI / n;
+      alphas.push([Math.cos(a), Math.sin(a)]);
+    }
+    for (let py = 0; py < H; py++) {
+      const y = (py - H / 2) / (H / 4) * scale;
+      for (let px = 0; px < W; px++) {
         const x = (px - W / 2) / (W / 4) * scale;
-        const y = (py - H / 2) / (H / 4) * scale;
-        // Canonical form: sum of log singularities at boundaries
         let val = 0;
-        for (let i = 1; i <= n; i++) {
-          const alpha = i * Math.PI / n;
-          const boundary = x * Math.cos(alpha) + y * Math.sin(alpha);
+        for (let i = 0; i < n; i++) {
+          const boundary = x * alphas[i][0] + y * alphas[i][1];
           const dist = Math.abs(boundary - 1);
-          if (dist > 0.01) val += Math.log(Math.abs(dist)) / dist;
+          if (dist > 0.01) val += Math.log(dist) / dist;
         }
         val /= n;
         const intensity = Math.min(1, Math.abs(val) * 0.3);
-        const hue = val > 0 ? 200 + intensity * 60 : 30 - intensity * 30;
-        ctx.fillStyle = `hsl(${hue}, 80%, ${30 + intensity * 50}%)`;
-        ctx.fillRect(px, py, 1, 1);
+        const idx = (py * W + px) * 4;
+        if (val > 0) {
+          data[idx] = Math.round(40 + intensity * 60);
+          data[idx + 1] = Math.round(110 + intensity * 120);
+          data[idx + 2] = Math.round(180 + intensity * 75);
+        } else {
+          data[idx] = Math.round(160 + intensity * 95);
+          data[idx + 1] = Math.round(90 + intensity * 80);
+          data[idx + 2] = Math.round(30 + intensity * 30);
+        }
+        data[idx + 3] = 255;
       }
     }
+    ctx.putImageData(img, 0, 0);
     // Axes
     ctx.strokeStyle = '#ffffff44';
     ctx.beginPath();
@@ -2820,7 +2835,7 @@ The **positive Grassmannian** is the subset of the Grassmannian $Gr(k,n)$ where 
 - **Canonical form**: $\Omega(\mathcal{A}) = \sum \frac{c_i}{\prod \langle \text{boundary} \rangle}$ - logarithmic singularities only
 
 ### Celestial Holography (2018-2026)
-Stellaron wavefunctions live on the celestial sphere $S^2 \cong \mathbb{CP}^1$. Scattering amplitudes become **celestial amplitudes** - conformal correlators on the boundary. The soft limit connects to 2D CFT, with the shadow of flat-space physics encoded in celestial data.
+Conformal primary wavefunctions live on the celestial sphere $S^2 \cong \mathbb{CP}^1$. Scattering amplitudes become **celestial amplitudes** - conformal correlators on the boundary. The soft limit connects to 2D CFT, with the shadow of flat-space physics encoded in celestial data.
 
 ### Cosmological Constant & Non-Commutative Twistor Space
 Recent work (2024-2026) explores **palatial twistor theory** - a non-commutative geometry where the cosmological constant emerges from the finite-dimensional Hilbert space of holomorphic functions on a compactified twistor space. The smallness of $\Lambda$ is tied to the dimension count of positive geometry.
@@ -2847,7 +2862,7 @@ function loadModule(mod) {
   mod.state = mod.state || {};
   for (const c of mod.controls) {
     if (!(c.id in mod.state)) {
-      mod.state[c.id] = c.type === 'range' ? parseFloat(c.value) : (c.type === 'check' ? !!c.value : c.value);
+      const _v = c.value ?? c.default; mod.state[c.id] = c.type === 'range' ? parseFloat(_v) : (c.type === 'check' ? !!_v : _v);
     }
   }
   mod.build();
