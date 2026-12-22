@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.111638">
+  <meta name="app-version" content="2026.12.22.112119">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1217,6 +1217,8 @@ modules.push({
     }
     content.add(g);
     this.group = g;
+    camera.position.set(0, 0.8, 2.2);
+    camera.lookAt(0, 0, 0);
   },
   _buildChart() {
     const ctx = chartEl.getContext('2d');
@@ -2935,6 +2937,7 @@ function resize() {
   }
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (active && typeof active.update === 'function') active.update();
 }
 const sliderTip = document.getElementById('sliderTip');
 const controlsContainer = document.getElementById('controls');
