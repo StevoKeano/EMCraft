@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.113207">
+  <meta name="app-version" content="2026.12.22.113438">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -836,288 +836,162 @@ modules.push({
     { id: 'showChart', type: 'check', label: 'ω Chart', default: true }
   ],
   build() {
-    Object.assign(this.state, { t: 0, x: 0, y: 0, z: 0, piRe: 1, piIm: 0, showCone: true, showLine: true, showChart: true });
-    this._buildScene();
-    this._buildChart();
-    this._updateHUD();
-  },
-  _buildScene() {
-    // Null cone wireframe
-    const coneGroup = new THREE.Group();
-    coneGroup.name = 'nullCone';
-    const coneMat = new THREE.LineBasicMaterial({ color: 0x44aaff, transparent: true, opacity: 0.35 });
-    for (let i = 0; i < 24; i++) {
-      const theta = (i / 24) * Math.PI * 2;
-      const pts = [];
-      for (let s = 0; s <= 40; s++) {
-        const r = (s / 40) * 3;
-        pts.push(new THREE.Vector3(r * Math.cos(theta), r * Math.sin(theta), 0));
-      }
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      coneGroup.add(new THREE.Line(geo, coneMat));
-    }
-    // Cone cross-sections
-    for (let ri = 1; ri <= 3; ri++) {
-      const r = ri;
-      const pts = [];
-      for (let j = 0; j <= 64; j++) {
-        const th = (j / 64) * Math.PI * 2;
-        pts.push(new THREE.Vector3(r * Math.cos(th), r * Math.sin(th), 0));
-      }
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      coneGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x2266cc, transparent: true, opacity: 0.2 })));
-    }
-    coneGroup.rotation.x = Math.PI / 2;
-    content.add(coneGroup);
+    Object.assign(this.state, { t: 0, x: 0.4, y: 0.2, z: 0.3, pi0re: 1, pi0im: 0, pi1re: 0, pi1im: 0 });
+    const g = new THREE.Group();
 
-    // Event point
-    const eventGeo = new THREE.SphereGeometry(0.12, 16, 16);
-    const eventMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
-    this._eventMesh = new THREE.Mesh(eventGeo, eventMat);
-    content.add(this._eventMesh);
+    // Subtle translucent CP3 / celestial reference sphere
+    const sphGeo = new THREE.SphereGeometry(1.8, 32, 24);
+    const sphMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.12 });
+    g.add(new THREE.Mesh(sphGeo, sphMat));
 
-    // Spacetime axes
-    const axLen = 3.5;
-    const axMat = new THREE.LineBasicMaterial({ color: 0x666666, transparent: true, opacity: 0.4 });
-    [[axLen,0,0,0],[0,axLen,0,0],[0,0,axLen,0],[-axLen,0,0,0],[0,-axLen,0,0],[0,0,-axLen,0]].forEach(a => {
-      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(a[0],a[1],a[2])]);
-      content.add(new THREE.Line(g, axMat));
-    });
+    // Double light cone centered at the spacetime point x^mu
+    this.coneGroup = new THREE.Group();
+    const coneGeo = new THREE.ConeGeometry(1.4, 1.4, 32, 1, true);
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+    const cTop = new THREE.Mesh(coneGeo, coneMat);
+    cTop.position.y = 0.7;
+    cTop.rotation.x = Math.PI;
+    const cBot = new THREE.Mesh(coneGeo, coneMat.clone());
+    cBot.position.y = -0.7;
+    this.coneGroup.add(cTop, cBot);
+    g.add(this.coneGroup);
 
-    // Twistor line CP¹ - rendered as a great circle / line in 3D projection
-    const lineGeo = new THREE.BufferGeometry();
-    const linePositions = new Float32Array(129 * 3);
-    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x44ff88, linewidth: 2 });
-    this._twistorLine = new THREE.Line(lineGeo, lineMat);
-    content.add(this._twistorLine);
-
-    // Second twistor line for visual richness
-    const line2Geo = new THREE.BufferGeometry();
-    const line2Pos = new Float32Array(129 * 3);
-    line2Geo.setAttribute('position', new THREE.BufferAttribute(line2Pos, 3));
-    this._twistorLine2 = new THREE.Line(line2Geo, new THREE.LineBasicMaterial({ color: 0x88ffcc, transparent: true, opacity: 0.5 }));
-    content.add(this._twistorLine2);
-
-    // Twistor space projection sphere (CP³ hint)
-    const sphereGeo = new THREE.SphereGeometry(4, 32, 32);
-    const sphereMat = new THREE.MeshBasicMaterial({ color: 0x222244, wireframe: true, transparent: true, opacity: 0.08 });
-    content.add(new THREE.Mesh(sphereGeo, sphereMat));
-  },
-  _buildChart() {
-    this._chartCtx = chartEl.getContext('2d');
-  },
-  _drawChart() {
-    const ctx = this._chartCtx;
-    const W = chartEl.width, H = chartEl.height;
-    ctx.clearRect(0, 0, W, H);
-
-    const st = this.state;
-    // Compute ω₀ = i(t+x)π₀, ω₁ = i(t-x)π₀ where π₀ = piRe + i*piIm
-    const piRe = st.piRe, piIm = st.piIm;
-    const a = st.t + st.x; // t+x
-    const b = st.t - st.x; // t-x
-    // ω₀ = i*a*(piRe + i*piIm) = i*a*piRe - a*piIm = -a*piIm + i*a*piRe
-    const w0re = -a * piIm;
-    const w0im = a * piRe;
-    // ω₁ = i*b*(piRe + i*piIm) = -b*piIm + i*b*piRe
-    const w1re = -b * piIm;
-    const w1im = b * piRe;
-
-    // Draw complex plane for ω₀
-    const halfW = W / 2;
-    const scale = W / 10;
-
-    // Axes
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(halfW, 0); ctx.lineTo(halfW, H); ctx.stroke();
-
-    // Labels
-    ctx.fillStyle = '#aaa';
-    ctx.font = '11px monospace';
-    ctx.fillText('Re(ω)', W - 50, H / 2 - 5);
-    ctx.fillText('Im(ω)', halfW + 5, 15);
-
-    // Plot ω₀
-    const ox = halfW + w0re * scale;
-    const oy = H / 2 - w0im * scale;
-    ctx.beginPath();
-    ctx.arc(ox, oy, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff6644';
-    ctx.fill();
-    ctx.fillStyle = '#ff6644';
-    ctx.font = '12px monospace';
-    ctx.fillText('ω₀', ox + 8, oy - 4);
-
-    // Plot ω₁
-    const ox1 = halfW + w1re * scale;
-    const oy1 = H / 2 - w1im * scale;
-    ctx.beginPath();
-    ctx.arc(ox1, oy1, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#44bbff';
-    ctx.fill();
-    ctx.fillStyle = '#44bbff';
-    ctx.font = '12px monospace';
-    ctx.fillText('ω₁', ox1 + 8, oy1 - 4);
-
-    // Draw trajectory traces (faint)
-    ctx.globalAlpha = 0.3;
-    ctx.strokeStyle = '#ff6644';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let s = -3; s <= 3; s += 0.05) {
-      const aa = s + st.x;
-      const re = -aa * piIm;
-      const im = aa * piRe;
-      const px = halfW + re * scale;
-      const py = H / 2 - im * scale;
-      s === -3 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-
-    ctx.strokeStyle = '#44bbff';
-    ctx.beginPath();
-    for (let s = -3; s <= 3; s += 0.05) {
-      const bb = s - st.x;
-      const re = -bb * piIm;
-      const im = bb * piRe;
-      const px = halfW + re * scale;
-      const py = H / 2 - im * scale;
-      s === -3 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  },
-  _updateHUD() {
-    const st = this.state;
-    const piRe = st.piRe, piIm = st.piIm;
-    const a = st.t + st.x;
-    const b = st.t - st.x;
-    const w0re = -a * piIm, w0im = a * piRe;
-    const w1re = -b * piIm, w1im = b * piRe;
-    setHud(
-      this.title,
-      String.raw`\omega_A = i\, x^{AA\prime}\pi_{A\prime}`,
-      [
-        { k: 't', v: st.t.toFixed(2) },
-        { k: 'x', v: st.x.toFixed(2) },
-        { k: 'y', v: st.y.toFixed(2) },
-        { k: 'z', v: st.z.toFixed(2) },
-        { k: 'ω₀', v: `(${w0re.toFixed(2)}, ${w0im.toFixed(2)}i)` },
-        { k: 'ω₁', v: `(${w1re.toFixed(2)}, ${w1im.toFixed(2)}i)` },
-        { k: 'π₀', v: `(${piRe.toFixed(2)}, ${piIm.toFixed(2)}i)` }
-      ]
+    // Spacetime point x^mu marker (bright coral/red)
+    this.ptMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff5a5f })
     );
+    g.add(this.ptMesh);
+
+    // Incidence CP1 line / Hopf rings in twistor projection
+    this.ringA = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.024, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0x3ddc84 })
+    );
+    this.ringA.rotation.x = Math.PI / 2;
+    g.add(this.ringA);
+
+    this.ringB = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.018, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.7 })
+    );
+    this.ringB.rotation.set(Math.PI / 3, Math.PI / 6, 0);
+    g.add(this.ringB);
+
+    // Orbiting twistor fiber marker (ω^A)
+    this.omegaMarker = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.09, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    );
+    g.add(this.omegaMarker);
+
+    // Null fiber rays radiating from x^mu to the CP1 ring
+    const rayGeo = new THREE.BufferGeometry();
+    this.numRays = 24;
+    rayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.numRays * 2 * 3), 3));
+    this.rayLines = new THREE.LineSegments(rayGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+    g.add(this.rayLines);
+
+    content.add(g);
+    this.group = g;
+    camera.position.set(2.8, 2.0, 3.4);
+    camera.lookAt(0, 0, 0);
   },
   update() {
+    const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
     const st = this.state;
-    st.t = parseFloat(document.querySelector(`[data-id="t"]`)?.value ?? 0);
-    st.x = parseFloat(document.querySelector(`[data-id="x"]`)?.value ?? 0);
-    st.y = parseFloat(document.querySelector(`[data-id="y"]`)?.value ?? 0);
-    st.z = parseFloat(document.querySelector(`[data-id="z"]`)?.value ?? 0);
-    st.piRe = parseFloat(document.querySelector(`[data-id="piRe"]`)?.value ?? 1);
-    st.piIm = parseFloat(document.querySelector(`[data-id="piIm"]`)?.value ?? 0);
-    st.showCone = document.querySelector(`[data-id="showCone"]`)?.checked ?? true;
-    st.showLine = document.querySelector(`[data-id="showLine"]`)?.checked ?? true;
-    st.showChart = document.querySelector(`[data-id="showChart"]`)?.checked ?? true;
+    st.t = get('t', st.t); st.x = get('x', st.x); st.y = get('y', st.y); st.z = get('z', st.z);
+    st.pi0re = get('pi0re', st.pi0re); st.pi0im = get('pi0im', st.pi0im);
+    st.pi1re = get('pi1re', st.pi1re); st.pi1im = get('pi1im', st.pi1im);
 
-    // Update event position
-    this._eventMesh.position.set(st.x, st.z, st.y);
+    // Incidence relation: ω^A = i x^{AA'} π_{A'}
+    const w0re = -(st.t + st.z) * st.pi0im - st.x * st.pi1im - st.y * st.pi1re;
+    const w0im =  (st.t + st.z) * st.pi0re + st.x * st.pi1re - st.y * st.pi1im;
+    const w1re = -st.x * st.pi0im + st.y * st.pi0re - (st.t - st.z) * st.pi1im;
+    const w1im =  st.x * st.pi0re + st.y * st.pi0im + (st.t - st.z) * st.pi1re;
 
-    // Null cone visibility
-    const cone = content.getObjectByName('nullCone');
-    if (cone) cone.visible = st.showCone;
-    cone.position.set(st.x, st.z, st.y);
+    // Move spacetime point & light cone (clamped for clean framing)
+    const px = Math.max(-1.1, Math.min(1.1, st.x * 0.45));
+    const py = Math.max(-1.1, Math.min(1.1, st.t * 0.45));
+    const pz = Math.max(-1.1, Math.min(1.1, st.z * 0.45));
+    if (this.ptMesh) this.ptMesh.position.set(px, py, pz);
+    if (this.coneGroup) this.coneGroup.position.set(px, py, pz);
 
-    // Twistor line CP¹ - parameterize as a line in 3D projection
-    // The line represents the set of twistors incident on the spacetime point
-    // Projected into 3D as a great circle on the twistor sphere
-    this._twistorLine.visible = st.showLine;
-    this._twistorLine2.visible = st.showLine;
-
-    const piAngle = Math.atan2(st.piIm, st.piRe);
-    const linePos = this._twistorLine.geometry.attributes.position.array;
-    const line2Pos = this._twistorLine2.geometry.attributes.position.array;
-    const R = 3.5;
-
-    for (let i = 0; i <= 128; i++) {
-      const u = (i / 128) * Math.PI * 2;
-      // First twistor line: great circle tilted by spacetime position
-      const tiltX = st.t * 0.15;
-      const tiltY = st.x * 0.15;
-      const tiltZ = st.y * 0.15;
-
-      // Rotate great circle by twistor angle and spacetime
-      const cosU = Math.cos(u), sinU = Math.sin(u);
-      const cosV = Math.cos(piAngle * 0.3);
-      const sinV = Math.sin(piAngle * 0.3);
-
-      // Base great circle in a plane
-      let px = R * cosU;
-      let py = R * sinU * cosV;
-      let pz = R * sinU * sinV;
-
-      // Apply spacetime-dependent rotation
-      const ct = Math.cos(tiltX), stt = Math.sin(tiltX);
-      const cx = Math.cos(tiltY), sx = Math.sin(tiltY);
-      const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
-
-      // Rotate around x-axis by tiltX
-      let ny = py * ct - pz * stt;
-      let nz = py * stt + pz * ct;
-      py = ny; pz = nz;
-
-      // Rotate around y-axis by tiltY
-      let nx = px * cx + pz * sx;
-      nz = -px * sx + pz * cx;
-      px = nx; pz = nz;
-
-      // Rotate around z-axis by tiltZ
-      nx = px * cz - py * sz;
-      ny = px * sz + py * cz;
-      px = nx; py = ny;
-
-      linePos[i * 3] = px + st.x * 0.3;
-      linePos[i * 3 + 1] = pz + st.z * 0.3;
-      linePos[i * 3 + 2] = py;
-
-      // Second line (conjugate / different π direction)
-      const piAngle2 = piAngle + Math.PI / 2;
-      const cosV2 = Math.cos(piAngle2 * 0.3);
-      const sinV2 = Math.sin(piAngle2 * 0.3);
-      px = R * cosU;
-      py = R * sinU * cosV2;
-      pz = R * sinU * sinV2;
-
-      ny = py * ct - pz * stt;
-      nz = py * stt + pz * ct;
-      py = ny; pz = nz;
-      nx = px * cx + pz * sx;
-      nz = -px * sx + pz * cx;
-      px = nx; pz = nz;
-      nx = px * cz - py * sz;
-      ny = px * sz + py * cz;
-      px = nx; py = ny;
-
-      line2Pos[i * 3] = px + st.x * 0.3;
-      line2Pos[i * 3 + 1] = pz + st.z * 0.3;
-      line2Pos[i * 3 + 2] = py;
+    // Tilt incidence rings based on spacetime position
+    if (this.ringA) {
+      this.ringA.rotation.x = Math.PI / 2 + st.y * 0.35;
+      this.ringA.rotation.z = st.x * 0.35;
     }
-    this._twistorLine.geometry.attributes.position.needsUpdate = true;
-    this._twistorLine2.geometry.attributes.position.needsUpdate = true;
+    if (this.ringB) {
+      this.ringB.rotation.x = Math.PI / 3 + st.z * 0.4;
+      this.ringB.rotation.y = Math.PI / 6 + st.t * 0.3;
+    }
 
-    this._drawChart();
-    this._updateHUD();
+    // Update radiating null rays from x^mu to ringA
+    if (this.rayLines) {
+      const pos = this.rayLines.geometry.attributes.position.array;
+      const tNow = performance.now() * 0.0006;
+      for (let i = 0; i < this.numRays; i++) {
+        const a = (i / this.numRays) * Math.PI * 2 + tNow;
+        const rx = Math.cos(a) * 1.35;
+        const rz = Math.sin(a) * 1.35;
+        const ry = Math.sin(a * 2 + st.t) * 0.35;
+        const idx = i * 6;
+        pos[idx] = px; pos[idx + 1] = py; pos[idx + 2] = pz;
+        pos[idx + 3] = rx; pos[idx + 4] = ry; pos[idx + 5] = rz;
+      }
+      this.rayLines.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // Orbiting ω^A marker
+    if (this.omegaMarker) {
+      const tt = performance.now() * 0.0014;
+      this.omegaMarker.position.set(Math.cos(tt) * 1.35, Math.sin(tt * 2) * 0.25, Math.sin(tt) * 1.35);
+    }
+
+    // 2D ω-plane plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2;
+      const maxM = Math.max(1.0, Math.hypot(w0re, w0im), Math.hypot(w1re, w1im));
+      const sc = Math.min(W, H) * 0.32 / maxM;
+      ctx.strokeStyle = '#24344d';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+      const drawVec = (re, im, col, label) => {
+        const vx = cx + re * sc, vy = cy - im * sc;
+        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(vx, vy); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(vx, vy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '11px monospace';
+        ctx.fillText(label, vx + 7, vy - 5);
+      };
+      drawVec(w0re, w0im, '#38bdf8', `ω⁰`);
+      drawVec(w1re, w1im, '#3ddc84', `ω¹`);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText(`|ω⁰|=${Math.hypot(w0re,w0im).toFixed(2)}  |ω¹|=${Math.hypot(w1re,w1im).toFixed(2)}`, 10, 18);
+    }
+
+    setHud(this.title,
+      `\\omega^A = i\\,x^{AA'}\\,\\pi_{A'}`,
+      [
+        { k: 't, x, y, z', v: `${st.t.toFixed(1)}, ${st.x.toFixed(1)}, ${st.y.toFixed(1)}, ${st.z.toFixed(1)}` },
+        { k: 'ω⁰', v: `(${w0re.toFixed(2)}, ${w0im.toFixed(2)}i)` },
+        { k: 'ω¹', v: `(${w1re.toFixed(2)}, ${w1im.toFixed(2)}i)` }
+      ]);
   },
   tick(dt) {
-    // Slow auto-rotation of camera for visual appeal
-    const t = performance.now() * 0.0001;
-    camera.position.x = 8 * Math.sin(t);
-    camera.position.z = 8 * Math.cos(t);
-    camera.position.y = 4;
-    camera.lookAt(0, 0, 0);
+    if (this.group) this.group.rotation.y += dt * 0.14;
+    this.update();
   },
   lesson: String.raw`
 ## Twistor Space and the Incidence Relation
