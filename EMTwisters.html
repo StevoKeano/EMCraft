@@ -180,7 +180,7 @@ canvas.chart-expanded {
   cursor: pointer !important;
 }
 </style>
-  <meta name="app-version" content="2026.12.22.122444">
+  <meta name="app-version" content="2026.12.22.123042">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1507,7 +1507,7 @@ modules.push({
   ],
 
   build() {
-    Object.assign(this.state, { twist: 2.0, impact: 1.5, animSpeed: 1.0, time: 0 });
+    Object.assign(this.state, { twist: 2.0, impact: 1.5, numRings: 7, showHopf: 'Off', showArrows: true, animSpeed: 1.0, time: 0 });
     const g = new THREE.Group();
 
     // Central null axis (the core geodesic of the Robinson congruence)
@@ -1654,6 +1654,23 @@ modules.push({
     st.twist = get('twist', st.twist);
     st.impact = get('impact', st.impact);
     st.animSpeed = get('animSpeed', st.animSpeed);
+    const hEl = document.getElementById('helicity');
+    if (hEl) st.twist = parseFloat(hEl.value) || st.twist;
+    const nrEl = document.getElementById('numRings');
+    if (nrEl) st.numRings = Math.max(3, Math.min(12, Math.round(parseFloat(nrEl.value) || 7)));
+    const hopfEl = document.getElementById('showHopf');
+    if (hopfEl) st.showHopf = hopfEl.value;
+    const arrEl = document.getElementById('showArrows');
+    if (arrEl) st.showArrows = arrEl.checked;
+    // Dynamically show/hide or rebuild ring count if this.rings array exists
+    if (Array.isArray(this.rings)) {
+      this.rings.forEach((ring, idx) => {
+        if (ring) ring.visible = idx < st.numRings;
+      });
+    }
+    if (this.hopfGroup) {
+      this.hopfGroup.visible = st.showHopf === 'On';
+    }
 
     this.updateFibers();
     this.drawChart();
