@@ -113,4 +113,10 @@
     "category": "Change-tracker",
     "description": "daily ContextCut-PRO review dashboard"
   }
+  {
+    "file": "EMTwisters.html",
+    "title": "Twisters",
+    "category": "Simulation",
+    "description": "daily ContextCut-PRO review dashboard"
+  }
 ]
