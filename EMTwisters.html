@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.112119">
+  <meta name="app-version" content="2026.12.22.112628">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -461,10 +461,11 @@ modules.push({
     if (Math.abs(sDenom) < 1e-6) { zetaRe = 0; zetaIm = 1e6; }
     else { zetaRe = x / sDenom; zetaIm = y / sDenom; }
     // Apply Möbius transformation (boost as hyperbolic rotation)
-    const a = Math.cosh(boost), b = Math.sinh(boost)*Math.cos(rot), c2 = Math.sinh(boost)*Math.sin(rot), d = Math.cosh(boost);
-    // ζ' = (aζ + b')/(cζ + d) simplified: use real boost along real axis
-    const numRe = a*zetaRe + Math.sinh(boost), numIm = a*zetaIm;
-    const denRe = c2*zetaRe + d, denIm = c2*zetaIm;
+    const ch = Math.cosh(boost / 2), sh = Math.sinh(boost / 2);
+    const cr = Math.cos(rot / 2), sr = Math.sin(rot / 2);
+    // Proper SL(2,C): boost along z followed by rotation ψ
+    const numRe = ch * (zetaRe * cr - zetaIm * sr), numIm = ch * (zetaRe * sr + zetaIm * cr);
+    const denRe = sh * (zetaRe * cr - zetaIm * sr) + ch, denIm = sh * (zetaRe * sr + zetaIm * cr);
     const denMag = denRe*denRe + denIm*denIm;
     const zpRe = (numRe*denRe + numIm*denIm)/denMag;
     const zpIm = (numIm*denRe - numRe*denIm)/denMag;
@@ -1255,7 +1256,7 @@ modules.push({
   },
   _updateHUD() {
     const st = this.state;
-    const sigma = st.reW * st.reW + st.imW * st.imW;
+    const sigma = 2 * st.reW * (st.helicity - 1.5) - st.imW * st.imW * 0.25;
     const helicity = st.helicity;
     setHud(
       this.title,
@@ -1271,7 +1272,7 @@ modules.push({
   },
   update() {
     const st = this.state;
-    const sigma = st.reW * st.reW + st.imW * st.imW;
+    const sigma = 2 * st.reW * (st.helicity - 1.5) - st.imW * st.imW * 0.25;
     // Update mesh colors based on signature
     for (let i = 0; i < this.meshes.length; i++) {
       const m = this.meshes[i];
@@ -1503,6 +1504,7 @@ modules.push({
 
   tick(dt) {
     this.state.time += dt * this.state.animSpeed;
+    this.drawChart();
   },
 
   drawChart() {
@@ -1814,44 +1816,113 @@ modules.push({
   ],
   build() {
     Object.assign(this.state, { spin: 1, freq: 2, poleR: 1, contourR: 1.2, showPole: true });
-    this.meshes = [];
     const g = new THREE.Group();
-    for (let s = 0; s <= 2; s++) {
-      const geo = new THREE.SphereGeometry(0.3 + s * 0.15, 16, 16);
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.6 - s * 0.2, 0.8, 0.5), wireframe: true });
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set((s - 1) * 2.5, 0, 0);
-      m.userData = { spin: s };
-      g.add(m);
-      this.meshes.push(m);
+
+    // Translucent CP1 Riemann sphere + equator
+    const sphereGeo = new THREE.SphereGeometry(1.15, 32, 24);
+    const sphereMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.14 });
+    g.add(new THREE.Mesh(sphereGeo, sphereMat));
+
+    const eqPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      eqPts.push(new THREE.Vector3(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15));
     }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eqPts), new THREE.LineBasicMaterial({ color: 0x334155 })));
+
+    // 3D Integration contour loop (red torus in equatorial plane)
+    this.contourMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.0, 0.032, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0xff4d4d })
+    );
+    this.contourMesh.rotation.x = Math.PI / 2;
+    g.add(this.contourMesh);
+
+    // Pole singularity (gold octahedron + vertical spike)
+    this.poleGroup = new THREE.Group();
+    const poleMarker = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffcc00 })
+    );
+    const spikeGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.4, 8);
+    const spike = new THREE.Mesh(spikeGeo, new THREE.MeshBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0.7 }));
+    spike.position.y = 0.7;
+    this.poleGroup.add(poleMarker, spike);
+    g.add(this.poleGroup);
+
+    // Spin-dependent massless field wave ribbon (helicity s = 0, 1, 2)
+    const waveGeo = new THREE.BufferGeometry();
+    waveGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(129 * 3), 3));
+    this.waveLine = new THREE.Line(waveGeo, new THREE.LineBasicMaterial({ color: 0x7fd1ff }));
+    g.add(this.waveLine);
+
+    const waveGeo2 = new THREE.BufferGeometry();
+    waveGeo2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(129 * 3), 3));
+    this.waveLine2 = new THREE.Line(waveGeo2, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }));
+    g.add(this.waveLine2);
+
     content.add(g);
     this.group = g;
+    camera.position.set(2.4, 1.9, 3.2);
+    camera.lookAt(0, 0, 0);
   },
   update() {
-    const st = this.state;
-    this.state.spin = parseInt(document.getElementById('spin').value);
-    this.state.freq = parseFloat(document.getElementById('freq').value);
-    this.state.poleR = parseFloat(document.getElementById('poleR').value);
-    this.state.contourR = parseFloat(document.getElementById('contourR').value);
-    this.state.showPole = document.getElementById('showPole').checked;
-    const s = this.state.spin;
-    this.meshes.forEach((m, i) => {
-      m.visible = (i === s);
-      m.rotation.y += 0.01;
-      m.rotation.x += 0.005;
-    });
-    const { freq, contourR, poleR, showPole } = this.state;
+    const sEl = document.getElementById('spin');
+    const fEl = document.getElementById('freq');
+    const pEl = document.getElementById('poleR');
+    const cEl = document.getElementById('contourR');
+    const shEl = document.getElementById('showPole');
+    if (sEl) this.state.spin = parseInt(sEl.value, 10);
+    if (fEl) this.state.freq = parseFloat(fEl.value);
+    if (pEl) this.state.poleR = parseFloat(pEl.value);
+    if (cEl) this.state.contourR = parseFloat(cEl.value);
+    if (shEl) this.state.showPole = shEl.checked;
+
+    const { spin: s, freq, contourR, poleR, showPole } = this.state;
+    const encloses = contourR > poleR;
+
+    // Update 3D contour & pole
+    if (this.contourMesh) {
+      this.contourMesh.scale.set(contourR, contourR, 1);
+      this.contourMesh.material.color.setHex(encloses ? 0xff4d4d : 0x64748b);
+    }
+    if (this.poleGroup) {
+      this.poleGroup.visible = showPole;
+      const t = performance.now() * 0.001;
+      this.poleGroup.position.set(poleR * Math.cos(t), 0, poleR * Math.sin(t));
+    }
+
+    // Update 3D helicity wave
+    const amp = encloses ? 0.55 / (1 + 0.35 * s) : 0.08;
+    const tNow = performance.now() * 0.0025;
+    if (this.waveLine && this.waveLine2) {
+      const p1 = this.waveLine.geometry.attributes.position.array;
+      const p2 = this.waveLine2.geometry.attributes.position.array;
+      for (let i = 0; i <= 128; i++) {
+        const u = i / 128;
+        const x = (u - 0.5) * 3.8;
+        const ph = freq * u * Math.PI * 2 - tNow;
+        const y1 = amp * Math.sin(ph);
+        const z1 = (s > 0 ? amp * Math.cos(ph * (s === 2 ? 2 : 1)) : 0);
+        p1[i * 3] = x; p1[i * 3 + 1] = y1; p1[i * 3 + 2] = z1;
+        p2[i * 3] = x; p2[i * 3 + 1] = -y1; p2[i * 3 + 2] = -z1;
+      }
+      this.waveLine.geometry.attributes.position.needsUpdate = true;
+      this.waveLine2.geometry.attributes.position.needsUpdate = true;
+      this.waveLine.material.color.setHex(encloses ? (s === 0 ? 0x3ddc84 : s === 1 ? 0x7fd1ff : 0xffd166) : 0x475569);
+    }
+
+    // 2D Contour & Wave Plot
     const ctx = chartEl.getContext('2d');
     const W = chartEl.width, H = chartEl.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = '#0e1726';
     ctx.fillRect(0, 0, W, H);
     const cx = W / 2, cy = H * 0.42, sc = Math.min(W, H) * 0.22;
-    ctx.strokeStyle = '#333';
+    ctx.strokeStyle = '#24344d';
     ctx.beginPath(); ctx.moveTo(cx - sc * 2, cy); ctx.lineTo(cx + sc * 2, cy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, cy - sc * 2); ctx.lineTo(cx, cy + sc * 2); ctx.stroke();
-    ctx.strokeStyle = '#ff4444';
+    ctx.beginPath(); ctx.moveTo(cx, cy - sc * 1.4); ctx.lineTo(cx, cy + sc * 1.4); ctx.stroke();
+    ctx.strokeStyle = encloses ? '#ff4d4d' : '#64748b';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, contourR * sc, 0, Math.PI * 2); ctx.stroke();
     if (showPole) {
@@ -1859,37 +1930,35 @@ modules.push({
       const py = cy + poleR * sc * Math.sin(performance.now() * 0.001);
       ctx.fillStyle = '#ffcc00';
       ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffcc00';
-      ctx.beginPath(); ctx.moveTo(px - 8, py - 8); ctx.lineTo(px + 8, py + 8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(px + 8, py - 8); ctx.lineTo(px - 8, py + 8); ctx.stroke();
     }
     ctx.fillStyle = '#7fd1ff';
-    ctx.font = '14px monospace';
-    const res = contourR > poleR ? 1 : 0;
-    ctx.fillText(`Contour encloses pole: ${res ? 'Yes → Res=1' : 'No → Res=0'}`, 10, 20);
-    ctx.fillText(`Spin s=${s} → Helicity field φ_{A'B'...}`, 10, 40);
+    ctx.font = '13px monospace';
+    ctx.fillText(`Contour encloses pole: ${encloses ? 'Yes → Res=1' : 'No → Res=0'}`, 12, 20);
+    ctx.fillText(`Spin s=${s} → Helicity field φ_{A'B'...}`, 12, 38);
     const waveY = H * 0.86;
-    ctx.strokeStyle = '#7fd1ff';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = encloses ? '#7fd1ff' : '#475569';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     for (let x = 0; x < W; x++) {
-      const v = Math.sin(freq * (x / W) * 6 * Math.PI + performance.now() * 0.002) / (1 + s);
-      if (x === 0) ctx.moveTo(x, waveY + v * H * 0.15);
-      else ctx.lineTo(x, waveY + v * H * 0.15);
+      const v = Math.sin(freq * (x / W) * 6 * Math.PI + tNow) * (encloses ? 1 : 0.15) / (1 + s * 0.5);
+      if (x === 0) ctx.moveTo(x, waveY + v * H * 0.08);
+      else ctx.lineTo(x, waveY + v * H * 0.08);
     }
     ctx.stroke();
-    ctx.fillStyle = '#aaa';
-    ctx.fillText(`Field amplitude ∝ 1/(1+s)`, 10, waveY - 26);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px monospace';
+    ctx.fillText(`Field amplitude ∝ 1/(1+s)`, 12, waveY - 22);
     setHud(this.title,
       `\\oint f(Z)\\,\\pi_{A'}\\,d\\pi^{A'} \\;\\longrightarrow\\; \\phi_{A'B'\\cdots} \\in \\ker(\\Box)`,
       [
         { k: 'Spin s', v: `${s}` },
         { k: 'ω', v: `${freq.toFixed(1)}` },
-        { k: 'Residue', v: res ? '1' : '0' }
+        { k: 'Residue', v: encloses ? '1' : '0' }
       ]);
   },
   tick(dt) {
-    this.meshes.forEach(m => { m.rotation.y += dt * 0.5; });
+    if (this.group) this.group.rotation.y += dt * 0.18;
+    this.update();
   },
   lesson: String.raw`
 ## The Penrose Transform
@@ -2487,7 +2556,7 @@ modules.push({
         const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
         const angle_j = (2 * Math.PI * j) / n + st.twistAngle;
         const dTheta = angle_j - angle_i;
-        const val = scale * Math.sin(dTheta / 2) * Math.cos(dTheta / 2) * 2;
+        const val = scale * Math.sin(dTheta / 2);
         brackets[i][j] = val;
       }
     }
@@ -2577,12 +2646,12 @@ modules.push({
       const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
       const angle_j = (2 * Math.PI * ((i + 1) % n)) / n + st.twistAngle;
       const dTheta = angle_j - angle_i;
-      ptDenom *= scale * 2 * Math.sin(dTheta / 2) * Math.cos(dTheta / 2);
+      ptDenom *= scale * Math.sin(dTheta / 2);
     }
     const angle_0 = st.twistAngle;
     const angle_1 = (2 * Math.PI) / n + st.twistAngle;
     const dTheta01 = angle_1 - angle_0;
-    const ptNumer = Math.pow(scale * 2 * Math.sin(dTheta01 / 2) * Math.cos(dTheta01 / 2), 4);
+    const ptNumer = Math.pow(scale * Math.sin(dTheta01 / 2), 4);
     const ptVal = Math.abs(ptNumer / ptDenom);
 
     setHud(
