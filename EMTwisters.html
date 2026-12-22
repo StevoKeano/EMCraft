@@ -180,7 +180,7 @@ canvas.chart-expanded {
   cursor: pointer !important;
 }
 </style>
-  <meta name="app-version" content="2026.12.22.123042">
+  <meta name="app-version" content="2026.12.22.123236">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -669,6 +669,13 @@ modules.push({
     this.update();
   },
   update() {
+    {
+      const st = this.state;
+      const g = id => document.getElementById(id);
+      if (g('theta')) st.theta = parseFloat(g('theta').value);
+      if (g('phi'))   st.phi   = parseFloat(g('phi').value);
+      if (g('rot'))   st.rot   = parseFloat(g('rot').value);
+    }
     if (this.abGlobeGeo && this._applyAberration) {
       const bEl = document.getElementById('boost');
       const rawB = bEl ? parseFloat(bEl.value) : (this.state.boost || 0);
@@ -858,6 +865,10 @@ modules.push({
     this.chartCtx = chartEl.getContext('2d');
   },
   update() {
+    {
+      const el = document.getElementById('spin_speed');
+      if (el) this.state.spin_speed = parseFloat(el.value);
+    }
     const st = this.state;
     const pi0 = { re: st.re_pi0, im: st.im_pi0 };
     const pi1 = { re: st.re_pi1, im: st.im_pi1 };
@@ -1140,6 +1151,15 @@ modules.push({
     camera.lookAt(0, 0, 0);
   },
   update() {
+    {
+      const st = this.state;
+      const g = id => document.getElementById(id);
+      if (g('piRe'))      st.piRe      = parseFloat(g('piRe').value);
+      if (g('piIm'))      st.piIm      = parseFloat(g('piIm').value);
+      if (g('showCone'))  st.showCone  = g('showCone').checked;
+      if (g('showLine'))  st.showLine  = g('showLine').checked;
+      if (g('showChart')) st.showChart = g('showChart').checked;
+    }
     const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
     const st = this.state;
     st.t = get('t', st.t); st.x = get('x', st.x); st.y = get('y', st.y); st.z = get('z', st.z);
@@ -1375,6 +1395,10 @@ modules.push({
     camera.lookAt(0, 0, 0);
   },
   update() {
+    {
+      const el = document.getElementById('mode');
+      if (el) this.state.mode = el.value;
+    }
     const get = (id, fb) => { const el = document.getElementById(id); return el ? parseFloat(el.value) : fb; };
     const st = this.state;
     st.reW = get('reW', st.reW);
@@ -2334,6 +2358,12 @@ modules.push({
     }
   },
   update() {
+    {
+      const st = this.state;
+      const g = id => document.getElementById(id);
+      if (g('projAngle')) st.projAngle = parseFloat(g('projAngle').value);
+      if (g('winding'))   st.winding   = parseFloat(g('winding').value);
+    }
     const rhoEl = document.getElementById('rho');
     const thEl = document.getElementById('theta');
     const kEl = document.getElementById('k') || document.getElementById('charge');
@@ -2541,6 +2571,15 @@ modules.push({
     { id: 'twistAngle', type: 'range', label: 'Twistor Space Rotation', min: 0, max: 6.28, step: 0.01, default: 0.5 },
     { id: 'spinorScale', type: 'range', label: 'Spinor Bracket Scale', min: 0.1, max: 3.0, step: 0.05, default: 1.0 }
   ],
+  update() {
+    const st = this.state || (this.state = {});
+    const nEl = document.getElementById('n');
+    const hEl = document.getElementById('helicity');
+    if (nEl) st.n = parseInt(nEl.value, 10) || st.n || 5;
+    if (hEl) st.helicity = parseFloat(hEl.value);
+    if (typeof this.draw2D === 'function') this.draw2D();
+    if (typeof this.drawChart === 'function') this.drawChart();
+  },
   build() {
     Object.assign(this.state, {
       n: 5,
