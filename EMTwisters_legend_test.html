@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.22.173817">
+  <meta name="app-version" content="2026.12.22.174813">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -770,13 +770,22 @@ modules.push({
       const st = this.state;
       const show = st.showRays !== false;
       this.cockpitRays.visible = show;
+      // dimSphereForRays: keep wireframe at 20% while rays are primary
+      const sphereMats = [this.wireMat, this.sphWireMat, this.sphereWireMat].filter(Boolean);
+      for (const m of sphereMats) {
+        if (m._origOpacity === undefined) m._origOpacity = (typeof m.opacity === 'number' ? m.opacity : 1);
+        m.transparent = true;
+        m.opacity = show ? Math.min(m._origOpacity, 0.2) : m._origOpacity;
+      }
       if (show) {
         const posAttr = this.abStarGeo.attributes.position;
         const stride = Math.max(1, parseInt(st.rayStride, 10) || 1);
         const mode = st.rayMode || 'straight';
-        const origin = this.cockpitMode
-          ? camera.position.clone().sub(content.position)
-          : new THREE.Vector3(0, 0, 0);
+        const origin = new THREE.Vector3(0, 0, 0);
+        if (this.cockpitMode && typeof controls !== 'undefined' && controls.target) {
+          const tgt = controls.target.clone().sub(content.position);
+          if (tgt.length() < 0.85) origin.copy(tgt);
+        }
         const segs = 12;
         const verts = [];
         for (let i = 0; i < posAttr.count; i += stride) {
