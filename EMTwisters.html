@@ -180,7 +180,7 @@ canvas.chart-expanded {
   cursor: pointer !important;
 }
 </style>
-  <meta name="app-version" content="2026.12.22.123236">
+  <meta name="app-version" content="2026.12.22.123417">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1686,14 +1686,22 @@ modules.push({
     if (hopfEl) st.showHopf = hopfEl.value;
     const arrEl = document.getElementById('showArrows');
     if (arrEl) st.showArrows = arrEl.checked;
-    // Dynamically show/hide or rebuild ring count if this.rings array exists
-    if (Array.isArray(this.rings)) {
-      this.rings.forEach((ring, idx) => {
-        if (ring) ring.visible = idx < st.numRings;
+    // Dynamically show/hide real outer & inner Hopf fiber rings
+    if (Array.isArray(this.fiberLines)) {
+      const target = Math.max(1, Math.min(this.fiberLines.length, st.numRings || 7));
+      this.fiberLines.forEach((f, idx) => {
+        if (f && f.line) f.line.visible = idx < target;
       });
     }
-    if (this.hopfGroup) {
-      this.hopfGroup.visible = st.showHopf === 'On';
+    if (Array.isArray(this.innerFibers)) {
+      const showInner = st.showHopf === 'On';
+      const innerTarget = Math.max(1, Math.min(this.innerFibers.length, Math.round((st.numRings || 7) * 0.6)));
+      this.innerFibers.forEach((f, idx) => {
+        if (f && f.line) f.line.visible = showInner && idx < innerTarget;
+      });
+    }
+    if (this.guideTorus) {
+      this.guideTorus.visible = st.showHopf === 'On';
     }
 
     this.updateFibers();
