@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.114653">
+  <meta name="app-version" content="2026.12.22.114818">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2453,6 +2453,7 @@ modules.push({
 
     const numVal = Math.pow(Math.max(1e-4, Math.abs(sc * Math.sin((1 / nG) * Math.PI))), 4);
     const ampVal = numVal / Math.max(1e-8, ptDenom);
+    const ptVal = ampVal;
     ctx.fillStyle = '#ffd166';
     ctx.font = '11px monospace';
     ctx.textAlign = 'center';
