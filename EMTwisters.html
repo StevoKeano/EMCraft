@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.113805">
+  <meta name="app-version" content="2026.12.22.114056">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1545,74 +1545,210 @@ modules.push({
     { id: 'showQuadric', type: 'check', label: 'Show Klein Quadric Envelope' }
   ],
   build() {
-    Object.assign(this.state, { t: 0, slice: 0, scale: 1.0, quadric: false });
-    this.group = new THREE.Group();
-    content.add(this.group);
-    
-    // 3D Interactive Slice Morpher (Representing C4 projections)
-    const geom = new THREE.SphereGeometry(1, 32, 32);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x44aaff, wireframe: true, transparent: true, opacity: 0.5 });
-    this.morpher = new THREE.Mesh(geom, mat);
-    this.group.add(this.morpher);
-    
-    // Plücker Coordinates Representation (Klein Quadric in CP5)
-    const qGeom = new THREE.TorusKnotGeometry(1.5, 0.2, 100, 16);
-    const qMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, wireframe: true });
-    this.quadric = new THREE.Mesh(qGeom, qMat);
-    this.quadric.visible = false;
-    this.group.add(this.quadric);
-    
-    // 2D Chart Setup
-    this.chartCtx = chartEl.getContext('2d');
+    Object.assign(this.state, { slice: 2, morph: 0.5, scale: 1.55, showEnv: true });
+    const g = new THREE.Group();
+
+    // Morphable 3D real-slice quadric surface mesh
+    this.segU = 36;
+    this.segV = 28;
+    const vertCount = (this.segU + 1) * (this.segV + 1);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertCount * 3), 3));
+    const idx = [];
+    for (let v = 0; v < this.segV; v++) {
+      for (let u = 0; u < this.segU; u++) {
+        const a = v * (this.segU + 1) + u;
+        const b = a + 1;
+        const c = a + (this.segU + 1);
+        const d = c + 1;
+        idx.push(a, b, d, a, d, c);
+      }
+    }
+    geo.setIndex(idx);
+    this.surfaceMesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.35 })
+    );
+    g.add(this.surfaceMesh);
+
+    // Lorentzian double light cone (visible in signature 1,3)
+    this.lorentzCone = new THREE.Group();
+    const coneGeo = new THREE.ConeGeometry(1.45, 1.45, 32, 1, true);
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+    const cTop = new THREE.Mesh(coneGeo, coneMat);
+    cTop.position.y = 0.725;
+    cTop.rotation.x = Math.PI;
+    const cBot = new THREE.Mesh(coneGeo, coneMat.clone());
+    cBot.position.y = -0.725;
+    this.lorentzCone.add(cTop, cBot);
+    g.add(this.lorentzCone);
+
+    // Doubly ruled straight lines for α-planes (green) and β-planes (gold) in Split Signature (2,2)
+    this.ruledGroup = new THREE.Group();
+    this.alphaLines = [];
+    this.betaLines = [];
+    const nLines = 11;
+    for (let i = 0; i < nLines; i++) {
+      const aGeo = new THREE.BufferGeometry();
+      aGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * 3), 3));
+      const aLine = new THREE.Line(aGeo, new THREE.LineBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.85 }));
+      this.ruledGroup.add(aLine);
+      this.alphaLines.push({ line: aLine, t: (i / (nLines - 1)) * 2 - 1 });
+
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(2 * 3), 3));
+      const bLine = new THREE.Line(bGeo, new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.85 }));
+      this.ruledGroup.add(bLine);
+      this.betaLines.push({ line: bLine, t: (i / (nLines - 1)) * 2 - 1 });
+    }
+    g.add(this.ruledGroup);
+
+    // Subtle Klein quadric envelope guide
+    this.envSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 24, 18),
+      new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true, transparent: true, opacity: 0.12 })
+    );
+    g.add(this.envSphere);
+
+    content.add(g);
+    this.group = g;
+    camera.position.set(3.2, 2.3, 3.8);
+    camera.lookAt(0, 0, 0);
   },
   update() {
+    const sliceEl = document.getElementById('sliceType');
+    const morphEl = document.getElementById('morph') || document.getElementById('sliceMorph');
+    const scaleEl = document.getElementById('pluckerScale') || document.getElementById('scale');
+    const envEl = document.getElementById('showEnv') || document.getElementById('showEnvelope');
+
     const st = this.state;
-    const sliceType = document.getElementById('sliceType').value;
-    st.slice = sliceType === 'Lorentzian (1,3)' ? 0 : (sliceType === 'Euclidean (4,0)' ? 1 : 2);
-    st.t = parseFloat(document.getElementById('morphT').value);
-    st.scale = parseFloat(document.getElementById('pluckerScale').value);
-    st.quadric = document.getElementById('showQuadric').checked;
-    
-    // Update 3D visuals
-    this.morpher.scale.set(1 + st.t, 1 - st.t * 0.5, 1 + st.t);
-    this.morpher.material.color.setHex(st.slice === 0 ? 0xff4444 : (st.slice === 1 ? 0x44ff44 : 0x4444ff));
-    this.quadric.visible = st.quadric;
-    this.quadric.scale.setScalar(st.scale);
-    
-    // 2D Metric Signature & Determinant Chart
-    const ctx = this.chartCtx;
-    const w = chartEl.width;
-    const h = chartEl.height;
-    ctx.clearRect(0, 0, w, h);
-    
-    // Draw metric determinant based on slice and morph
-    const det = Math.pow(1 - st.t, 3) * (st.slice === 0 ? -1 : 1);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '16px monospace';
-    ctx.fillText(`Signature: ${st.slice === 0 ? '(1,3)' : (st.slice === 1 ? '(4,0)' : '(2,2)')}`, 20, 30);
-    ctx.fillText(`Metric Det: ${det.toFixed(4)}`, 20, 60);
-    
-    // Draw a simple determinant curve
-    ctx.beginPath();
-    ctx.moveTo(0, h/2);
-    for(let x=0; x<w; x++) {
-      const t = x / w;
-      const y = h/2 - Math.sin(t * Math.PI) * h/3 * (st.slice === 0 ? 1 : -1);
-      ctx.lineTo(x, y);
+    if (sliceEl) {
+      const sv = sliceEl.value;
+      st.slice = sv.includes('Lorentzian') ? 0 : (sv.includes('Euclidean') ? 1 : 2);
     }
-    ctx.strokeStyle = '#7fd1ff';
-    ctx.stroke();
-    
-    setHud(
-      'Complexified Minkowski Space & Klein Correspondence',
-      'X_{\\alpha\\beta} = Z_1^{[\\alpha} Z_2^{\\beta]}',
+    if (morphEl) st.morph = parseFloat(morphEl.value);
+    if (scaleEl) st.scale = parseFloat(scaleEl.value);
+    if (envEl) st.showEnv = envEl.checked;
+
+    const sc = st.scale || 1.55;
+    const m = Math.max(0, Math.min(1, st.morph ?? 0.5));
+    const slice = st.slice; // 0: Lorentzian (1,3), 1: Euclidean (4,0), 2: Split (2,2)
+
+    // Update morphable quadric surface vertices
+    if (this.surfaceMesh) {
+      const pos = this.surfaceMesh.geometry.attributes.position.array;
+      let k = 0;
+      for (let v = 0; v <= this.segV; v++) {
+        const vn = v / this.segV;
+        for (let u = 0; u <= this.segU; u++) {
+          const un = u / this.segU;
+          let x = 0, y = 0, z = 0;
+          if (slice === 1) {
+            // Euclidean (4,0): Sphere
+            const theta = vn * Math.PI;
+            const phi = un * Math.PI * 2;
+            const r = sc * (0.75 + 0.25 * m);
+            x = r * Math.sin(theta) * Math.cos(phi);
+            y = r * Math.cos(theta);
+            z = r * Math.sin(theta) * Math.sin(phi);
+          } else if (slice === 0) {
+            // Lorentzian (1,3): One-sheeted hyperboloid
+            const phi = un * Math.PI * 2;
+            const h = (vn * 2 - 1) * 1.45;
+            const r = sc * 0.52 * Math.sqrt(1 + h * h * (0.5 + m));
+            x = r * Math.cos(phi);
+            y = h;
+            z = r * Math.sin(phi);
+          } else {
+            // Split Signature (2,2): Hyperbolic paraboloid saddle z = xy
+            const a = (un * 2 - 1) * sc * 0.9;
+            const b = (vn * 2 - 1) * sc * 0.9;
+            x = a;
+            z = b;
+            y = (a * b) * (0.35 + 0.55 * m);
+          }
+          pos[k++] = x; pos[k++] = y; pos[k++] = z;
+        }
+      }
+      this.surfaceMesh.geometry.attributes.position.needsUpdate = true;
+      this.surfaceMesh.material.color.setHex(slice === 1 ? 0x3b82f6 : (slice === 0 ? 0x38bdf8 : 0x6366f1));
+    }
+
+    // Update doubly ruled straight lines for Split Signature (2,2)
+    if (this.ruledGroup) {
+      this.ruledGroup.visible = (slice === 2);
+      const R = sc * 0.9;
+      const kS = 0.35 + 0.55 * m;
+      for (const l of this.alphaLines) {
+        const p = l.line.geometry.attributes.position.array;
+        const a = l.t * R;
+        p[0] = a; p[1] = a * (-R) * kS; p[2] = -R;
+        p[3] = a; p[4] = a * (R) * kS;  p[5] = R;
+        l.line.geometry.attributes.position.needsUpdate = true;
+      }
+      for (const l of this.betaLines) {
+        const p = l.line.geometry.attributes.position.array;
+        const b = l.t * R;
+        p[0] = -R; p[1] = (-R) * b * kS; p[2] = b;
+        p[3] = R;  p[4] = (R) * b * kS;  p[5] = b;
+        l.line.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    if (this.lorentzCone) this.lorentzCone.visible = (slice === 0);
+    if (this.envSphere) this.envSphere.visible = !!st.showEnv;
+
+    const sigName = slice === 1 ? '(4,0) Euclidean' : (slice === 0 ? '(1,3) Lorentzian' : '(2,2) Split');
+    const detVal = slice === 1 ? 1.0 : (slice === 0 ? -1.0 : 0.125);
+
+    // 2D analytical plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#7fd1ff';
+      ctx.font = '12px monospace';
+      ctx.fillText(`Signature: ${sigName}`, 12, 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Metric Det: ${detVal.toFixed(4)}`, 12, 36);
+
+      const midY = H * 0.68;
+      ctx.strokeStyle = '#24344d';
+      ctx.beginPath(); ctx.moveTo(12, midY); ctx.lineTo(W - 12, midY); ctx.stroke();
+
+      ctx.strokeStyle = slice === 1 ? '#3b82f6' : (slice === 0 ? '#38bdf8' : '#3ddc84');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const u = i / 80;
+        const x = 14 + u * (W - 28);
+        const xn = u * 2 - 1;
+        let yv = 0;
+        if (slice === 1) yv = -Math.sqrt(Math.max(0, 1 - xn * xn)) * (H * 0.22);
+        else if (slice === 0) yv = (xn * xn - 0.5) * (H * 0.28);
+        else yv = Math.sin(xn * Math.PI) * (H * 0.2) * (0.4 + 0.6 * m);
+        const y = midY + yv;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    setHud(this.title,
+      `X_{\\alpha\\beta} = Z_1^{[\\alpha} Z_2^{\\beta]}`,
       [
-        { k: 'Slice Morphology', v: st.t.toFixed(2) },
-        { k: 'Plücker Scale', v: st.scale.toFixed(2) }
-      ]
-    );
+        { k: 'Slice', v: sigName },
+        { k: 'Slice Morphology', v: m.toFixed(2) },
+        { k: 'Plücker Scale', v: sc.toFixed(2) }
+      ]);
   },
-  tick(dt) {},
+  tick(dt) {
+    if (this.group) this.group.rotation.y += dt * 0.14;
+  },
   lesson: String.raw`
 ### Complexified Minkowski Space & Klein Correspondence
 
