@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.113028">
+  <meta name="app-version" content="2026.12.22.113207">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -573,10 +573,10 @@ modules.push({
     const coneMat = new THREE.MeshBasicMaterial({ color: 0x334466, wireframe: true, transparent: true, opacity: 0.3 });
     const cone1 = new THREE.Mesh(coneGeo, coneMat);
     cone1.position.y = 2;
+    cone1.rotation.x = Math.PI;
     this.lightconeGroup.add(cone1);
     const cone2 = new THREE.Mesh(coneGeo, coneMat.clone());
     cone2.position.y = -2;
-    cone2.rotation.x = Math.PI;
     this.lightconeGroup.add(cone2);
     content.add(this.lightconeGroup);
 
@@ -676,8 +676,8 @@ modules.push({
     ctx.fillStyle = '#111122';
     ctx.fillRect(0, 0, w, h);
 
-    const cx1 = w * 0.25, cy1 = h * 0.5, r = Math.min(w, h) * 0.18;
-    const cx2 = w * 0.75, cy2 = h * 0.5;
+    const cx1 = w * 0.25, cy1 = h * 0.44, r = Math.min(w, h) * 0.18;
+    const cx2 = w * 0.75, cy2 = h * 0.44;
 
     // Draw dial for π₀′
     this.drawDial(ctx, cx1, cy1, r, pi0, 'π₀′');
@@ -689,7 +689,7 @@ modules.push({
     ctx.font = '12px monospace';
     ctx.textAlign = 'center';
     const relPhase = Math.atan2(pi1.im, pi1.re) - Math.atan2(pi0.im, pi0.re);
-    ctx.fillText(`Δφ = ${relPhase.toFixed(3)} rad`, w*0.5, h*0.9);
+    ctx.fillText(`Δφ = ${relPhase.toFixed(3)} rad`, w*0.5, 22);
   },
   drawDial(ctx, cx, cy, r, spinor, label) {
     // Background circle
