@@ -238,7 +238,7 @@ canvas.chart-expanded {
 #guideBody p { margin: 0 0 10px; color: #cbd5e1; }
 #guideBody strong { color: #7fd1ff; }
 </style>
-  <meta name="app-version" content="2026.12.22.124528">
+  <meta name="app-version" content="2026.12.22.124932">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3871,9 +3871,7 @@ requestAnimationFrame(animate);
     const bar = document.createElement('div');
     bar.id = 'guideTabs';
     bar.innerHTML = `
-      <button type="button" class="guide-tab active" data-tab="plain">Plain-English Guide</button>
-      <button type="button" class="guide-tab" data-tab="teen">🎓 Teen / Student Guide</button>
-    `;
+      `;
     modal.prepend(bar);
   }
   const tabs = modal.querySelectorAll('.guide-tab');
@@ -3886,6 +3884,46 @@ requestAnimationFrame(animate);
       window.dispatchEvent(new Event('hashchange'));
     };
   });
+})();
+</script>
+
+
+<script>
+(() => {
+  const modal = document.getElementById('guideModal');
+  if (!modal) return;
+  const tabs = [...modal.querySelectorAll('.guide-tab')];
+  const body = modal.querySelector('#guideBody');
+  if (!tabs.length || !body) return;
+
+  const setTab = (tabName) => {
+    modal.dataset.guideTab = tabName;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+    // If original renderer exposes a hook, call it; otherwise swap visible section if present
+    const plainEl = body.querySelector('[data-guide-view="plain"]');
+    const teenEl  = body.querySelector('[data-guide-view="teen"]');
+    if (plainEl && teenEl) {
+      plainEl.style.display = tabName === 'plain' ? '' : 'none';
+      teenEl.style.display  = tabName === 'teen'  ? '' : 'none';
+    }
+    window.dispatchEvent(new CustomEvent('emtwisters:guide-tab', { detail: { tab: tabName } }));
+    window.dispatchEvent(new Event('hashchange'));
+  };
+
+  tabs.forEach(t => {
+    t.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setTab(t.dataset.tab || 'plain');
+    });
+  });
+
+  const btn = document.getElementById('btnGuideToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      setTimeout(() => setTab(modal.dataset.guideTab || 'plain'), 0);
+    });
+  }
 })();
 </script>
 
