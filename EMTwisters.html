@@ -238,7 +238,7 @@ canvas.chart-expanded {
 #guideBody p { margin: 0 0 10px; color: #cbd5e1; }
 #guideBody strong { color: #7fd1ff; }
 </style>
-  <meta name="app-version" content="2026.12.22.124154">
+  <meta name="app-version" content="2026.12.22.124528">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3862,5 +3862,32 @@ requestAnimationFrame(animate);
   });
 })();
 </script>
+
+<script>
+(() => {
+  const modal = document.getElementById('guideModal');
+  if (!modal) return;
+  if (!document.getElementById('guideTabs')) {
+    const bar = document.createElement('div');
+    bar.id = 'guideTabs';
+    bar.innerHTML = `
+      <button type="button" class="guide-tab active" data-tab="plain">Plain-English Guide</button>
+      <button type="button" class="guide-tab" data-tab="teen">🎓 Teen / Student Guide</button>
+    `;
+    modal.prepend(bar);
+  }
+  const tabs = modal.querySelectorAll('.guide-tab');
+  const body = modal.querySelector('#guideBody');
+  if (!tabs.length || !body) return;
+  tabs.forEach(tab => {
+    tab.onclick = () => {
+      tabs.forEach(t => t.classList.toggle('active', t === tab));
+      modal.dataset.activeGuideTab = tab.dataset.tab || 'plain';
+      window.dispatchEvent(new Event('hashchange'));
+    };
+  });
+})();
+</script>
+
 </body>
 </html>
