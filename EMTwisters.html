@@ -99,10 +99,20 @@ html, body {
   padding: 0 !important;
   z-index: 1 !important;
 }
-#viewport canvas, #canvas-wrap canvas, main canvas {
+#viewport > canvas, #canvas-wrap > canvas, main > canvas {
   width: 100vw !important;
   height: 100vh !important;
   display: block !important;
+}
+#chart, #chart-wrap canvas, .chart-wrap canvas, #chartBox canvas, canvas[id*="chart" i] {
+  width: 260px !important;
+  height: 160px !important;
+  max-width: 260px !important;
+  max-height: 160px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(56, 189, 248, 0.55) !important;
+  background: rgba(11, 18, 32, 0.90) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55) !important;
 }
 #sidebar, .sidebar, aside {
   position: fixed !important;
@@ -170,7 +180,7 @@ canvas.chart-expanded {
   cursor: pointer !important;
 }
 </style>
-  <meta name="app-version" content="2026.12.22.122143">
+  <meta name="app-version" content="2026.12.22.122444">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
