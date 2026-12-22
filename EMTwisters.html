@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title><!-- APP_TITLE --></title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2b; --ink:#e6edf7; --muted:#8fa3bf; --accent:#7fd1ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display:grid; grid-template-columns: 340px 1fr; height:100%; }
+  #sidebar { background:var(--panel); border-right:1px solid #1e2a3d; padding:14px; overflow:auto; }
+  #sidebar h1 { font-size:16px; margin:0 0 4px; }
+  #sidebar .sub { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .help-bar { display:flex; gap:6px; margin-bottom:12px; }
+  .help-btn { background:#16233a; color:var(--accent); border:1px solid #2b4466; border-radius:6px;
+              padding:5px 10px; font-size:12px; cursor:pointer; font-weight:600; }
+  .help-btn:hover { background:#1e3150; border-color:var(--accent); }
+  #helpPanel { display:none; background:#0b1322; border:1px solid var(--accent); border-radius:8px;
+               padding:10px 12px; margin-bottom:12px; font-size:12px; line-height:1.5; color:#d7e3f4; }
+  #helpPanel.open { display:block; }
+  #helpPanel h3 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  #helpPanel .hsec { margin-bottom:8px; }
+  #helpPanel .hsec b { color:#ffd166; }
+  #helpPanel .all-item { border-top:1px solid #1e2a3d; padding-top:8px; margin-top:8px; }
+  #moduleSelect { width:100%; background:#16233a; color:var(--ink); border:1px solid var(--accent);
+                  border-radius:8px; padding:8px 10px; font-size:13px; font-weight:600;
+                  margin-bottom:12px; cursor:pointer; outline:none; }
+  #moduleSelect:hover { background:#1b2c47; }
+  #controls { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .ctrl { display:flex; flex-direction:column; gap:4px; font-size:12px; }
+  .ctrl label { color:var(--muted); }
+  .ctrl input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  #sliderTip { position:fixed; pointer-events:none; display:none; z-index:9999;
+               background:#0b1322; color:var(--accent); border:1px solid var(--accent);
+               border-radius:6px; padding:2px 7px; font-size:12px; font-weight:700;
+               font-family:monospace; box-shadow:0 4px 12px rgba(0,0,0,0.45);
+               transform:translate(-50%, -135%); white-space:nowrap; }
+  .ctrl select, .ctrl input[type=text] { background:#0e1726; color:var(--ink);
+        border:1px solid #24344d; border-radius:6px; padding:4px 6px; }
+  #hud { background:#0e1726; border:1px solid #24344d; border-radius:8px; padding:10px; margin-bottom:12px; }
+  #hudTitle { font-weight:600; font-size:13px; margin-bottom:6px; }
+  #hudEq { font-size:13px; margin-bottom:8px; }
+  #hudRows { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; }
+  #hudRows .k { color:var(--muted); }
+  #lesson { font-size:12px; line-height:1.5; color:#c9d6e8; margin-bottom:12px; }
+  #quiz { font-size:12px; }
+  #quiz .q { margin-bottom:8px; }
+  #quiz .opts { display:flex; flex-direction:column; gap:4px; }
+  #quiz button { background:#16233a; color:var(--ink); border:1px solid #24344d;
+                 border-radius:6px; padding:6px 8px; text-align:left; cursor:pointer;
+                 font-family:inherit; font-size:12px; line-height:1.4; }
+  #quiz button.correct { border-color:#3ddc84; }
+  #quiz button.wrong { border-color:#ff6b6b; }
+  #stage { position:relative; }
+  #stage > canvas:not(#chart) { width:100%; height:100%; display:block; touch-action:none; outline:none; }
+  #chart { position:absolute; right:12px; bottom:12px; width:320px; height:200px;
+           background:#0e1726; border:1px solid #24344d; border-radius:8px; }
+  #chartLabel { position:absolute; right:12px; bottom:216px; font-size:11px; color:var(--muted); }
+  .home-circle-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid var(--accent, #7fd1ff); color: var(--accent, #7fd1ff);
+    text-decoration: none; line-height: 1; flex-shrink: 0; vertical-align: middle;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  .home-circle-link:hover {
+    background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
+  }
+</style>
+  <meta name="app-version" content="2026.12.22.110159">
+<style id="emcraftCircleIconsStyle">
+  a.info-circle-link, a.home-circle-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid var(--accent, #7fd1ff) !important;
+    color: var(--accent, #7fd1ff) !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+    margin-left: 6px !important;
+    box-sizing: border-box !important;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  }
+  a.info-circle-link {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    font-style: italic !important;
+    font-family: Georgia, serif !important;
+  }
+  a.info-circle-link:hover, a.home-circle-link:hover {
+    background: var(--accent, #7fd1ff) !important;
+    color: #0b1220 !important;
+    transform: scale(1.08);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <h1><!-- APP_TITLE --></h1>
+    <div class="sub"><!-- APP_SUBTITLE --><a class="info-circle-link" href="https://github.com/StevoKeano/EMCraft/commits/main/template_shell.html" target="_blank" rel="noopener noreferrer" title="View template_shell.html commit history on GitHub" aria-label="View template_shell.html commit history on GitHub">i</a><a class="home-circle-link" href="./" title="Back to EMCraft directory" aria-label="Back to EMCraft directory"><svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg></a></div>
+    <div class="help-bar" style="flex-wrap:wrap;">
+      <button id="helpToggleBtn" class="help-btn" type="button">? Plain-English Guide</button>
+      <button id="teenToggleBtn" class="help-btn" type="button" style="color:#ffd166; border-color:#5c4b1e;">🎓 Teen / Student Guide</button>
+      <button id="helpAllBtn" class="help-btn" type="button" style="display:none;">Show All 8 Sections</button>
+    </div>
+    <div id="helpPanel"></div>
+    <select id="moduleSelect" aria-label="Select interactive module"></select>
+    <div id="controls"></div>
+    <div id="hud">
+      <div id="hudTitle"></div>
+      <div id="hudEq"></div>
+      <div id="hudRows"></div>
+    </div>
+    <div id="lesson"></div>
+    <div id="quiz"></div>
+  </aside>
+  <main id="stage">
+    <canvas id="chart" width="640" height="400"></canvas>
+    <div id="chartLabel">2D analytical plot</div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(stage.clientWidth, stage.clientHeight);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+
+const camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 0.1, 200);
+camera.position.set(6, 5, 8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 0.8;
+controls.maxDistance = 80;
+controls.enableZoom = false;
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const dir = Math.sign(e.deltaY);
+  if (!dir) return;
+  const offset = camera.position.clone().sub(controls.target);
+  const dist = Math.max(controls.minDistance, Math.min(controls.maxDistance, offset.length() * (dir > 0 ? 1.12 : 0.89)));
+  offset.setLength(dist);
+  camera.position.copy(controls.target).add(offset);
+}, { passive: false });
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.9);
+key.position.set(6, 10, 6);
+scene.add(key);
+
+const content = new THREE.Group();
+scene.add(content);
+
+const chartEl = document.getElementById('chart');
+const chartCtx = chartEl.getContext('2d');
+
+function addArrowField(vectors, color = 0x7fd1ff) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color });
+  const nextVecs = [];
+  function rebuild(vecs) {
+    while (group.children.length) {
+      const c = group.children.pop();
+      c.geometry?.dispose?.();
+      group.remove(c);
+    }
+    for (const v of vecs) {
+      const len = v.len ?? v.dir.length();
+      const dir = v.dir.clone().normalize();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len, 6), mat);
+      shaft.position.copy(v.origin).addScaledVector(dir, len / 2);
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), mat);
+      head.position.copy(v.origin).addScaledVector(dir, len);
+      head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(shaft, head);
+    }
+  }
+  rebuild(vectors);
+  group.setVectors = (vecs) => { nextVecs.length = 0; nextVecs.push(...vecs); rebuild(vecs); };
+  return group;
+}
+
+function renderTex(el, opts) {
+  if (window.renderMathInElement) window.renderMathInElement(el, opts);
+}
+const KATEX_OPTS = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '$', right: '$', display: false },
+    { left: '\\(', right: '\\)', display: false },
+    { left: '\\[', right: '\\]', display: true }
+  ],
+  throwOnError: false,
+  strict: false
+};
+
+function setHud(titleStr, latexEqStr, rows) {
+  document.getElementById('hudTitle').textContent = titleStr;
+  const eq = document.getElementById('hudEq');
+  const trimmedEq = (latexEqStr || '').trim();
+  eq.innerHTML = (trimmedEq && !trimmedEq.startsWith('$') && !trimmedEq.startsWith('\\(') && !trimmedEq.startsWith('\\['))
+    ? `$${trimmedEq}$`
+    : trimmedEq;
+  renderTex(eq, KATEX_OPTS);
+  const rowsEl = document.getElementById('hudRows');
+  rowsEl.innerHTML = '';
+  for (const r of rows) {
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = r.k;
+    const v = document.createElement('div'); v.textContent = r.v;
+    rowsEl.appendChild(k); rowsEl.appendChild(v);
+  }
+}
+
+function gcd(a, b) { a = Math.abs(Math.trunc(a)); b = Math.abs(Math.trunc(b)); while (b) { const t = b; b = a % b; a = t; } return a; }
+const modules = [];
+
+// <!-- MODULES_HERE -->
+
+const PLAIN_GUIDES = {
+  // <!-- PLAIN_GUIDES_HERE -->
+};
+
+const TEEN_GUIDES = {
+  // <!-- TEEN_GUIDES_HERE -->
+};
+
+let helpMode = null; // null | 'plain' | 'teen'
+let helpShowAll = false;
+const helpPanelEl = document.getElementById('helpPanel');
+const helpToggleBtn = document.getElementById('helpToggleBtn');
+const teenToggleBtn = document.getElementById('teenToggleBtn');
+const helpAllBtn = document.getElementById('helpAllBtn');
+
+function renderHelp() {
+  if (!helpPanelEl) return;
+  const isOpen = helpMode !== null;
+  helpPanelEl.classList.toggle('open', isOpen);
+  helpPanelEl.style.borderColor = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
+  if (helpAllBtn) {
+    helpAllBtn.style.display = isOpen ? 'inline-block' : 'none';
+    helpAllBtn.textContent = helpShowAll ? 'Current Section Only' : 'Show All Sections';
+  }
+  if (helpToggleBtn) {
+    helpToggleBtn.textContent = helpMode === 'plain' ? '✕ Close Guide' : '? Plain-English Guide';
+  }
+  if (teenToggleBtn) {
+    teenToggleBtn.textContent = helpMode === 'teen' ? '✕ Close Teen Guide' : '🎓 Teen / Student Guide';
+  }
+  if (!isOpen) return;
+
+  const book = helpMode === 'teen' ? TEEN_GUIDES : PLAIN_GUIDES;
+  const titleCol = helpMode === 'teen' ? '#ffd166' : 'var(--accent)';
+  const renderOne = (g, isExtra = false) => !g ? '<div class="hsec">No guide entry for this module yet.</div>' : `
+    <div class="${isExtra ? 'all-item' : ''}">
+      <h3 style="color:${titleCol};">${g.title}</h3>
+      <div class="hsec"><b>The Big Idea:</b> ${g.idea}</div>
+      <div class="hsec"><b>What You See in 3D:</b> ${g.view3d}</div>
+      <div class="hsec" style="${g.qa ? '' : 'margin-bottom:0;'}"><b>Try This:</b> ${g.tryIt}</div>
+      ${g.qa ? `<div class="hsec" style="margin-bottom:0; color:#b9d4f2;">${g.qa}</div>` : ''}
+    </div>`;
+
+  if (helpShowAll) {
+    helpPanelEl.innerHTML = Object.values(book).map((g, i) => renderOne(g, i > 0)).join('');
+  } else {
+    const g = (active && book[active.id]) || Object.values(book)[0];
+    helpPanelEl.innerHTML = renderOne(g, false);
+  }
+}
+
+if (helpToggleBtn) {
+  helpToggleBtn.addEventListener('click', () => {
+    helpMode = (helpMode === 'plain') ? null : 'plain';
+    if (!helpMode) helpShowAll = false;
+    renderHelp();
+  });
+}
+if (teenToggleBtn) {
+  teenToggleBtn.addEventListener('click', () => {
+    helpMode = (helpMode === 'teen') ? null : 'teen';
+    if (!helpMode) helpShowAll = false;
+    renderHelp();
+  });
+}
+if (helpAllBtn) {
+  helpAllBtn.addEventListener('click', () => {
+    helpShowAll = !helpShowAll;
+    renderHelp();
+  });
+}
+
+let active = null;
+const selectEl = document.getElementById('moduleSelect');
+const controlsEl = document.getElementById('controls');
+const lessonEl = document.getElementById('lesson');
+const quizEl = document.getElementById('quiz');
+
+function buildControls(mod) {
+  controlsEl.innerHTML = '';
+  for (const c of mod.controls) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const label = document.createElement('label');
+    label.textContent = c.label;
+    wrap.appendChild(label);
+    let input;
+    if (c.type === 'range') {
+      input = document.createElement('input');
+      input.type = 'range';
+      input.min = c.min; input.max = c.max; input.step = c.step; input.value = c.value;
+      input.addEventListener('input', () => {
+        mod.state[c.id] = parseFloat(input.value);
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    } else if (c.type === 'select') {
+      input = document.createElement('select');
+      for (const o of c.options) {
+        const opt = document.createElement('option');
+        opt.value = (typeof o === 'object' && o !== null) ? o.value : o;
+        opt.textContent = (typeof o === 'object' && o !== null) ? (o.label ?? o.value) : o;
+        input.appendChild(opt);
+      }
+      input.value = c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.value;
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    } else if (c.type === 'check') {
+      input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = !!c.value;
+      input.addEventListener('change', () => {
+        mod.state[c.id] = input.checked;
+        mod.update();
+        if (typeof renderStageLegend === 'function') renderStageLegend(mod.id);
+      });
+    }
+    wrap.appendChild(input);
+    controlsEl.appendChild(wrap);
+  }
+}
+
+function buildQuiz(mod) {
+  quizEl.innerHTML = '';
+  for (const item of mod.quiz) {
+    const q = document.createElement('div');
+    q.className = 'q';
+    q.textContent = item.q;
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    item.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (i === item.answer) b.classList.add('correct');
+        else b.classList.add('wrong');
+      });
+      opts.appendChild(b);
+    });
+    q.appendChild(opts);
+    quizEl.appendChild(q);
+  }
+  renderTex(quizEl, KATEX_OPTS);
+}
+
+modules.push({
+  id: 'riemann_celestial_sphere',
+  title: '1. The Celestial Sphere & Stereographic Projection (CP1)',
+  controls: [
+    { id: 'theta', type: 'range', min: 0, max: Math.PI, step: 0.01, value: 0.8, label: 'θ (polar)' },
+    { id: 'phi', type: 'range', min: 0, max: 2*Math.PI, step: 0.01, value: 0.5, label: 'φ (azimuth)' },
+    { id: 'boost', type: 'range', min: -2, max: 2, step: 0.01, value: 0, label: 'Rapidity η' },
+    { id: 'rot', type: 'range', min: 0, max: 2*Math.PI, step: 0.01, value: 0, label: 'Rotation ψ' },
+    { id: 'showRays', type: 'check', value: true, label: 'Show projection rays' }
+  ],
+  state: {},
+  build() {
+    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true });
+    // Unit sphere wireframe
+    const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, wireframe: true, opacity: 0.3, transparent: true });
+    const sphere = new THREE.Mesh(sphereGeo, wireMat);
+    content.add(sphere);
+    // North pole marker
+    const poleGeo = new THREE.SphereGeometry(0.04, 8, 8);
+    const poleMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
+    const np = new THREE.Mesh(poleGeo, poleMat); np.position.set(0,0,1); content.add(np);
+    const sp = new THREE.Mesh(poleGeo, poleMat); sp.position.set(0,0,-1); content.add(sp);
+    // Point on sphere marker
+    const ptGeo = new THREE.SphereGeometry(0.06, 12, 12);
+    const ptMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+    this.pointMesh = new THREE.Mesh(ptGeo, ptMat); content.add(this.pointMesh);
+    // Projection ray line
+    const rayGeo = new THREE.BufferGeometry();
+    rayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    this.rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xffcc00, opacity: 0.7, transparent: true }));
+    content.add(this.rayLine);
+    // Projected point on ζ-plane
+    const projGeo = new THREE.SphereGeometry(0.06, 12, 12);
+    const projMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+    this.projMesh = new THREE.Mesh(projGeo, projMat); content.add(this.projMesh);
+    // ζ-plane (flat disc)
+    const planeGeo = new THREE.PlaneGeometry(6, 6);
+    const planeMat = new THREE.MeshBasicMaterial({ color: 0x222244, opacity: 0.25, transparent: true, side: THREE.DoubleSide });
+    this.planeMesh = new THREE.Mesh(planeGeo, planeMat);
+    this.planeMesh.rotation.x = -Math.PI/2; this.planeMesh.position.y = -1.5;
+    content.add(this.planeMesh);
+    // Grid on plane
+    const gridHelper = new THREE.GridHelper(6, 12, 0x335577, 0x335577);
+    gridHelper.position.y = -1.5; content.add(gridHelper);
+    camera.position.set(3, 2.5, 4); camera.lookAt(0, -0.5, 0);
+    this.update();
+  },
+  update() {
+    const st = this.state;
+    const { theta, phi, boost, rot } = st;
+    // Sphere point from spherical coords
+    const x = Math.sin(theta)*Math.cos(phi), y = Math.sin(theta)*Math.sin(phi), z = Math.cos(theta);
+    this.pointMesh.position.set(x, z, y); // map z-up to Three.js y-up
+    // Stereographic projection from south pole (0,0,-1)
+    const denom = 1 - (-1); // from south pole: denom = 1 - z_south... actually project from south pole
+    // Using projection from south pole onto equatorial plane: ζ = (x+iy)/(1-z)
+    const sDenom = 1 - z;
+    let zetaRe, zetaIm;
+    if (Math.abs(sDenom) < 1e-6) { zetaRe = 0; zetaIm = 1e6; }
+    else { zetaRe = x / sDenom; zetaIm = y / sDenom; }
+    // Apply Möbius transformation (boost as hyperbolic rotation)
+    const a = Math.cosh(boost), b = Math.sinh(boost)*Math.cos(rot), c2 = Math.sinh(boost)*Math.sin(rot), d = Math.cosh(boost);
+    // ζ' = (aζ + b')/(cζ + d) simplified: use real boost along real axis
+    const numRe = a*zetaRe + Math.sinh(boost), numIm = a*zetaIm;
+    const denRe = c2*zetaRe + d, denIm = c2*zetaIm;
+    const denMag = denRe*denRe + denIm*denIm;
+    const zpRe = (numRe*denRe + numIm*denIm)/denMag;
+    const zpIm = (numIm*denRe - numRe*denIm)/denMag;
+    // Place projected point on plane (scale for visibility)
+    const scale = 0.5;
+    this.projMesh.position.set(zpRe*scale, -1.5, -zpIm*scale);
+    // Projection ray from south pole through sphere point to plane
+    const rayPos = this.rayLine.geometry.attributes.position;
+    const sp = new THREE.Vector3(0, -1, 0); // south pole in Three.js coords
+    const pt = this.pointMesh.position.clone();
+    // Extend ray to plane
+    const dir = pt.clone().sub(sp);
+    const t = (-1.5 - sp.y) / (dir.y || 1e-10);
+    const endPt = sp.clone().add(dir.multiplyScalar(Math.min(t, 5)));
+    rayPos.setXYZ(0, sp.x, sp.y, sp.z);
+    rayPos.setXYZ(1, endPt.x, endPt.y, endPt.z);
+    rayPos.needsUpdate = true;
+    this.rayLine.visible = st.showRays;
+    // HUD
+    const absZeta = Math.sqrt(zpRe*zpRe + zpIm*zpIm);
+    setHud(this.title,
+      `\\zeta = \\frac{x+iy}{1-z},\\quad \\zeta^{\prime} = \\frac{a\\zeta+b}{c\\zeta+d}`,
+      [
+        { k: 'θ', v: theta.toFixed(2) },
+        { k: 'φ', v: phi.toFixed(2) },
+        { k: '|ζ|', v: absZeta.toFixed(3) },
+        { k: 'η (boost)', v: boost.toFixed(2) }
+      ]
+    );
+  },
+  tick(dt) {},
+  lesson: String.raw`
+### The Celestial Sphere & Stereographic Projection
+
+**Stereographic Projection** maps points on the unit sphere $S^2$ (minus the south pole) to the complex plane $\mathbb{C}$:
+
+$$\zeta = \frac{x + iy}{1 - z}$$
+
+This is a conformal (angle-preserving) bijection between $S^2 \setminus \{S\}$ and $\mathbb{C}$. The south pole maps to $\infty$, compactifying $\mathbb{C}$ to $\mathbb{C}\cup\{\infty\} = \hat{\mathbb{C}} \cong S^2$.
+
+**Möbius transformations** $\zeta^{\prime} = \frac{a\zeta + b}{c\zeta + d}$ with $ad - bc = 1$ form the group $\text{SL}(2,\mathbb{C})/\{\pm I\}$, which is the Lorentz group $\text{SO}^+(1,3)$.
+
+These transformations act conformally on $S^2$, corresponding to Lorentz boosts and rotations of the celestial sphere as seen by a moving observer. The rapidity parameter $\eta$ controls a hyperbolic boost, while $\psi$ adds a rotational phase.
+
+**Key insight:** The Riemann sphere provides a natural geometric picture of relativistic aberration - changing inertial frames corresponds to a Möbius transformation of the sky.
+`,
+  quiz: [
+    { q: 'What does the south pole of S² map to under stereographic projection?', options: ['ζ = 0', 'ζ = 1', 'ζ = ∞', 'ζ = -1'], answer: 2 },
+    { q: 'The group SL(2,C)/{±I} is isomorphic to:', options: ['SO(4)', 'SO⁺(1,3)', 'SU(3)', 'U(1)'], answer: 1 },
+    { q: 'Stereographic projection is what type of map?', options: ['Area-preserving', 'Conformal', 'Isometric', 'Affine'], answer: 1 }
+  ]
+});
+modules.push({
+  id: 'two_component_spinors',
+  title: '2. Two-Component Spinors & The Flagpole Geometry',
+  controls: [
+    { id: 're_pi0', type: 'range', label: 'Re(π₀′)', min: -2, max: 2, step: 0.01, value: 1 },
+    { id: 'im_pi0', type: 'range', label: 'Im(π₀′)', min: -2, max: 2, step: 0.01, value: 0 },
+    { id: 're_pi1', type: 'range', label: 'Re(π₁′)', min: -2, max: 2, step: 0.01, value: 0 },
+    { id: 'im_pi1', type: 'range', label: 'Im(π₁′)', min: -2, max: 2, step: 0.01, value: 0 },
+    { id: 'show_flagplane', type: 'check', label: 'Show Flag Plane', value: true },
+    { id: 'show_lightcone', type: 'check', label: 'Show Light Cone', value: true },
+    { id: 'spin_speed', type: 'range', label: 'Spin Speed', min: 0, max: 3, step: 0.1, value: 0.5 }
+  ],
+  build() {
+    Object.assign(this.state, {
+      re_pi0: 1, im_pi0: 0, re_pi1: 0, im_pi1: 0,
+      show_flagplane: true, show_lightcone: true, spin_speed: 0.5,
+      phase: 0, time: 0
+    });
+    this.meshes = {};
+    this.buildScene();
+    this.buildChart();
+    this.updateHUD();
+  },
+  buildScene() {
+    // Clear previous content
+    while (content.children.length) content.remove(content.children[0]);
+
+    // Light cone wireframe
+    this.lightconeGroup = new THREE.Group();
+    this.lightconeGroup.name = 'lightcone';
+    const coneGeo = new THREE.ConeGeometry(3, 4, 32, 1, true);
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0x334466, wireframe: true, transparent: true, opacity: 0.3 });
+    const cone1 = new THREE.Mesh(coneGeo, coneMat);
+    cone1.position.y = 2;
+    this.lightconeGroup.add(cone1);
+    const cone2 = new THREE.Mesh(coneGeo, coneMat.clone());
+    cone2.position.y = -2;
+    cone2.rotation.x = Math.PI;
+    this.lightconeGroup.add(cone2);
+    content.add(this.lightconeGroup);
+
+    // Null direction arrow (flagpole)
+    const arrowDir = new THREE.Vector3(0, 1, 0);
+    this.flagpoleArrow = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(0,0,0), 3, 0x7fd1ff, 0.4, 0.2);
+    content.add(this.flagpoleArrow);
+
+    // Flag plane (two vectors spanning the plane)
+    this.flagPlaneGroup = new THREE.Group();
+    const planeGeo = new THREE.PlaneGeometry(2, 2, 4, 4);
+    const planeMat = new THREE.MeshBasicMaterial({ color: 0x44aaff, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+    this.flagPlaneMesh = new THREE.Mesh(planeGeo, planeMat);
+    this.flagPlaneGroup.add(this.flagPlaneMesh);
+    content.add(this.flagPlaneGroup);
+
+    // Spinor phase indicator sphere
+    const sphereGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffdd44 });
+    this.spinorSphere = new THREE.Mesh(sphereGeo, sphereMat);
+    content.add(this.spinorSphere);
+
+    // Axes
+    const axLen = 4;
+    const axMat = new THREE.LineBasicMaterial({ color: 0x555555 });
+    for (let axis of [new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,1)]) {
+      const pts = [new THREE.Vector3(0,0,0), axis.clone().multiplyScalar(axLen)];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      content.add(new THREE.Line(geo, axMat.clone()));
+      const pts2 = [new THREE.Vector3(0,0,0), axis.clone().multiplyScalar(-axLen)];
+      const geo2 = new THREE.BufferGeometry().setFromPoints(pts2);
+      content.add(new THREE.Line(geo2, axMat.clone()));
+    }
+  },
+  buildChart() {
+    // 2D Argand phase dials for π₀′ and π₁′
+    this.chartCtx = chartEl.getContext('2d');
+  },
+  update() {
+    const st = this.state;
+    const pi0 = { re: st.re_pi0, im: st.im_pi0 };
+    const pi1 = { re: st.re_pi1, im: st.im_pi1 };
+
+    // Compute null vector k^a = σ^a_{AA'} π^A π^{A'}
+    // k^0 = π0 π0* + π1 π1*
+    // k^1 = π0 π1* + π0* π1  (real part)
+    // k^2 = -i(π0 π1* - π0* π1) (imaginary part)
+    // k^3 = π0 π0* - π1 π1*
+    const abs_pi0_sq = pi0.re*pi0.re + pi0.im*pi0.im;
+    const abs_pi1_sq = pi1.re*pi1.re + pi1.im*pi1.im;
+    const cross_re = pi0.re*pi1.re + pi0.im*pi1.im;
+    const cross_im = pi0.re*pi1.im - pi0.im*pi1.re;
+
+    const k0 = abs_pi0_sq + abs_pi1_sq;
+    const k3 = abs_pi0_sq - abs_pi1_sq;
+    const k1 = 2 * cross_re;
+    const k2 = -2 * cross_im;
+
+    const kLen = Math.sqrt(k1*k1 + k2*k2 + k3*k3) || 0.001;
+    const kDir = new THREE.Vector3(k1, k3, k2).normalize();
+
+    // Update flagpole arrow
+    this.flagpoleArrow.setDirection(kDir);
+    this.flagpoleArrow.setLength(3, 0.4, 0.2);
+
+    // Flag plane: perpendicular to k, oriented by spinor phase
+    // The flag plane normal is the null direction itself
+    // We orient the plane so its normal is along k
+    if (st.show_flagplane) {
+      this.flagPlaneGroup.visible = true;
+      this.flagPlaneGroup.position.copy(kDir.clone().multiplyScalar(2));
+      this.flagPlaneGroup.lookAt(kDir.clone().multiplyScalar(5));
+    } else {
+      this.flagPlaneGroup.visible = false;
+    }
+
+    // Light cone visibility
+    this.lightconeGroup.visible = st.show_lightcone;
+
+    // Spinor sphere position
+    this.spinorSphere.position.copy(kDir.clone().multiplyScalar(0.5));
+
+    // Draw 2D chart
+    this.drawChart(pi0, pi1);
+    this.updateHUD(pi0, pi1, k0, k1, k2, k3);
+  },
+  tick(dt) {
+    this.state.time += dt * this.state.spin_speed;
+    // Auto-rotate phase visualization
+    this.state.phase += dt * this.state.spin_speed;
+    this.update();
+  },
+  drawChart(pi0, pi1) {
+    const ctx = this.chartCtx;
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#111122';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx1 = w * 0.25, cy1 = h * 0.5, r = Math.min(w, h) * 0.18;
+    const cx2 = w * 0.75, cy2 = h * 0.5;
+
+    // Draw dial for π₀′
+    this.drawDial(ctx, cx1, cy1, r, pi0, 'π₀′');
+    // Draw dial for π₁′
+    this.drawDial(ctx, cx2, cy2, r, pi1, 'π₁′');
+
+    // Draw phase relationship
+    ctx.fillStyle = '#aabbcc';
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'center';
+    const relPhase = Math.atan2(pi1.im, pi1.re) - Math.atan2(pi0.im, pi0.re);
+    ctx.fillText(`Δφ = ${relPhase.toFixed(3)} rad`, w*0.5, h*0.9);
+  },
+  drawDial(ctx, cx, cy, r, spinor, label) {
+    // Background circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.strokeStyle = '#334466';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Cross hairs
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+    ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+    ctx.strokeStyle = '#223344';
+    ctx.stroke();
+
+    // Spinor vector
+    const scale = r / 2.5;
+    const px = cx + spinor.re * scale;
+    const py = cy - spinor.im * scale;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(px, py);
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dot at tip
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI*2);
+    ctx.fillStyle = '#ffdd44';
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = '#aabbcc';
+    ctx.font = '14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, cy + r + 18);
+    ctx.font = '11px monospace';
+    ctx.fillText(`(${spinor.re.toFixed(2)}, ${spinor.im.toFixed(2)})`, cx, cy + r + 32);
+  },
+  updateHUD(pi0, pi1, k0, k1, k2, k3) {
+    const eq = String.raw`k^{AA\prime} = \pi^{A\prime}\,\bar{\pi}^{A\prime}`;
+    setHud('Two-Component Spinors & Flagpole Geometry', eq, [
+      { k: 'k⁰', v: k0.toFixed(3) },
+      { k: 'k¹', v: k1.toFixed(3) },
+      { k: 'k²', v: k2.toFixed(3) },
+      { k: 'k³', v: k3.toFixed(3) },
+      { k: '|π₀′|', v: Math.sqrt(pi0.re*pi0.re + pi0.im*pi0.im).toFixed(3) },
+      { k: '|π₁′|', v: Math.sqrt(pi1.re*pi1.re + pi1.im*pi1.im).toFixed(3) }
+    ]);
+  },
+  lesson: String.raw`
+# Two-Component Spinors & The Flagpole Geometry
+
+## Weyl Spinors
+
+A **Weyl spinor** (or primed spinor) is an element of $\mathbb{C}^2$:
+$$\pi^{A\prime} = (\pi_0^{\prime}, \pi_1^{\prime})$$
+
+This is the fundamental object of two-component spinor calculus in Penrose's formalism.
+
+## The Null Vector Map
+
+Given a spinor $\pi^{A\prime}$, we construct a **null momentum vector** via:
+$$k^{AA\prime} = \pi^A \bar{\pi}^{A\prime}$$
+
+In matrix form using Pauli matrices:
+$$k^a = (|\pi_0|^2 + |\pi_1|^2,\; 2\text{Re}(\bar\pi_0\pi_1),\; -2\text{Im}(\bar\pi_0\pi_1),\; |\pi_0|^2 - |\pi_1|^2)$$
+
+This vector is automatically **null**: $k^a k_a = 0$.
+
+## The Flagpole Construction
+
+The spinor $\pi^{A\prime}$ acts as a "flagpole":
+- The **flagpole direction** is the null direction $k^a$
+- The **flag plane** (or flag) is a 2-surface attached to the pole, encoding the phase freedom
+
+Under a phase rotation $\pi^{A\prime} \mapsto e^{i\theta}\pi^{A\prime}$:
+- The null vector $k^a$ is **invariant** (since $|e^{i\theta}|^2 = 1$)
+- The flag plane **rotates** by angle $\theta$ about the flagpole axis
+
+This is the geometric content of the **spinor ↔ null vector correspondence**: the phase of the spinor encodes a rotational degree of freedom (the "flag") that is invisible in the real null vector.
+
+## Significance
+
+The flagpole geometry reveals that a spinor carries **twice the information** of its associated null vector. The extra phase degree of freedom is precisely what makes spinor methods powerful in general relativity and gauge theory.
+`,
+  quiz: [
+    {
+      q: 'What is the relationship between a Weyl spinor π^A′ and the null vector k^a?',
+      options: [
+        'k^a = π^A π^{A′} (quadratic map, k is null)',
+        'k^a is proportional to |π|² only',
+        'k^a is timelike',
+        'They are unrelated'
+      ],
+      answer: 0
+    },
+    {
+      q: 'Under the phase rotation π^{A′} → e^{iθ} π^{A′}, what happens to the null vector k^a?',
+      options: [
+        'It rotates by angle θ',
+        'It remains unchanged (invariant)',
+        'It reverses direction',
+        'It scales by e^{iθ}'
+      ],
+      answer: 1
+    },
+    {
+      q: 'What does the "flag" in flagpole geometry represent?',
+      options: [
+        'The magnitude of the spinor',
+        'A 2-surface that rotates under phase change of the spinor',
+        'The light cone structure',
+        'The spin-0 nature of the particle'
+      ],
+      answer: 1
+    },
+    {
+      q: 'Why does the null vector k^a remain invariant under π → e^{iθ}π?',
+      options: [
+        'Because k involves π times its conjugate, so phases cancel',
+        'Because θ is always zero',
+        'Because the spinor is real',
+        'It does not remain invariant'
+      ],
+      answer: 0
+    }
+  ]
+});
+modules.push({
+  id: 'twistor_incidence',
+  title: '3. Twistor Space T = C4 & The Incidence Relation',
+  controls: [
+    { id: 't', type: 'range', label: 'Time t', min: -3, max: 3, step: 0.05, default: 0 },
+    { id: 'x', type: 'range', label: 'Space x', min: -3, max: 3, step: 0.05, default: 0 },
+    { id: 'y', type: 'range', label: 'Space y', min: -3, max: 3, step: 0.05, default: 0 },
+    { id: 'z', type: 'range', label: 'Space z', min: -3, max: 3, step: 0.05, default: 0 },
+    { id: 'piRe', type: 'range', label: 'Re(π₀)', min: -2, max: 2, step: 0.05, default: 1 },
+    { id: 'piIm', type: 'range', label: 'Im(π₀)', min: -2, max: 2, step: 0.05, default: 0 },
+    { id: 'showCone', type: 'check', label: 'Null Cone', default: true },
+    { id: 'showLine', type: 'check', label: 'Twistor Line CP¹', default: true },
+    { id: 'showChart', type: 'check', label: 'ω Chart', default: true }
+  ],
+  build() {
+    Object.assign(this.state, { t: 0, x: 0, y: 0, z: 0, piRe: 1, piIm: 0, showCone: true, showLine: true, showChart: true });
+    this._buildScene();
+    this._buildChart();
+    this._updateHUD();
+  },
+  _buildScene() {
+    // Null cone wireframe
+    const coneGroup = new THREE.Group();
+    coneGroup.name = 'nullCone';
+    const coneMat = new THREE.LineBasicMaterial({ color: 0x44aaff, transparent: true, opacity: 0.35 });
+    for (let i = 0; i < 24; i++) {
+      const theta = (i / 24) * Math.PI * 2;
+      const pts = [];
+      for (let s = 0; s <= 40; s++) {
+        const r = (s / 40) * 3;
+        pts.push(new THREE.Vector3(r * Math.cos(theta), r * Math.sin(theta), 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      coneGroup.add(new THREE.Line(geo, coneMat));
+    }
+    // Cone cross-sections
+    for (let ri = 1; ri <= 3; ri++) {
+      const r = ri;
+      const pts = [];
+      for (let j = 0; j <= 64; j++) {
+        const th = (j / 64) * Math.PI * 2;
+        pts.push(new THREE.Vector3(r * Math.cos(th), r * Math.sin(th), 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      coneGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x2266cc, transparent: true, opacity: 0.2 })));
+    }
+    coneGroup.rotation.x = Math.PI / 2;
+    content.add(coneGroup);
+
+    // Event point
+    const eventGeo = new THREE.SphereGeometry(0.12, 16, 16);
+    const eventMat = new THREE.MeshBasicMaterial({ color: 0xff4444 });
+    this._eventMesh = new THREE.Mesh(eventGeo, eventMat);
+    content.add(this._eventMesh);
+
+    // Spacetime axes
+    const axLen = 3.5;
+    const axMat = new THREE.LineBasicMaterial({ color: 0x666666, transparent: true, opacity: 0.4 });
+    [[axLen,0,0,0],[0,axLen,0,0],[0,0,axLen,0],[-axLen,0,0,0],[0,-axLen,0,0],[0,0,-axLen,0]].forEach(a => {
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(a[0],a[1],a[2])]);
+      content.add(new THREE.Line(g, axMat));
+    });
+
+    // Twistor line CP¹ - rendered as a great circle / line in 3D projection
+    const lineGeo = new THREE.BufferGeometry();
+    const linePositions = new Float32Array(129 * 3);
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x44ff88, linewidth: 2 });
+    this._twistorLine = new THREE.Line(lineGeo, lineMat);
+    content.add(this._twistorLine);
+
+    // Second twistor line for visual richness
+    const line2Geo = new THREE.BufferGeometry();
+    const line2Pos = new Float32Array(129 * 3);
+    line2Geo.setAttribute('position', new THREE.BufferAttribute(line2Pos, 3));
+    this._twistorLine2 = new THREE.Line(line2Geo, new THREE.LineBasicMaterial({ color: 0x88ffcc, transparent: true, opacity: 0.5 }));
+    content.add(this._twistorLine2);
+
+    // Twistor space projection sphere (CP³ hint)
+    const sphereGeo = new THREE.SphereGeometry(4, 32, 32);
+    const sphereMat = new THREE.MeshBasicMaterial({ color: 0x222244, wireframe: true, transparent: true, opacity: 0.08 });
+    content.add(new THREE.Mesh(sphereGeo, sphereMat));
+  },
+  _buildChart() {
+    this._chartCtx = chartEl.getContext('2d');
+  },
+  _drawChart() {
+    const ctx = this._chartCtx;
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const st = this.state;
+    // Compute ω₀ = i(t+x)π₀, ω₁ = i(t-x)π₀ where π₀ = piRe + i*piIm
+    const piRe = st.piRe, piIm = st.piIm;
+    const a = st.t + st.x; // t+x
+    const b = st.t - st.x; // t-x
+    // ω₀ = i*a*(piRe + i*piIm) = i*a*piRe - a*piIm = -a*piIm + i*a*piRe
+    const w0re = -a * piIm;
+    const w0im = a * piRe;
+    // ω₁ = i*b*(piRe + i*piIm) = -b*piIm + i*b*piRe
+    const w1re = -b * piIm;
+    const w1im = b * piRe;
+
+    // Draw complex plane for ω₀
+    const halfW = W / 2;
+    const scale = W / 10;
+
+    // Axes
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(halfW, 0); ctx.lineTo(halfW, H); ctx.stroke();
+
+    // Labels
+    ctx.fillStyle = '#aaa';
+    ctx.font = '11px monospace';
+    ctx.fillText('Re(ω)', W - 50, H / 2 - 5);
+    ctx.fillText('Im(ω)', halfW + 5, 15);
+
+    // Plot ω₀
+    const ox = halfW + w0re * scale;
+    const oy = H / 2 - w0im * scale;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6644';
+    ctx.fill();
+    ctx.fillStyle = '#ff6644';
+    ctx.font = '12px monospace';
+    ctx.fillText('ω₀', ox + 8, oy - 4);
+
+    // Plot ω₁
+    const ox1 = halfW + w1re * scale;
+    const oy1 = H / 2 - w1im * scale;
+    ctx.beginPath();
+    ctx.arc(ox1, oy1, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#44bbff';
+    ctx.fill();
+    ctx.fillStyle = '#44bbff';
+    ctx.font = '12px monitude';
+    ctx.fillText('ω₁', ox1 + 8, oy1 - 4);
+
+    // Draw trajectory traces (faint)
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = '#ff6644';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let s = -3; s <= 3; s += 0.05) {
+      const aa = s + st.x;
+      const re = -aa * piIm;
+      const im = aa * piRe;
+      const px = halfW + re * scale;
+      const py = H / 2 - im * scale;
+      s === -3 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#44bbff';
+    ctx.beginPath();
+    for (let s = -3; s <= 3; s += 0.05) {
+      const bb = s - st.x;
+      const re = -bb * piIm;
+      const im = bb * piRe;
+      const px = halfW + re * scale;
+      const py = H / 2 - im * scale;
+      s === -3 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  },
+  _updateHUD() {
+    const st = this.state;
+    const piRe = st.piRe, piIm = st.piIm;
+    const a = st.t + st.x;
+    const b = st.t - st.x;
+    const w0re = -a * piIm, w0im = a * piRe;
+    const w1re = -b * piIm, w1im = b * piRe;
+    setHud(
+      this.title,
+      String.raw`\omega_A = i\, x^{AA\prime}\pi_{A\prime}`,
+      [
+        { k: 't', v: st.t.toFixed(2) },
+        { k: 'x', v: st.x.toFixed(2) },
+        { k: 'y', v: st.y.toFixed(2) },
+        { k: 'z', v: st.z.toFixed(2) },
+        { k: 'ω₀', v: `(${w0re.toFixed(2)}, ${w0im.toFixed(2)}i)` },
+        { k: 'ω₁', v: `(${w1re.toFixed(2)}, ${w1im.toFixed(2)}i)` },
+        { k: 'π₀', v: `(${piRe.toFixed(2)}, ${piIm.toFixed(2)}i)` }
+      ]
+    );
+  },
+  update() {
+    const st = this.state;
+    st.t = parseFloat(document.querySelector(`[data-id="t"]`)?.value ?? 0);
+    st.x = parseFloat(document.querySelector(`[data-id="x"]`)?.value ?? 0);
+    st.y = parseFloat(document.querySelector(`[data-id="y"]`)?.value ?? 0);
+    st.z = parseFloat(document.querySelector(`[data-id="z"]`)?.value ?? 0);
+    st.piRe = parseFloat(document.querySelector(`[data-id="piRe"]`)?.value ?? 1);
+    st.piIm = parseFloat(document.querySelector(`[data-id="piIm"]`)?.value ?? 0);
+    st.showCone = document.querySelector(`[data-id="showCone"]`)?.checked ?? true;
+    st.showLine = document.querySelector(`[data-id="showLine"]`)?.checked ?? true;
+    st.showChart = document.querySelector(`[data-id="showChart"]`)?.checked ?? true;
+
+    // Update event position
+    this._eventMesh.position.set(st.x, st.z, st.y);
+
+    // Null cone visibility
+    const cone = content.getObjectByName('nullCone');
+    if (cone) cone.visible = st.showCone;
+    cone.position.set(st.x, st.z, st.y);
+
+    // Twistor line CP¹ - parameterize as a line in 3D projection
+    // The line represents the set of twistors incident on the spacetime point
+    // Projected into 3D as a great circle on the twistor sphere
+    this._twistorLine.visible = st.showLine;
+    this._twistorLine2.visible = st.showLine;
+
+    const piAngle = Math.atan2(st.piIm, st.piRe);
+    const linePos = this._twistorLine.geometry.attributes.position.array;
+    const line2Pos = this._twistorLine2.geometry.attributes.position.array;
+    const R = 3.5;
+
+    for (let i = 0; i <= 128; i++) {
+      const u = (i / 128) * Math.PI * 2;
+      // First twistor line: great circle tilted by spacetime position
+      const tiltX = st.t * 0.15;
+      const tiltY = st.x * 0.15;
+      const tiltZ = st.y * 0.15;
+
+      // Rotate great circle by twistor angle and spacetime
+      const cosU = Math.cos(u), sinU = Math.sin(u);
+      const cosV = Math.cos(piAngle * 0.3);
+      const sinV = Math.sin(piAngle * 0.3);
+
+      // Base great circle in a plane
+      let px = R * cosU;
+      let py = R * sinU * cosV;
+      let pz = R * sinU * sinV;
+
+      // Apply spacetime-dependent rotation
+      const ct = Math.cos(tiltX), stt = Math.sin(tiltX);
+      const cx = Math.cos(tiltY), sx = Math.sin(tiltY);
+      const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
+
+      // Rotate around x-axis by tiltX
+      let ny = py * ct - pz * stt;
+      let nz = py * stt + pz * ct;
+      py = ny; pz = nz;
+
+      // Rotate around y-axis by tiltY
+      let nx = px * cx + pz * sx;
+      nz = -px * sx + pz * cx;
+      px = nx; pz = nz;
+
+      // Rotate around z-axis by tiltZ
+      nx = px * cz - py * sz;
+      ny = px * sz + py * cz;
+      px = nx; py = ny;
+
+      linePos[i * 3] = px + st.x * 0.3;
+      linePos[i * 3 + 1] = pz + st.z * 0.3;
+      linePos[i * 3 + 2] = py;
+
+      // Second line (conjugate / different π direction)
+      const piAngle2 = piAngle + Math.PI / 2;
+      const cosV2 = Math.cos(piAngle2 * 0.3);
+      const sinV2 = Math.sin(piAngle2 * 0.3);
+      px = R * cosU;
+      py = R * sinU * cosV2;
+      pz = R * sinU * sinV2;
+
+      ny = py * ct - pz * stt;
+      nz = py * stt + pz * ct;
+      py = ny; pz = nz;
+      nx = px * cx + pz * sx;
+      nz = -px * sx + pz * cx;
+      px = nx; pz = nz;
+      nx = px * cz - py * sz;
+      ny = px * sz + py * cz;
+      px = nx; py = ny;
+
+      line2Pos[i * 3] = px + st.x * 0.3;
+      line2Pos[i * 3 + 1] = pz + st.z * 0.3;
+      line2Pos[i * 3 + 2] = py;
+    }
+    this._twistorLine.geometry.attributes.position.needsUpdate = true;
+    this._twistorLine2.geometry.attributes.position.needsUpdate = true;
+
+    this._drawChart();
+    this._updateHUD();
+  },
+  tick(dt) {
+    // Slow auto-rotation of camera for visual appeal
+    const t = performance.now() * 0.0001;
+    camera.position.x = 8 * Math.sin(t);
+    camera.position.z = 8 * Math.cos(t);
+    camera.position.y = 4;
+    camera.lookAt(0, 0, 0);
+  },
+  lesson: String.raw`
+## Twistor Space and the Incidence Relation
+
+### Twistor Space
+
+**Twistor space** $\mathbb{T}$ is defined as $\mathbb{C}^4$, the space of **twistors** $Z^\alpha$ where:
+
+$$Z^\alpha = (\omega^A, \pi_{A'}) \in \mathbb{C}^4$$
+
+Here $\omega^A = (\omega^0, \omega^1)$ and $\pi_{A'} = (\pi_0', \pi_1')$ are two-component spinors. The **projective twistor space** is:
+
+$$\mathbb{PT} = \mathbb{CP}^3$$
+
+the complex projective space of dimension 3.
+
+### The Incidence Relation
+
+The fundamental link between spacetime and twistor space is the **incidence relation**:
+
+$$\omega^A = i\, x^{AA\prime}\, \pi_{A\prime}$$
+
+where $x^{AA\prime}$ is the spinor equivalent of the spacetime coordinate $x^a$. In terms of the Penrose convention with $x^{AA\prime} = \frac{1}{\sqrt{2}}\begin{pmatrix} t+z & x+iy \\ x-iy & t-z \end{pmatrix}$, this gives:
+
+$$\omega^0 = i(t + x)\,\pi_0', \qquad \omega^1 = i(t - x)\,\pi_1'$$
+
+(for the diagonal case where $\pi_1' = \pi_0'$).
+
+### Geometric Interpretation
+
+For a **fixed** spacetime point $x^a$, the incidence relation determines $\omega^A$ for every choice of $\pi_{A'}$. The set of all such twistors forms a **complex projective line** $\mathbb{CP}^1 \subset \mathbb{CP}^3$.
+
+Conversely, a fixed twistor $Z^\alpha$ corresponds to an **α-surface** (a totally null 2-surface) in complexified Minkowski space.
+
+### The Null Cone Connection
+
+When $x^a$ is real (real Minkowski spacetime), the incidence relation maps real spacetime points to specific lines in twistor space. The null condition $x^a x_a = 0$ (the light cone) corresponds to twistors satisfying the **null twistor condition**:
+
+$$Z^\alpha \bar{Z}_\alpha = \omega^A \bar{\pi}_{A'} + \bar{\omega}_{A'} \pi^{A'} = 0$$
+
+### Significance
+
+Penrose introduced twistor theory (1967) with the hope that physical laws would take a simpler form in twistor space. The incidence relation is the bridge: it converts questions about spacetime geometry into questions about complex analysis on $\mathbb{CP}^1$, where powerful techniques from algebraic geometry become available.
+
+**Key insight**: The spacetime interval $ds^2$ has no direct twistor analogue - distances are not fundamental in twistor space. What *is* fundamental is the **incidence** between points and lines, making twistor space a space of "incidences" rather than "distances."
+`,
+  quiz: [
+    {
+      q: 'What is the dimension of complex twistor space T = C⁴ as a complex vector space?',
+      options: ['2', '3', '4', '8'],
+      answer: 2
+    },
+    {
+      q: 'What is the incidence relation in twistor theory?',
+      options: [
+        'ωᴬ = i xᴬᴬ′ πᴬ′',
+        'ωᴬ = xᴬᴬ′ πᴬ′',
+        'πᴬ′ = i xᴬᴬ′ ωᴬ',
+        'ωᴬ = xᴬᴬ′ xᴬᴬ′ πᴬ′'
+      ],
+      answer: 0
+    },
+    {
+      q: 'For a fixed spacetime point xᵃ, what geometric object in PT does the incidence relation define?',
+      options: [
+        'A point in CP³',
+        'A complex projective line CP¹ ⊂ CP³',
+        'A hypersurface in CP³',
+        'The entire space CP³'
+      ],
+      answer: 1
+    },
+    {
+      q: 'What is projective twistor space PT?',
+      options: ['CP²', 'CP³', 'CP⁴', 'CP¹'],
+      answer: 1
+    },
+    {
+      q: 'What condition must a twistor satisfy to correspond to a null geodesic in real Minkowski space?',
+      options: [
+        'Z^α Z_α = 0 (null twistor condition)',
+        'ωᴬ = 0',
+        'πᴬ′ = 0',
+        'Z^α is real'
+      ],
+      answer: 0
+    }
+  ]
+});
+modules.push({
+  id: 'hermitian_norm_null',
+  title: '4. Hermitian Norm Σ = ZαZ_α & Null vs. Non-Null Twistors',
+  controls: [
+    { id: 'reW', type: 'range', label: 'Re ω', min: -3, max: 3, step: 0.05, default: 1 },
+    { id: 'imW', type: 'range', label: 'Im ω', min: -3, max: 3, step: 0.05, default: 0 },
+    { id: 'helicity', type: 'range', label: 'Helicity s', min: 0, max: 3, step: 0.5, default: 1 },
+    { id: 'mode', type: 'select', label: 'View', options: ['Shell', 'Torus', 'Phase'], default: 'Shell' }
+  ],
+  build() {
+    Object.assign(this.state, { reW: 1, imW: 0, helicity: 1, mode: 'Shell' });
+    this.meshes = [];
+    this._buildScene();
+    this._buildChart();
+    this._updateHUD();
+  },
+  _buildScene() {
+    const g = new THREE.Group();
+    // Helicity shell representation - color coded by signature
+    for (let i = 0; i < 3; i++) {
+      const geo = new THREE.TorusGeometry(2, 0.3 + i * 0.2, 16, 48);
+      const mat = new THREE.MeshStandardMaterial({ 
+        color: [0x4488ff, 0xff4444, 0x44ff44][i], 
+        transparent: true, opacity: 0.6 
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.x = (i * Math.PI) / 3;
+      g.add(m);
+      this.meshes.push(m);
+    }
+    content.add(g);
+    this.group = g;
+  },
+  _buildChart() {
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width, h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    // Phase sweep showing Σ = 0 (null condition)
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
+    ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h);
+    ctx.stroke();
+    // Null locus: Σ = 0 curve
+    ctx.strokeStyle = '#ffcc00';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px < w; px++) {
+      const reW = (px / w) * 6 - 3;
+      const imW = ((h - h/2) / (h/2)) * 3;
+      const sigma = reW * reW + imW * imW;
+      const py = h/2 - (sigma / 9) * (h/2);
+      if (px === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // Current point marker
+    const st = this.state;
+    const cx = ((st.reW + 3) / 6) * w;
+    const cy = h/2 - ((st.reW * st.reW + st.imW * st.imW) / 9) * (h/2);
+    ctx.fillStyle = '#ff4444';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+  },
+  _updateHUD() {
+    const st = this.state;
+    const sigma = st.reW * st.reW + st.imW * st.imW;
+    const helicity = st.helicity;
+    setHud(
+      this.title,
+      String.raw`\Sigma = Z_\alpha Z^\alpha = \omega_A \pi^A + \omega_{A'} \pi^{A'} = ${sigma.toFixed(2)}`,
+      [
+        { k: 'Re ω', v: st.reW.toFixed(2) },
+        { k: 'Im ω', v: st.imW.toFixed(2) },
+        { k: 'Helicity s', v: helicity.toFixed(1) },
+        { k: 'Σ', v: sigma.toFixed(2) },
+        { k: 'Type', v: sigma > 0 ? 'PT⁺ (right)' : sigma < 0 ? 'PT⁻ (left)' : 'PN (null)' }
+      ]
+    );
+  },
+  update() {
+    const st = this.state;
+    const sigma = st.reW * st.reW + st.imW * st.imW;
+    // Update mesh colors based on signature
+    for (let i = 0; i < this.meshes.length; i++) {
+      const m = this.meshes[i];
+      const scale = 1 + sigma * 0.1 * (st.helicity / 2);
+      m.scale.set(scale, scale, scale);
+      m.material.opacity = 0.3 + 0.4 * Math.min(1, Math.abs(sigma) / 4);
+    }
+    if (this.group) this.group.rotation.y += 0.005;
+    this._buildChart();
+    this._updateHUD();
+  },
+  tick(dt) {
+    if (this.group) this.group.rotation.y += 0.01 * dt;
+  },
+  lesson: String.raw`
+## Hermitian Norm and Null Twistors
+
+The **Hermitian spinor norm** of a twistor $Z^\alpha = (\omega^A, \pi_{A'})$ in signature $(2,2)$ is:
+
+$$\Sigma = Z_\alpha Z^\alpha = \omega_A \pi^A + \bar\omega_{A'} \bar\pi^{A'}$$
+
+### Classification of Twistors
+
+- **$\Sigma > 0$**: Right-handed (positive-definite), lives in $\mathbb{PT}^+$
+- **$\Sigma < 0$**: Left-handed (negative-definite), lives in $\mathbb{PT}^-$  
+- **$\Sigma = 0$**: **Null twistor** - corresponds to a **light ray** (null geodesic) in compactified Minkowski space $\mathbb{M}$
+
+### Key Properties
+
+1. The null condition $\Sigma = 0$ defines a **real 3-dimensional hypersurface** in $\mathbb{PT} \cong \mathbb{CP}^3$
+2. Non-null twistors ($\Sigma \neq 0$) correspond to **time-like or space-like** separation
+3. The **helicity** $s = \frac{1}{2}\Sigma$ determines the spin content
+4. Penrose's **null flagpole** construction: each null twistor $\leftrightarrow$ a null geodesic in $\mathbb{M}$
+
+### Twistor Diagram
+
+The twistor norm $\Sigma$ partitions projective twistor space into:
+- $\mathbb{PT}^+$: future tube (positive helicity)
+- $\mathbb{PT}^-$: past tube (negative helicity)  
+- $\mathcal{PN}$: null projective twistors (the light cone structure)
+
+The **non-linear graviton** construction uses precisely this null structure to encode self-dual gravitational fields.
+`,
+  quiz: [
+    { q: 'What does Σ = ZαZ^α = 0 signify for a twistor?', options: ['It is a null twistor corresponding to a light ray', 'It has zero helicity', 'It is trivial', 'It lies outside projective twistor space'], answer: 0 },
+    { q: 'In signature (2,2), how many real dimensions does the null condition Σ = 0 define in PT?', options: ['1 real dimension less than PT (a real hypersurface)', '2 real dimensions', 'Full PT', 'Zero dimensions'], answer: 0 },
+    { q: 'What is the helicity of a twistor in terms of its norm?', options: ['s = (1/2)Σ', 's = Σ²', 's = 1/Σ', 's = √Σ'], answer: 0 },
+    { q: 'PT⁺ corresponds to:', options: ['Right-handed (positive helicity) twistors', 'Null twistors', 'Left-handed twistors', 'Euclidean twistors'], answer: 0 }
+  ]
+});
+modules.push({
+  id: 'robinson_congruence',
+  title: '5. The Robinson Congruence & Hopf Fibration (1967)',
+
+  controls: [
+    { id: 'helicity', type: 'range', label: 'Helicity / Twist Parameter', min: 0.1, max: 5.0, step: 0.1, default: 2.0 },
+    { id: 'impact', type: 'range', label: 'Impact Parameter', min: 0.3, max: 3.0, step: 0.1, default: 1.5 },
+    { id: 'numRings', type: 'range', label: 'Number of Rings', min: 3, max: 12, step: 1, default: 7 },
+    { id: 'showHopf', type: 'select', label: 'Hopf Fibration Mode', options: ['Off', 'On'], default: 'Off' },
+    { id: 'showArrows', type: 'check', label: 'Show Twist-Field Arrows (2D)', default: true },
+    { id: 'animSpeed', type: 'range', label: 'Animation Speed', min: 0.1, max: 3.0, step: 0.1, default: 1.0 }
+  ],
+
+  build() {
+    Object.assign(this.state, {
+      helicity: 2.0,
+      impact: 1.5,
+      numRings: 7,
+      showHopf: false,
+      showArrows: true,
+      animSpeed: 1.0,
+      time: 0
+    });
+
+    this.ringGroup = new THREE.Group();
+    this.hopfGroup = new THREE.Group();
+    content.add(this.ringGroup);
+    content.add(this.hopfGroup);
+
+    this.rebuildRings();
+    this.rebuildHopf();
+  },
+
+  rebuildRings() {
+    while (this.ringGroup.children.length) {
+      const c = this.ringGroup.children[0];
+      this.ringGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    }
+
+    const st = this.state;
+    const n = st.numRings;
+    const impact = st.impact;
+    const helicity = st.helicity;
+
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      const hue = 0.55 + 0.35 * (i / n);
+      const color = new THREE.Color().setHSL(hue, 0.85, 0.55);
+
+      const ringGeo = new THREE.TorusGeometry(impact * 0.4, 0.04, 16, 64);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: color,
+        emissive: color,
+        emissiveIntensity: 0.3,
+        metalness: 0.6,
+        roughness: 0.3
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+
+      const cx = Math.cos(t) * impact * 0.8;
+      const cz = Math.sin(t) * impact * 0.8;
+      const cy = (i - n / 2) * 0.35 * helicity * 0.3;
+
+      ring.position.set(cx, cy, cz);
+      ring.userData = { baseT: t, baseY: cy, idx: i };
+      this.ringGroup.add(ring);
+    }
+  },
+
+  rebuildHopf() {
+    while (this.hopfGroup.children.length) {
+      const c = this.hopfGroup.children[0];
+      this.hopfGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+    }
+
+    if (!this.state.showHopf) return;
+
+    const numFibers = 24;
+    for (let f = 0; f < numFibers; f++) {
+      const phi = (f / numFibers) * Math.PI * 2;
+      const theta = 0.3 + (f % 4) * 0.5;
+
+      const points = [];
+      const steps = 80;
+      for (let s = 0; s <= steps; s++) {
+        const chi = (s / steps) * Math.PI * 2;
+        const x = Math.cos(chi) * Math.sin(theta) * Math.cos(phi);
+        const y = Math.sin(chi) * Math.sin(theta) * Math.cos(phi) + Math.cos(theta);
+        const z = Math.sin(theta) * Math.sin(phi);
+
+        const denom = 1.0 + z * 0.3;
+        const px = x / denom * 2.5;
+        const py = y / denom * 2.5;
+        const pz = z / denom * 2.5;
+        points.push(new THREE.Vector3(px, py, pz));
+      }
+
+      const hue = 0.0 + 0.6 * (f / numFibers);
+      const color = new THREE.Color().setHSL(hue, 0.9, 0.6);
+      const curve = new THREE.CatmullRomCurve3(points);
+      const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.02, 8, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: color,
+        emissive: color,
+        emissiveIntensity: 0.5,
+        transparent: true,
+        opacity: 0.7
+      });
+      const tube = new THREE.Mesh(tubeGeo, tubeMat);
+      this.hopfGroup.add(tube);
+    }
+  },
+
+  update() {
+    const st = this.state;
+    const prevHopf = this._lastHopf;
+    this._lastHopf = st.showHopf;
+
+    if (prevHopf !== st.showHopf) {
+      this.rebuildHopf();
+    }
+
+    const prevNum = this._lastNum;
+    const prevHel = this._lastHel;
+    const prevImp = this._lastImp;
+    if (prevNum !== st.numRings || prevHel !== st.helicity || prevImp !== st.impact) {
+      this.rebuildRings();
+    }
+    this._lastNum = st.numRings;
+    this._lastHel = st.helicity;
+    this._lastImp = st.impact;
+
+    const t = st.time;
+    const helicity = st.helicity;
+    const impact = st.impact;
+    const n = st.numRings;
+
+    for (let i = 0; i < this.ringGroup.children.length; i++) {
+      const ring = this.ringGroup.children[i];
+      const ud = ring.userData;
+      const phase = ud.baseT + t * 0.5;
+
+      const twist = Math.sin(phase * helicity * 0.5) * 0.5;
+      ring.rotation.x = twist;
+      ring.rotation.y = phase * 0.3;
+      ring.rotation.z = Math.cos(phase * helicity * 0.3) * 0.3;
+
+      const radialPulse = 1.0 + 0.15 * Math.sin(t * 2 + ud.idx);
+      ring.scale.set(radialPulse, radialPulse, radialPulse);
+
+      const yOsc = ud.baseY + Math.sin(t + ud.baseT * 2) * 0.1 * helicity;
+      ring.position.y = yOsc;
+    }
+
+    this.hopfGroup.rotation.y = t * 0.2;
+
+    this.drawChart();
+
+    const shearVal = (helicity * impact).toFixed(2);
+    const twistVal = helicity.toFixed(1);
+    const impVal = impact.toFixed(1);
+    const linkVal = n;
+
+    setHud(
+      '5. Robinson Congruence & Hopf Fibration',
+      String.raw`F^{\mu\nu}F_{\mu\nu} = 0,\quad \Psi_4 \neq 0,\quad \kappa \neq 0`,
+      [
+        { k: 'Twist (helicity)', v: twistVal },
+        { k: 'Impact parameter', v: impVal },
+        { k: 'Shear × Helicity', v: shearVal },
+        { k: 'Linked rings', v: String(linkVal) }
+      ]
+    );
+  },
+
+  tick(dt) {
+    this.state.time += dt * this.state.animSpeed;
+  },
+
+  drawChart() {
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width;
+    const H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, W, H);
+
+    const st = this.state;
+    const helicity = st.helicity;
+    const impact = st.impact;
+    const t = st.time;
+
+    if (!st.showArrows) {
+      ctx.fillStyle = '#556';
+      ctx.font = '14px monospace';
+      ctx.fillText('Twist-field arrows hidden', 20, H / 2);
+      return;
+    }
+
+    const cx = W / 2;
+    const cy = H / 2;
+    const gridN = 12;
+    const spacing = Math.min(W, H) / (gridN + 2);
+
+    for (let i = 0; i < gridN; i++) {
+      for (let j = 0; j < gridN; j++) {
+        const px = (i - gridN / 2 + 0.5) * spacing + cx;
+        const py = (j - gridN / 2 + 0.5) * spacing + cy;
+
+        const dx = px - cx;
+        const dy = py - cy;
+        const r = Math.sqrt(dx * dx + dy * dy);
+        if (r < 5) continue;
+
+        const angle = Math.atan2(dy, dx);
+        const twistAngle = angle + Math.PI / 2 + helicity * 0.3 * Math.sin(r * 0.05 - t);
+        const mag = Math.min(spacing * 0.4, 8 + helicity * 3 * Math.exp(-r * 0.02));
+
+        const ex = px + Math.cos(twistAngle) * mag;
+        const ey = py + Math.sin(twistAngle) * mag;
+
+        const hue = 0.55 + 0.3 * (r / (gridN * spacing * 0.7));
+        ctx.strokeStyle = `hsl(${hue * 360}, 80%, 60%)`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        const arrowLen = 5;
+        const aAngle = twistAngle;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - arrowLen * Math.cos(aAngle - 0.4), ey - arrowLen * Math.sin(aAngle - 0.4));
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - arrowLen * Math.cos(aAngle + 0.4), ey - arrowLen * Math.sin(aAngle + 0.4));
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#334';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, impact * spacing * 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8af';
+    ctx.font = '12px monospace';
+    ctx.fillText('Twist-field cross-section', 10, 18);
+    ctx.fillText(`helicity=${helicity.toFixed(1)}  impact=${impact.toFixed(1)}`, 10, 34);
+  },
+
+  lesson: String.raw`
+## The Robinson Congruence & Hopf Fibration
+
+### Background
+
+In 1967, **Isabella Robinson** proved a landmark theorem in general relativity:
+a **shear-free null geodesic congruence** in vacuum spacetime must have
+**twisting** (rotational) rays - the congruence is a **Kerr-Schild** solution.
+This is the **Robinson Theorem**.
+
+### The Robinson Theorem
+
+A null geodesic congruence with vanishing shear ($\sigma = 0$) in a vacuum
+spacetime is necessarily a **repeating congruence** with non-zero twist.
+The optical scalars satisfy:
+
+$$\kappa \neq 0 \quad \text{(geodesic)}, \qquad \sigma = 0 \quad \text{(shear-free)}, \qquad \rho \neq 0 \quad \text{(expansion/twist)}$$
+
+The twist $\omega$ is related to the imaginary part of the spin coefficient $\mu$:
+
+$$\omega = \operatorname{Im}(\mu)$$
+
+### The Hopf Fibration Connection
+
+The **Hopf fibration** $S^3 \to S^2$ provides a beautiful geometric realisation.
+Each point on the base sphere $S^2$ corresponds to a **linked circle** (fiber)
+in $S^3$. When stereographically projected into $\mathbb{R}^3$, these fibers
+become a family of **linked toroidal rings** - exactly what we visualise here.
+
+The Hopf map $\pi: S^3 \to S^2$ is given by:
+
+$$\pi(z_1, z_2) = \left(2\bar{z}_1 z_2,\; |z_1|^2 - |z_2|^2\right)$$
+
+where $(z_1, z_2) \in S^3 \subset \mathbb{C}^2$.
+
+### Key Relationships
+
+| Concept | Mathematical Object | Visual |
+|---------|-------------------|--------|
+| Null ray direction | $l^\mu$ (null vector) | Ring orientation |
+| Impact parameter | Distance from axis | Ring radius |
+| Helicity / twist | $\omega = \operatorname{Im}(\mu)$ | Ring rotation |
+| Linked fibers | Hopf pre-images | Linked tori |
+
+### Physical Significance
+
+The Robinson congruence underlies the **Kerr theorem** and the algebraic
+speciality of gravitational radiation. The twisting, linked structure of the
+congruence encodes the **angular momentum** of the gravitational field.
+  `,
+
+  quiz: [
+    {
+      q: 'What does Robinson\'s 1967 theorem state about shear-free null geodesic congruences in vacuum?',
+      options: [
+        'They must have zero twist',
+        'They must be twisting (repeating) congruences',
+        'They must have zero expansion',
+        'They must be parallel rays'
+      ],
+      answer: 1
+    },
+    {
+      q: 'The Hopf fibration maps which space to which?',
+      options: [
+        'S² → S¹',
+        'R³ → R²',
+        'S³ → S²',
+        'T³ → T²'
+      ],
+      answer: 2
+    },
+    {
+      q: 'In the Robinson congruence, the twist ω is related to which spin coefficient?',
+      options: [
+        'Real part of λ',
+        'Imaginary part of μ',
+        'Real part of ν',
+        'Imaginary part of λ'
+      ],
+      answer: 1
+    },
+    {
+      q: 'What geometric object do the Hopf fibers become after stereographic projection to R³?',
+      options: [
+        'Straight parallel lines',
+        'Linked circles (tori)',
+        'Random scattered points',
+        'Concentric spheres'
+      ],
+      answer: 1
+    },
+    {
+      q: 'Increasing the helicity parameter in the visualization causes:',
+      options: [
+        'Rings to shrink to zero size',
+        'Rings to become more twisted/rotated',
+        'The number of rings to decrease',
+        'The congruence to become shear-free trivially'
+      ],
+      answer: 1
+    }
+  ]
+});
+modules.push({
+  id: 'klein_correspondence',
+  title: '6. Complexified Minkowski Space MC & Klein Correspondence',
+  controls: [
+    { id: 'sliceType', type: 'select', label: 'Metric Slice', options: ['Lorentzian (1,3)', 'Euclidean (4,0)', 'Split Signature (2,2)'] },
+    { id: 'morphT', type: 'range', label: 'Slice Morphology', min: 0, max: 1, step: 0.01 },
+    { id: 'pluckerScale', type: 'range', label: 'Plücker Embedding Scale', min: 0.1, max: 3.0, step: 0.05 },
+    { id: 'showQuadric', type: 'check', label: 'Show Klein Quadric Envelope' }
+  ],
+  build() {
+    Object.assign(this.state, { t: 0, slice: 0, scale: 1.0, quadric: false });
+    this.group = new THREE.Group();
+    content.add(this.group);
+    
+    // 3D Interactive Slice Morpher (Representing C4 projections)
+    const geom = new THREE.SphereGeometry(1, 32, 32);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x44aaff, wireframe: true, transparent: true, opacity: 0.5 });
+    this.morpher = new THREE.Mesh(geom, mat);
+    this.group.add(this.morpher);
+    
+    // Plücker Coordinates Representation (Klein Quadric in CP5)
+    const qGeom = new THREE.TorusKnotGeometry(1.5, 0.2, 100, 16);
+    const qMat = new THREE.MeshBasicMaterial({ color: 0xffaa00, wireframe: true });
+    this.quadric = new THREE.Mesh(qGeom, qMat);
+    this.quadric.visible = false;
+    this.group.add(this.quadric);
+    
+    // 2D Chart Setup
+    this.chartCtx = chartEl.getContext('2d');
+  },
+  update() {
+    const st = this.state;
+    const sliceType = document.getElementById('sliceType').value;
+    st.slice = sliceType === 'Lorentzian (1,3)' ? 0 : (sliceType === 'Euclidean (4,0)' ? 1 : 2);
+    st.t = parseFloat(document.getElementById('morphT').value);
+    st.scale = parseFloat(document.getElementById('pluckerScale').value);
+    st.quadric = document.getElementById('showQuadric').checked;
+    
+    // Update 3D visuals
+    this.morpher.scale.set(1 + st.t, 1 - st.t * 0.5, 1 + st.t);
+    this.morpher.material.color.setHex(st.slice === 0 ? 0xff4444 : (st.slice === 1 ? 0x44ff44 : 0x4444ff));
+    this.quadric.visible = st.quadric;
+    this.quadric.scale.setScalar(st.scale);
+    
+    // 2D Metric Signature & Determinant Chart
+    const ctx = this.chartCtx;
+    const w = chartEl.width;
+    const h = chartEl.height;
+    ctx.clearRect(0, 0, w, h);
+    
+    // Draw metric determinant based on slice and morph
+    const det = Math.pow(1 - st.t, 3) * (st.slice === 0 ? -1 : 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px monospace';
+    ctx.fillText(`Signature: ${st.slice === 0 ? '(1,3)' : (st.slice === 1 ? '(4,0)' : '(2,2)')}`, 20, 30);
+    ctx.fillText(`Metric Det: ${det.toFixed(4)}`, 20, 60);
+    
+    // Draw a simple determinant curve
+    ctx.beginPath();
+    ctx.moveTo(0, h/2);
+    for(let x=0; x<w; x++) {
+      const t = x / w;
+      const y = h/2 - Math.sin(t * Math.PI) * h/3 * (st.slice === 0 ? 1 : -1);
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.stroke();
+    
+    setHud(
+      'Complexified Minkowski Space & Klein Correspondence',
+      'X_{\\alpha\\beta} = Z_1^{[\\alpha} Z_2^{\\beta]}',
+      [
+        { k: 'Slice Morphology', v: st.t.toFixed(2) },
+        { k: 'Plücker Scale', v: st.scale.toFixed(2) }
+      ]
+    );
+  },
+  tick(dt) {},
+  lesson: String.raw`
+### Complexified Minkowski Space & Klein Correspondence
+
+**1. Real Slices inside $\mathbb{C}^4$**
+The complexified Minkowski space $\mathbb{M}_{\mathbb{C}}$ can be sliced by real subspaces with different metric signatures. 
+*   **Lorentzian Slice ($\mathbb{R}^{1,3}$):** The standard Minkowski space where time is distinct from space. The metric signature is $(1,3)$ or $(-1,1,1,1)$.
+*   **Euclidean Slice ($\mathbb{R}^4$):** Obtained by Wick rotation ($t \to i\tau$). The metric becomes positive-definite $(4,0)$.
+*   **Split Signature Slice ($\mathbb{R}^{2,2}$):** A real slice where the metric has signature $(2,2)$. This is often relevant for twistors and conformal compactification.
+
+**2. Plücker Coordinates and the Klein Quadric**
+The space of lines in $\mathbb{P}^3$ (which corresponds to MC via the Klein correspondence) is embedded in $\mathbb{CP}^5$ using Plücker coordinates.
+For two spinors $Z_1, Z_2 \in \mathbb{C}^4$, the antisymmetric tensor (bivector) $X$ is given by:
+$$ X^{\alpha\beta} = Z_1^{[\alpha} Z_2^{\beta]} = Z_1^\alpha Z_2^\beta - Z_1^\beta Z_2^\alpha $$
+This bivector satisfies the Plücker relation (the Klein Quadric condition):
+$$ \frac{1}{2} \epsilon_{\alpha\beta\gamma\delta} X^{\alpha\beta} X^{\gamma\delta} = 0 $$
+Or in terms of the determinant of the $4 \times 4$ matrix representation of $X$: $\det(X) = 0$ (for rank-2 bivectors representing lines).
+
+**3. The Klein Correspondence**
+This correspondence maps points in complexified Minkowski space to lines in projective twistor space $\mathbb{PT}$.
+*   A point $x \in \mathbb{M}_{\mathbb{C}}$ corresponds to a line in $\mathbb{PT}$.
+*   The incidence relation in twistor space is $X^{\alpha\beta} \sim x^{\alpha\beta}$ (where $x^{\alpha\beta}$ is the bispinor representation of the point).
+*   The "slice morpher" in this lab visualizes the transition between these real slices within the complex geometry.
+`,
+  quiz: [
+    { 
+      q: 'What is the metric signature of the Euclidean slice obtained via Wick rotation?',
+      options: ['(1,3)', '(4,0)', '(2,2)', '(3,1)'],
+      answer: 1
+    },
+    {
+      q: 'In the Plücker embedding $X^{\alpha\\beta} = Z_1^{[\\alpha} Z_2^{\\beta]}$, what geometric object does a rank-2 decomposable bivector represent?',
+      options: ['A point in $\\mathbb{CP}^5$', 'A line in $\\mathbb{P}^3$', 'A plane in $\\mathbb{R}^4$', 'A sphere in $\\mathbb{C}^4$'],
+      answer: 1
+    },
+    {
+      q: 'What is the condition for the Klein Quadric in terms of the bivector $X$?',
+      options: ['$\\text{Tr}(X) = 0$', '$\\det(X) = 0$', '$X^2 = I$', '$X_{\\alpha}^{\\alpha} = 0$'],
+      answer: 1
+    }
+  ]
+});
+modules.push({
+  id: 'penrose_transform',
+  title: '7. The Penrose Transform & Contour Integrals',
+  controls: [
+    { id: 'spin', type: 'range', min: 0, max: 2, step: 1, value: 1, label: 'Field Spin s' },
+    { id: 'freq', type: 'range', min: 0.5, max: 4, step: 0.1, value: 2, label: 'Frequency ω' },
+    { id: 'poleR', type: 'range', min: 0.3, max: 2, step: 0.05, value: 1, label: 'Pole Radius' },
+    { id: 'contourR', type: 'range', min: 0.2, max: 2.5, step: 0.05, value: 1.2, label: 'Contour Radius' },
+    { id: 'showPole', type: 'check', value: true, label: 'Show Pole' }
+  ],
+  build() {
+    Object.assign(this.state, { spin: 1, freq: 2, poleR: 1, contourR: 1.2, showPole: true });
+    this.meshes = [];
+    const g = new THREE.Group();
+    for (let s = 0; s <= 2; s++) {
+      const geo = new THREE.SphereGeometry(0.3 + s * 0.15, 16, 16);
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.6 - s * 0.2, 0.8, 0.5), wireframe: true });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set((s - 1) * 2.5, 0, 0);
+      m.userData = { spin: s };
+      g.add(m);
+      this.meshes.push(m);
+    }
+    content.add(g);
+    this.group = g;
+  },
+  update() {
+    const st = this.state;
+    this.state.spin = parseInt(document.getElementById('spin').value);
+    this.state.freq = parseFloat(document.getElementById('freq').value);
+    this.state.poleR = parseFloat(document.getElementById('poleR').value);
+    this.state.contourR = parseFloat(document.getElementById('contourR').value);
+    this.state.showPole = document.getElementById('showPole').checked;
+    const s = this.state.spin;
+    this.meshes.forEach((m, i) => {
+      m.visible = (i === s);
+      m.rotation.y += 0.01;
+      m.rotation.x += 0.005;
+    });
+    const { freq, contourR, poleR, showPole } = this.state;
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, sc = Math.min(W, H) * 0.3;
+    ctx.strokeStyle = '#333';
+    ctx.beginPath(); ctx.moveTo(cx - sc * 2, cy); ctx.lineTo(cx + sc * 2, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy - sc * 2); ctx.lineTo(cx, cy + sc * 2); ctx.stroke();
+    ctx.strokeStyle = '#ff4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, contourR * sc, 0, Math.PI * 2); ctx.stroke();
+    if (showPole) {
+      const px = cx + poleR * sc * Math.cos(performance.now() * 0.001);
+      const py = cy + poleR * sc * Math.sin(performance.now() * 0.001);
+      ctx.fillStyle = '#ffcc00';
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffcc00';
+      ctx.beginPath(); ctx.moveTo(px - 8, py - 8); ctx.lineTo(px + 8, py + 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px + 8, py - 8); ctx.lineTo(px - 8, py + 8); ctx.stroke();
+    }
+    ctx.fillStyle = '#7fd1ff';
+    ctx.font = '14px monospace';
+    const res = contourR > poleR ? 1 : 0;
+    ctx.fillText(`Contour encloses pole: ${res ? 'Yes → Res=1' : 'No → Res=0'}`, 10, 20);
+    ctx.fillText(`Spin s=${s} → Helicity field φ_{A'B'...}`, 10, 40);
+    const waveY = H * 0.75;
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const v = Math.sin(freq * (x / W) * 6 * Math.PI + performance.now() * 0.002) / (1 + s);
+      if (x === 0) ctx.moveTo(x, waveY + v * H * 0.15);
+      else ctx.lineTo(x, waveY + v * H * 0.15);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#aaa';
+    ctx.fillText(`Field amplitude ∝ 1/(1+s)`, 10, waveY - 20);
+    setHud(this.title,
+      `\\oint f(Z)\\,\\pi_{A'}\\,d\\pi^{A'} \\;\\longrightarrow\\; \\phi_{A'B'\\cdots} \\in \\ker(\\Box)`,
+      [
+        { k: 'Spin s', v: `${s}` },
+        { k: 'ω', v: `${freq.toFixed(1)}` },
+        { k: 'Residue', v: res ? '1' : '0' }
+      ]);
+  },
+  tick(dt) {
+    this.meshes.forEach(m => { m.rotation.y += dt * 0.5; });
+  },
+  lesson: String.raw`
+## The Penrose Transform
+
+The **Penrose Transform** establishes a correspondence between sheaf cohomology classes on the positive twistor space and massless free field equations in Minkowski spacetime.
+
+### Core Mapping
+
+$$H^1(\mathbb{PT}^+, \mathcal{O}(-2s-2)) \xrightarrow{\text{Penrose}} \{ \phi_{A'B'\cdots} : \Box\,\phi = 0 \}$$
+
+A cohomology class represented by a holomorphic function $f(Z)$ on projective twistor space maps to a massless field of helicity $h$ via:
+
+$$\phi_{A'B'\cdots L'}(x) = \frac{1}{2\pi i}\oint f(Z)\,\pi_{A'}\pi_{B'}\cdots\pi_{L'}\,d\pi^{A'}\wedge d\pi^{B'}\cdots$$
+
+### Spin Correspondence
+
+| Spin $s$ | Field | Equation |
+|-----------|-------|----------|
+| 0 | Scalar $\phi$ | $\Box\phi = 0$ |
+| 1 | Maxwell $F_{ab}$ | $\partial^a F_{ab} = 0$ |
+| 2 | Graviton $h_{ab}$ | Linearized Einstein |
+
+### Contour Integral & Residues
+
+The holomorphic contour integral picks up residues at poles. When the contour encloses a pole, the residue theorem gives a non-trivial field value. When the contour does not enclose any pole, the integral vanishes by Cauchy's theorem.
+
+The **pole radius** controls where singularities sit in the complex $\pi$-plane. The **contour radius** determines whether poles are enclosed, directly controlling whether the resulting field is non-zero.
+`,
+  quiz: [
+    { q: 'What cohomology group does the Penrose transform map from?', options: ['H^0(PT+, O(-2s-2))', 'H^1(PT+, O(-2s-2))', 'H^2(PT+, O(-2s-2))', 'H^1(PT-, O(-2s-2))'], answer: 1 },
+    { q: 'For spin-1 (Maxwell), what is the twistor bundle O(n)?', options: ['O(-2)', 'O(-4)', 'O(-6)', 'O(-3)'], answer: 1 },
+    { q: 'What happens to the contour integral when no pole is enclosed?', options: ['Diverges', 'Returns maximum', 'Vanishes by Cauchy theorem', 'Gives imaginary result'], answer: 2 },
+    { q: 'What equation does a spin-0 Penrose transform field satisfy?', options: ['Klein-Gordon with mass', 'Dirac equation', 'Laplace equation in 4D', 'Wave equation □φ=0'], answer: 3 }
+  ]
+});
+modules.push({
+  id: 'ward_yang_mills',
+  title: '8. Ward Construction & Self-Dual Yang-Mills Instantons (1977)',
+
+  controls: [
+    { id: 'rho', type: 'range', label: 'Instanton Size ρ', min: 0.1, max: 2.0, step: 0.05, default: 0.8 },
+    { id: 'projAngle', type: 'range', label: 'Projection Angle θ', min: 0, max: 3.14159, step: 0.01, default: 0.5 },
+    { id: 'winding', type: 'select', label: 'Topological Charge k', options: ['k = 1', 'k = 2', 'k = -1'], default: 'k = 1' },
+    { id: 'showPatch', type: 'check', label: 'Show Patching Transition', default: false },
+    { id: 'showFieldLines', type: 'check', label: 'Show Field Lines', default: true }
+  ],
+
+  build() {
+    Object.assign(this.state, {
+      rho: 0.8,
+      projAngle: 0.5,
+      winding: 1,
+      showPatch: false,
+      showFieldLines: true,
+      time: 0,
+      instantonMesh: null,
+      fieldLinesGroup: null
+    });
+
+    this.buildScene();
+    this.buildChart();
+    this.updateHUD();
+  },
+
+  buildScene() {
+    content.clear();
+    this.createInstantonSurface();
+    if (this.state.showFieldLines) {
+      this.createFieldLines();
+    }
+  },
+
+  createInstantonSurface() {
+    const { rho, projAngle } = this.state;
+    const segments = 64;
+    const geometry = new THREE.BufferGeometry();
+    const vertices = [];
+    const colors = [];
+
+    // BPST instanton profile visualization
+    // R^4 embedded as S^3 with stereographic projection
+    for (let i = 0; i <= segments; i++) {
+      const u = (i / segments) * Math.PI;
+      for (let j = 0; j <= segments; j++) {
+        const v = (j / segments) * Math.PI * 2;
+
+        // Instanton density profile: ρ^4 / ((x^2 + ρ^2)^2)
+        const r = Math.sin(u);
+        const x = r * Math.cos(v);
+        const y = r * Math.sin(v);
+        const z = Math.cos(u);
+
+        // Apply projection with angle parameter
+        const projX = x * Math.cos(projAngle) - z * Math.sin(projAngle);
+        const projZ = x * Math.sin(projAngle) + z * Math.cos(projAngle);
+
+        // Instanton profile modulation
+        const dist = Math.sqrt(x * x + y * y + (z - 1) * (z - 1));
+        const density = Math.pow(rho, 4) / (Math.pow(dist, 2) + Math.pow(rho, 2));
+
+        const scale = 1.0 + 0.3 * density;
+
+        vertices.push(projX * scale, y * scale, projZ * scale);
+
+        // Color based on field strength
+        const intensity = Math.min(1.0, density * 0.5);
+        colors.push(0.3 + 0.7 * intensity, 0.5 + 0.3 * (1 - intensity), 0.8 - 0.5 * intensity);
+      }
+    }
+
+    // Create indexed geometry
+    const indices = [];
+    for (let i = 0; i < segments; i++) {
+      for (let j = 0; j < segments; j++) {
+        const a = i * (segments + 1) + j;
+        const b = i * (segments + 1) + j + 1;
+        const c = (i + 1) * (segments + 1) + j;
+        const d = (i + 1) * (segments + 1) + j + 1;
+        indices.push(a, c, b);
+        indices.push(b, c, d);
+      }
+    }
+
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    const material = new THREE.MeshPhongMaterial({
+      vertexColors: true,
+      shininess: 30,
+      side: THREE.DoubleSide
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    content.add(mesh);
+    this.state.instantonMesh = mesh;
+  },
+
+  createFieldLines() {
+    const { rho } = this.state;
+    const fieldGroup = new THREE.Group();
+
+    // Field lines showing self-dual structure
+    const numLines = 12;
+    for (let i = 0; i < numLines; i++) {
+      const angle = (i / numLines) * Math.PI * 2;
+      const points = [];
+
+      for (let t = 0; t <= 50; t++) {
+        const s = (t / 50) * 2 - 1;
+        const r = rho * Math.sqrt(1 - s * s * 0.5);
+        const x = r * Math.cos(angle + s * 0.5);
+        const y = r * Math.sin(angle + s * 0.5);
+        const z = s * 1.5;
+
+        points.push(new THREE.Vector3(x, y, z));
+      }
+
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const material = new THREE.LineBasicMaterial({
+        color: 0x7fd1ff,
+        transparent: true,
+        opacity: 0.6
+      });
+      const line = new THREE.Line(geometry, material);
+      fieldGroup.add(line);
+    }
+
+    content.add(fieldGroup);
+    this.state.fieldLinesGroup = fieldGroup;
+  },
+
+  buildChart() {
+    const ctx = chartEl.getContext('2d');
+    const w = chartEl.width;
+    const h = chartEl.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (this.state.showPatch) {
+      this.drawPatchingDiagram(ctx, w, h);
+    } else {
+      this.drawInstantonProfile(ctx, w, h);
+    }
+  },
+
+  drawInstantonProfile(ctx, w, h) {
+    const { rho } = this.state;
+    const cx = w / 2;
+    const cy = h / 2;
+
+    // Background
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, w, h);
+
+    // Draw field strength profile |F(r)| = ρ²/(r² + ρ²)²
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+
+    for (let px = 0; px < w; px++) {
+      const r = (px / w) * 5;
+      const fieldStrength = Math.pow(rho, 4) / Math.pow(r * r + rho * rho, 2);
+      const y = cy - fieldStrength * h * 0.4;
+
+      if (px === 0) {
+        ctx.moveTo(px, y);
+      } else {
+        ctx.lineTo(px, y);
+      }
+    }
+    ctx.stroke();
+
+    // Mark ρ
+    const rhoX = (rho / 5) * w;
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(rhoX, 0);
+    ctx.lineTo(rhoX, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Labels
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '12px monospace';
+    ctx.fillText('|F(r)| = ρ⁴/(r² + ρ²)²', 10, 20);
+    ctx.fillText(`ρ = ${rho.toFixed(2)}`, rhoX + 5, 35);
+  },
+
+  drawPatchingDiagram(ctx, w, h) {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.3;
+
+    // Draw two overlapping circles representing the Riemann sphere charts
+    // North chart U_N and South chart U_S
+
+    // North chart
+    ctx.strokeStyle = '#7fd1ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx - radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // South chart
+    ctx.strokeStyle = '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(cx + radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Overlap region (transition)
+    ctx.fillStyle = 'rgba(127, 209, 255, 0.2)';
+    ctx.beginPath();
+    ctx.arc(cx - radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 107, 107, 0.2)';
+    ctx.beginPath();
+    ctx.arc(cx + radius * 0.3, cy, radius * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Labels
+    ctx.fillStyle = '#7fd1ff';
+    ctx.font = '14px monospace';
+    ctx.fillText('U_N (North)', cx - radius * 0.3 - 30, cy - radius * 0.7 - 10);
+
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillText('U_S (South)', cx + radius * 0.3 - 30, cy - radius * 0.7 - 10);
+
+    // Transition function visualization
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '11px monospace';
+    ctx.fillText('Transition: g_{NS}(λ) ∈ GL(k, O*(2))', 10, h - 40);
+    ctx.fillText(`Winding: k = ${this.state.winding}`, 10, h - 20);
+  },
+
+  updateHUD() {
+    const { rho, winding } = this.state;
+    const action = Math.abs(winding) * 8 * Math.pow(Math.PI / 2, 2);
+
+    setHud(
+      '8. Ward Construction & Self-Dual Yang-Mills Instantons',
+      'F_{\\mu\\nu} = \\star F_{\\mu\\nu} \\quad \\Rightarrow \\quad S = \\frac{8\\pi^2 |k|}{g^2}',
+      [
+        { k: 'Instanton size ρ', v: rho.toFixed(2) },
+        { k: 'Topological charge k', v: winding.toString() },
+        { k: 'Action S', v: action.toFixed(2) },
+        { k: '\'t Hooft index', v: (4 * Math.abs(winding)).toString() }
+      ]
+    );
+  },
+
+  update() {
+    const st = this.state;
+
+    // Rebuild scene when parameters change
+    this.buildScene();
+    this.buildChart();
+    this.updateHUD();
+  },
+
+  tick(dt) {
+    this.state.time += dt;
+
+    // Gentle rotation for visual interest
+    if (this.state.instantonMesh) {
+      this.state.instantonMesh.rotation.y += dt * 0.2;
+    }
+
+    if (this.state.fieldLinesGroup) {
+      this.state.fieldLinesGroup.rotation.y += dt * 0.15;
+    }
+  },
+
+  lesson: String.raw`
+# Ward Construction & Self-Dual Yang-Mills Instantons
+
+## Historical Context (1975-1977)
+
+Belavin, Polyakov, Schwarz & Tyupkin (1975) discovered instanton solutions in SU(2) Yang-Mills theory. 
+Ward (1977) developed an elegant algebraic construction using holomorphic vector bundles.
+
+## The Ward Correspondence
+
+The **Ward correspondence** establishes a bijection between:
+1. Self-dual gauge fields on $\mathbb{R}^4$ (modulo gauge transformations)
+2. Holomorphic rank-2 vector bundles over $\mathbb{CP}^3$ (with appropriate triviality conditions)
+
+## Self-Duality Condition
+
+A gauge field is **self-dual** when:
+$$F_{\mu\nu} = \star F_{\mu\nu}$$
+
+where $\star$ is the Hodge dual. This implies the anti-self-dual condition $F = -*F$ has solutions with:
+$$S_E = \frac{8\pi^2 |k|}{g^2}$$
+
+where $k$ is the topological winding number (Pontryagin index).
+
+## The BPST Instanton
+
+The **Babelon-Perk-Schwarz-Tyupkin** instanton (often called BPST) has profile:
+
+$$A_\mu(x) = \frac{\rho^2}{x^2 + \rho^2} \cdot g^{-1} \partial_\mu g$$
+
+where $\rho$ is the instanton size modulus and $g \in SU(2)$ parametrizes position in conformal compactification.
+
+The field strength falls off as:
+$$|F(x)| \sim \frac{\rho^4}{(x^2 + \rho^2)^2}$$
+
+## Moduli Space
+
+For $SU(2)$ instantons with charge $k=1$, the moduli space $\mathcal{M}_1$ is **5-dimensional**:
+- 4 parameters: position $x_0^\mu \in \mathbb{R}^4$
+- 1 parameter: size $\rho > 0$
+
+This is precisely $\mathbb{R}^4 \times \mathbb{R}^+ \cong C(\mathbb{S}^3)/\mathbb{Z}_2$.
+
+## Holomorphic Construction (Ward's Method)
+
+Given a self-dual connection $A$, one constructs a holomorphic bundle via the **Penrose-Ward transform**:
+
+1. Compactify $\mathbb{R}^4 \cup \{\infty\} \cong S^4 \subset \mathbb{CP}^3$
+2. For each line $\ell \cong \mathbb{CP}^1 \hookrightarrow \mathbb{CP}^3$, pull back the connection
+3. Solve the associated linear system to get a holomorphic bundle $E \to \mathbb{CP}^1$
+4. The family $\{E_\ell\}$ parametrizes a bundle on $\mathbb{CP}^3$
+
+## Transition Function on the Riemann Sphere
+
+On the overlap $U_N \cap U_S \cong \mathbb{C}^*$, the bundle is described by:
+
+$$g_{NS}(\lambda) = \begin{pmatrix} \lambda^{k} & 0 \\ 0 & \lambda^{-k} \end{pmatrix}$$
+
+where $\lambda$ is the transition coordinate and $k$ is the topological charge.
+
+## Physical Significance
+
+Instantons mediate **tunneling between topologically distinct vacua** in Yang-Mills theory. The $\theta$-vacuum structure:
+
+$$|\theta\rangle = \sum_{k} e^{ik\theta} |k\rangle$$
+
+leads to the strong CP problem and non-perturbative effects in QCD.
+
+## Key References
+
+- Belavin, Polyakov, Schwarz, Tyupkin (1975): Pseudoparticle solutions
+- Ward (1977): Self-dual Yang-Mills and holomorphic bundles
+- Atiyah, Hitchin, Singer (1978): Index theorem and deformations
+- Manin (1977): Yang-Mills equations as inverse scattering problem
+`,
+
+  quiz: [
+    {
+      q: 'What is the dimension of the moduli space of charge-1 SU(2) instantons?',
+      options: ['4', '5', '6', '8'],
+      answer: 1
+    },
+    {
+      q: 'The Ward correspondence relates self-dual gauge fields to:',
+      options: [
+        'Harmonic maps on S²',
+        'Holomorphic bundles on CP³',
+        'Integrable systems in 1+1D',
+        'Conformal field theories in 2D'
+      ],
+      answer: 1
+    },
+    {
+      q: 'The BPST instanton field strength profile falls off as:',
+      options: [
+        '1/r²',
+        '1/r⁴',
+        'ρ⁴/(r² + ρ²)²',
+        'exp(-mr)'
+      ],
+      answer: 2
+    },
+    {
+      q: 'The topological charge k in the transition function g_NS(λ) = diag(λᵏ, λ⁻ᵏ) represents:',
+      options: [
+        'The instanton size',
+        'The winding number (Pontryagin index)',
+        'The gauge coupling constant',
+        'The conformal weight'
+      ],
+      answer: 1
+    },
+    {
+      q: 'Instantons in Yang-Mills theory are responsible for:',
+      options: [
+        'Perturbative scattering amplitudes',
+        'Tunneling between topological vacua',
+        'Confinement of quarks',
+        'Asymptotic freedom'
+      ],
+      answer: 1
+    }
+  ]
+});
+modules.push({
+  id: 'twistor_strings_mhv',
+  title: '9. Witten\'s Twistor String Theory & MHV Amplitudes (2003)',
+  controls: [
+    { id: 'n', type: 'range', label: 'Number of Gluons (n)', min: 3, max: 8, step: 1, default: 5 },
+    { id: 'helicity', type: 'select', label: 'Helicity Configuration', options: ['MHV (2⁻, rest +)', 'All Plus', 'All Minus'], default: 'MHV (2⁻, rest +)' },
+    { id: 'showLine', type: 'check', label: 'Show Twistor Line', default: true },
+    { id: 'showHeatmap', type: 'check', label: 'Show Amplitude Heatmap', default: true },
+    { id: 'twistAngle', type: 'range', label: 'Twistor Space Rotation', min: 0, max: 6.28, step: 0.01, default: 0.5 },
+    { id: 'spinorScale', type: 'range', label: 'Spinor Bracket Scale', min: 0.1, max: 3.0, step: 0.05, default: 1.0 }
+  ],
+  build() {
+    Object.assign(this.state, {
+      n: 5,
+      helicity: 'MHV (2⁻, rest +)',
+      showLine: true,
+      showHeatmap: true,
+      twistAngle: 0.5,
+      spinorScale: 1.0,
+      time: 0,
+      twistorPoints: [],
+      linePoints: [],
+      amplitudeData: [],
+      built: false
+    });
+    this._buildScene();
+  },
+  _buildScene() {
+    const st = this.state;
+    const n = st.n;
+
+    // Generate twistor space points for n gluons
+    st.twistorPoints = [];
+    for (let i = 0; i < n; i++) {
+      const theta = (2 * Math.PI * i) / n + st.twistAngle;
+      const r = 2.5;
+      const z = 0.8 * Math.sin(theta * 2);
+      st.twistorPoints.push(new THREE.Vector3(
+        r * Math.cos(theta),
+        r * Math.sin(theta),
+        z
+      ));
+    }
+
+    // Build 3D twistor lines and points
+    const group = new THREE.Group();
+    group.name = 'twistorGroup';
+
+    // Twistor space points (supertwistor representation)
+    for (let i = 0; i < n; i++) {
+      const p = st.twistorPoints[i];
+      const hue = i / n;
+      const col = new THREE.Color().setHSL(hue, 0.9, 0.6);
+
+      const sphereGeo = new THREE.SphereGeometry(0.15, 16, 16);
+      const sphereMat = new THREE.MeshPhongMaterial({
+        color: col,
+        emissive: col.clone().multiplyScalar(0.3),
+        shininess: 80
+      });
+      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+      sphere.position.copy(p);
+      group.add(sphere);
+
+      // Label ring
+      const ringGeo = new THREE.TorusGeometry(0.25, 0.03, 8, 32);
+      const ringMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.copy(p);
+      ring.lookAt(new THREE.Vector3(0, 0, 0));
+      group.add(ring);
+    }
+
+    // Twistor line connecting points (collinearity in twistor space)
+    if (st.showLine) {
+      const linePoints = [];
+      for (let t = -0.5; t <= 1.5; t += 0.01) {
+        const idx = t * (n - 1);
+        const i0 = Math.max(0, Math.min(n - 1, Math.floor(idx)));
+        const i1 = Math.max(0, Math.min(n - 1, Math.ceil(idx)));
+        const frac = idx - i0;
+        const p = new THREE.Vector3().lerpVectors(st.twistorPoints[i0], st.twistorPoints[i1], frac);
+        linePoints.push(p);
+      }
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x7fd1ff, linewidth: 2, transparent: true, opacity: 0.8 });
+      const line = new THREE.Line(lineGeo, lineMat);
+      group.add(line);
+
+      // Glow line
+      const glowGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
+      const glowMat = new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.3 });
+      const glowLine = new THREE.Line(glowGeo, glowMat);
+      group.add(glowLine);
+    }
+
+    // Twistor space axes
+    const axesMat = new THREE.LineBasicMaterial({ color: 0x444466, transparent: true, opacity: 0.4 });
+    const axLen = 4;
+    const axX = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-axLen,0,0), new THREE.Vector3(axLen,0,0)]);
+    group.add(new THREE.Line(axX, axesMat));
+    const axY = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-axLen,0), new THREE.Vector3(0,axLen,0)]);
+    group.add(new THREE.Line(axY, axesMat));
+    const axZ = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,-axLen), new THREE.Vector3(0,0,axLen)]);
+    group.add(new THREE.Line(axZ, axesMat));
+
+    // CP³|₄ lattice hint
+    const latticeGeo = new THREE.BoxGeometry(6, 6, 6);
+    const latticeMat = new THREE.MeshBasicMaterial({
+      color: 0x223355,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.15
+    });
+    const lattice = new THREE.Mesh(latticeGeo, latticeMat);
+    group.add(lattice);
+
+    content.add(group);
+
+    // Build 2D heatmap
+    this._buildHeatmap();
+    st.built = true;
+  },
+
+  _buildHeatmap() {
+    const st = this.state;
+    const n = st.n;
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width;
+    const H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Compute amplitude matrix
+    const scale = st.spinorScale;
+    const margin = 60;
+    const plotW = W - 2 * margin;
+    const plotH = H - 2 * margin;
+    const cellW = plotW / n;
+    const cellH = plotH / n;
+
+    // Generate spinor bracket values
+    const brackets = [];
+    for (let i = 0; i < n; i++) {
+      brackets.push([]);
+      for (let j = 0; j < n; j++) {
+        const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
+        const angle_j = (2 * Math.PI * j) / n + st.twistAngle;
+        const dTheta = angle_j - angle_i;
+        const val = scale * Math.sin(dTheta / 2) * Math.cos(dTheta / 2) * 2;
+        brackets[i][j] = val;
+      }
+    }
+
+    // Draw heatmap cells
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const x = margin + j * cellW;
+        const y = margin + i * cellH;
+        const val = brackets[i][j];
+        const absVal = Math.abs(val);
+
+        let r, g, b;
+        if (i === j) {
+          r = 20; g = 20; b = 40;
+        } else if (val > 0) {
+          const intensity = Math.min(1, absVal / 2);
+          r = Math.floor(20 + 200 * intensity);
+          g = Math.floor(20 + 50 * intensity);
+          b = Math.floor(40 + 80 * (1 - intensity));
+        } else {
+          const intensity = Math.min(1, absVal / 2);
+          r = Math.floor(20 + 40 * (1 - intensity));
+          g = Math.floor(20 + 80 * intensity);
+          b = Math.floor(40 + 200 * intensity);
+        }
+
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(x, y, cellW - 1, cellH - 1);
+
+        // Value text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const displayVal = i === j ? '0' : val.toFixed(2);
+        ctx.fillText(displayVal, x + cellW / 2, y + cellH / 2);
+      }
+    }
+
+    // Axis labels
+    ctx.fillStyle = '#aabbcc';
+    ctx.font = '13px monospace';
+    for (let i = 0; i < n; i++) {
+      ctx.textAlign = 'center';
+      ctx.fillText(`λ${i + 1}`, margin + i * cellW + cellW / 2, margin - 15);
+      ctx.textAlign = 'right';
+      ctx.fillText(`λ${i + 1}`, margin - 10, margin + i * cellH + cellH / 2);
+    }
+
+    // Title
+    ctx.fillStyle = '#7fd1ff';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Spinor-Bracket Matrix ⟨ij⟩', W / 2, 20);
+
+    // Parke-Taylor denominator product
+    let ptDenom = 1;
+    for (let i = 0; i < n; i++) {
+      ptDenom *= brackets[i][(i + 1) % n];
+    }
+    const ptNumer = Math.pow(brackets[0][1], 4);
+    const ptVal = Math.abs(ptNumer / ptDenom);
+
+    ctx.fillStyle = '#ffcc44';
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Parke-Taylor |A_n| = ${ptVal.toExponential(3)}`, margin, H - 15);
+  },
+
+  update() {
+    const st = this.state;
+    st.time += 0.016;
+
+    // Rebuild 3D scene
+    const oldGroup = content.getObjectByName('twistorGroup');
+    if (oldGroup) content.remove(oldGroup);
+    this._buildScene();
+
+    // Update HUD
+    const n = st.n;
+    const scale = st.spinorScale;
+
+    // Compute Parke-Taylor amplitude
+    let ptDenom = 1;
+    for (let i = 0; i < n; i++) {
+      const angle_i = (2 * Math.PI * i) / n + st.twistAngle;
+      const angle_j = (2 * Math.PI * ((i + 1) % n)) / n + st.twistAngle;
+      const dTheta = angle_j - angle_i;
+      ptDenom *= scale * 2 * Math.sin(dTheta / 2) * Math.cos(dTheta / 2);
+    }
+    const angle_0 = st.twistAngle;
+    const angle_1 = (2 * Math.PI) / n + st.twistAngle;
+    const dTheta01 = angle_1 - angle_0;
+    const ptNumer = Math.pow(scale * 2 * Math.sin(dTheta01 / 2) * Math.cos(dTheta01 / 2), 4);
+    const ptVal = Math.abs(ptNumer / ptDenom);
+
+    setHud(
+      this.title,
+      'A_n^{\\text{MHV}} = \\frac{\\langle ij \\rangle^4}{\\langle 12 \\rangle \\langle 23 \\rangle \\cdots \\langle n1 \\rangle}',
+      [
+        { k: 'n', v: `${n}-gluon` },
+        { k: '|A_n^{MHV}|', v: ptVal.toExponential(4) },
+        { k: 'Twistor Space', v: 'CP^{3|4}' },
+        { k: 'Feynman Diagrams', v: `~${Math.floor(Math.pow(2, n))}+` },
+        { k: 'Parke-Taylor Terms', v: '1 formula' }
+      ]
+    );
+  },
+
+  tick(dt) {
+    // Gentle rotation of the twistor group
+    const group = content.getObjectByName('twistorGroup');
+    if (group) {
+      group.rotation.y += dt * 0.15;
+      group.rotation.x = Math.sin(this.state.time * 0.3) * 0.1;
+    }
+  },
+
+  lesson: String.raw`
+# Witten's Twistor String Theory & MHV Amplitudes (2003)
+
+## The Problem: Feynman Diagram Explosion
+
+Computing scattering amplitudes in $\mathcal{N}=4$ super Yang-Mills theory via Feynman diagrams is notoriously difficult. For $n$ external gluons, the number of diagrams grows factorially - for $n=6$ gluons at one loop, one faces thousands of diagrams with intricate cancellations.
+
+## The Parke-Taylor Formula (1986)
+
+Parke and Taylor discovered that the **Maximally Helicity Violating (MHV)** amplitude - where exactly two gluons have negative helicity and the rest have positive helicity - collapses to a remarkably simple expression:
+
+$$A_n^{\text{MHV}}(1^+, 2^+, \ldots, i^-, \ldots, j^-, \ldots, n^+) = \frac{\langle ij \rangle^4}{\langle 12 \rangle \langle 23 \rangle \cdots \langle n1 \rangle}$$
+
+Here $\langle ij \rangle = \epsilon_{\alpha\beta}\lambda_i^\alpha \lambda_j^\beta$ is the **spinor-helicity bracket** - the antisymmetric inner product of two Weyl spinors.
+
+## Twistor Space
+
+A **twistor** $Z^I = (\lambda_\alpha, \mu^{\dot\alpha})$ lives in $\mathbb{CP}^{3|4}$ (supertwistor space). The key insight is:
+
+- **Momentum twistors**: $p_{\alpha\dot\alpha} = \lambda_\alpha \tilde\lambda_{\dot\alpha}$
+- **Collinearity condition**: Points are collinear in twistor space $\Leftrightarrow$ momenta satisfy momentum conservation
+- The MHV amplitude is supported on a **line** in twistor space
+
+## Witten's Twistor String Theory (2003)
+
+Edward Witten proposed that $\mathcal{N}=4$ SYM amplitudes arise from a **topological string theory** in supertwistor space $\mathbb{CP}^{3|4}$. The scattering amplitude becomes a correlation function of vertex operators:
+
+$$\mathcal{A}_n = \oint \frac{d^{4|4}Z_0 \, d^{4|4}\sigma_i}{\text{vol}} \prod_i \exp(\Phi_i)$$
+
+where the integrand localizes on holomorphic curves in twistor space. The MHV amplitude emerges as the degree-1 (line) contribution.
+
+## Why This Matters
+
+The twistor string approach reveals:
+1. **Simplicity**: What requires hundreds of Feynman diagrams reduces to one formula
+2. **Geometry**: The amplitudes have deep holomorphic structure in twistor space
+3. **Unification**: Gauge theory amplitudes connect to string theory, gravity, and integrability
+4. **Modern Amplitudes Program**: This work seeded the amplituhedron, positive Grassmannian, and on-shell methods
+
+## The Spinor-Bracket Heatmap
+
+The 2D heatmap shows the matrix of spinor brackets $\langle ij \rangle$ for $n$ gluons. The Parke-Taylor formula uses specific entries: the numerator $\langle ij \rangle^4$ for the two negative-helicity gluons, and the cyclic product of adjacent brackets in the denominator.
+`,
+
+  quiz: [
+    {
+      q: 'What is the Parke-Taylor formula for the MHV gluon amplitude?',
+      options: [
+        'A_n = ⟨ij⟩⁴ / (⟨12⟩⟨23⟩⋯⟨n1⟩)',
+        'A_n = ⟨ij⟩² / (⟨12⟩⟨23⟩⋯⟨n1⟩)',
+        'A_n = s / (t − u)',
+        'A_n = ⟨ij⟩⁴ / (s₁₂s₂₃⋯sₙ₁)'
+      ],
+      answer: 0
+    },
+    {
+      q: 'In which twistor space does Witten\'s twistor string theory live?',
+      options: [
+        'CP²',
+        'CP³|4 (supertwistor space)',
+        'CP⁵',
+        'CP¹ × CP¹'
+      ],
+      answer: 1
+    },
+    {
+      q: 'What does "MHV" stand for in the context of scattering amplitudes?',
+      options: [
+        'Massive Helicity Vector',
+        'Maximally Helicity Violating',
+        'Minimal Higgs Vertex',
+        'Multi-Hadron Vacuum'
+      ],
+      answer: 1
+    },
+    {
+      q: 'What is the spinor bracket ⟨ij⟩ physically?',
+      options: [
+        'The mass of gluon i',
+        'The antisymmetric inner product of two left-handed Weyl spinors λᵢ and λⱼ',
+        'The coupling constant',
+        'The Fourier transform of the wavefunction'
+      ],
+      answer: 1
+    },
+    {
+      q: 'How does the twistor string approach simplify the computation of MHV amplitudes?',
+      options: [
+        'It eliminates all quantum corrections',
+        'It replaces hundreds of Feynman diagrams with a single holomorphic formula in twistor space',
+        'It makes the theory non-renormalizable',
+        'It requires no external gluons'
+      ],
+      answer: 1
+    }
+  ]
+});
+modules.push({
+  id: 'amplituhedron_capstone',
+  title: '10. Modern Frontier: Amplituhedron, Celestial Holography & Capstone (2013–2026)',
+  controls: [
+    { id: 'k', type: 'range', min: 2, max: 4, step: 1, value: 3, label: 'Grassmannian k' },
+    { id: 'n', type: 'range', min: 4, max: 8, step: 1, value: 6, label: 'External particles n' },
+    { id: 'twist', type: 'range', min: 0, max: 1, step: 0.01, value: 0.3, label: 'Twistor deformation' },
+    { id: 'singScale', type: 'range', min: 0.1, max: 5, step: 0.1, value: 1.5, label: 'Singularity scale' },
+    { id: 'showCelestial', type: 'check', value: true, label: 'Celestial sphere overlay' }
+  ],
+  build() {
+    Object.assign(this.state, { k: 3, n: 6, twist: 0.3, singScale: 1.5, showCelestial: true });
+    this.meshes = [];
+    this.celestialGroup = new THREE.Group();
+    content.add(this.celestialGroup);
+    this.polytopeGroup = new THREE.Group();
+    content.add(this.polytopeGroup);
+    this.update();
+  },
+  update() {
+    const st = this.state;
+    this.meshes.forEach(m => this.polytopeGroup.remove(m));
+    this.meshes = [];
+    // Build amplituhedron-like convex polytope projection
+    const { k, n, twist } = st;
+    const verts = [];
+    const faces = [];
+    // Generate vertices via positive Grassmannian sampling
+    for (let i = 0; i < 40; i++) {
+      const theta = (i / 40) * Math.PI * 2;
+      const r = 2 + twist * Math.sin(k * theta) * 0.5;
+      const phi = (i / 40) * Math.PI * (k - 1);
+      verts.push(new THREE.Vector3(
+        r * Math.cos(theta) * Math.cos(phi),
+        r * Math.sin(theta),
+        r * Math.cos(theta) * Math.sin(phi)
+      ));
+    }
+    // Create convex hull approximation with triangulated surface
+    const geo = new THREE.BufferGeometry();
+    const positions = [];
+    for (let i = 0; i < verts.length - 2; i++) {
+      const a = verts[i], b = verts[i + 1], c = verts[i + 2];
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+    // Close the loop
+    const a0 = verts[verts.length - 2], a1 = verts[verts.length - 1], a2 = verts[0];
+    positions.push(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z, a2.x, a2.y, a2.z);
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshPhongMaterial({ color: 0x44aaff, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    this.polytopeGroup.add(mesh);
+    this.meshes.push(mesh);
+    // Celestial sphere overlay
+    this.celestialGroup.children.length = 0;
+    if (st.showCelestial) {
+      const sphereGeo = new THREE.SphereGeometry(3.5, 32, 32);
+      const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffcc44, wireframe: true, transparent: true, opacity: 0.15 });
+      const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+      this.celestialGroup.add(sphere);
+    }
+    // 2D canonical form logarithmic singularity plot
+    const ctx = chartEl.getContext('2d');
+    const W = chartEl.width, H = chartEl.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, W, H);
+    // Draw logarithmic singularity heatmap
+    const scale = st.singScale;
+    for (let px = 0; px < W; px++) {
+      for (let py = 0; py < H; py++) {
+        const x = (px - W / 2) / (W / 4) * scale;
+        const y = (py - H / 2) / (H / 4) * scale;
+        // Canonical form: sum of log singularities at boundaries
+        let val = 0;
+        for (let i = 1; i <= n; i++) {
+          const alpha = i * Math.PI / n;
+          const boundary = x * Math.cos(alpha) + y * Math.sin(alpha);
+          const dist = Math.abs(boundary - 1);
+          if (dist > 0.01) val += Math.log(Math.abs(dist)) / dist;
+        }
+        val /= n;
+        const intensity = Math.min(1, Math.abs(val) * 0.3);
+        const hue = val > 0 ? 200 + intensity * 60 : 30 - intensity * 30;
+        ctx.fillStyle = `hsl(${hue}, 80%, ${30 + intensity * 50}%)`;
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+    // Axes
+    ctx.strokeStyle = '#ffffff44';
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H);
+    ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px monospace';
+    ctx.fillText('log α\'s (kinematic invariants)', 10, H - 10);
+    setHud(
+      this.title,
+      '\\mathcal{A}_{n,k} = \\{ Y = Z \\cdot C \\mid C \\in Gr^{+}(k,n) \\}',
+      [
+        { k: 'Gr(k,n)', v: `${k},${n}` },
+        { k: 'Vertices', v: '40' },
+        { k: 'Twist', v: st.twist.toFixed(2) }
+      ]
+    );
+  },
+  tick(dt) {
+    this.polytopeGroup.rotation.y += dt * 0.3;
+    this.celestialGroup.rotation.y -= dt * 0.15;
+  },
+  lesson: String.raw`
+## The Amplituhedron Revolution (2013-2026)
+
+### Positive Grassmannian $Gr^{+}(k,n)$
+The **positive Grassmannian** is the subset of the Grassmannian $Gr(k,n)$ where all ordered minors are positive. Arkani-Hamed et al. (2013) discovered that scattering amplitudes in $\mathcal{N}=4$ SYM correspond to volumes of a geometric object in this space - the **amplituhedron** $\mathcal{A}_{n,k}$.
+
+### Key Insight: Geometry Replaces Feynman Diagrams
+- **No virtual particle loops**: The amplituhedron's volume *is* the loop integrand
+- **Locality & unitarity emerge**: They are consequences of positive geometry, not input assumptions
+- **Canonical form**: $\Omega(\mathcal{A}) = \sum \frac{c_i}{\prod \langle \text{boundary} \rangle}$ - logarithmic singularities only
+
+### Celestial Holography (2018-2026)
+Stellaron wavefunctions live on the celestial sphere $S^2 \cong \mathbb{CP}^1$. Scattering amplitudes become **celestial amplitudes** - conformal correlators on the boundary. The soft limit connects to 2D CFT, with the shadow of flat-space physics encoded in celestial data.
+
+### Cosmological Constant & Non-Commutative Twistor Space
+Recent work (2024-2026) explores **palatial twistor theory** - a non-commutative geometry where the cosmological constant emerges from the finite-dimensional Hilbert space of holomorphic functions on a compactified twistor space. The smallness of $\Lambda$ is tied to the dimension count of positive geometry.
+
+### Capstone Synthesis
+The amplituhedron program suggests that spacetime and quantum mechanics may be *emergent* from deeper combinatorial-geometric structures. The positive Grassmannian, celestial holography, and twistor theory converge on a shared mathematical backbone.
+`,
+  quiz: [
+    { q: 'What geometric object encodes scattering amplitudes in N=4 SYM?', options: ['Feynman diagrams', 'The amplituhedron', 'The Riemann sphere', 'The Calabi-Yau manifold'], answer: 1 },
+    { q: 'The positive Grassmannian Gr⁺(k,n) requires:', options: ['All Plücker coordinates to be real', 'All ordered minors to be positive', 'The matrix to be orthogonal', 'Eigenvalues on the unit circle'], answer: 1 },
+    { q: 'In celestial holography, scattering amplitudes become:', options: ['Volume integrals in AdS', 'Conformal correlators on CP¹', 'Partition functions on a lattice', 'Matrix model free energies'], answer: 1 },
+    { q: 'What replaces traditional Feynman loop integrals in the amplituhedron framework?', options: ['String worldsheet integrals', 'The volume/canonical form of the polytope', 'Lattice QCD simulations', 'Perturbative unitarity cuts'], answer: 1 },
+    { q: 'The cosmological constant problem in palatial twistor theory is connected to:', options: ['Dark matter annihilation', 'Finite-dimensional Hilbert space of holomorphic functions', 'Neutrino mass hierarchies', 'Gauge coupling unification'], answer: 1 }
+  ]
+});
+/* === UI CONTROLLER === */
+function loadModule(mod) {
+  if (mod) { const _m=(mod.title||"").match(/^([0-9]+-[0-9]+(?:-[0-9]+)?)/); if(_m||mod.id) history.replaceState(null,"","#mod-"+(_m?_m[1]:mod.id)); }
+  active = mod;
+  renderHelp();
+  controls.target.set(0, 0, 0);
+  if (Number.isNaN(camera.position.x)) camera.position.set(6, 5, 8);
+  content.clear();
+  mod.state = mod.state || {};
+  for (const c of mod.controls) {
+    if (!(c.id in mod.state)) {
+      mod.state[c.id] = c.type === 'range' ? parseFloat(c.value) : (c.type === 'check' ? !!c.value : c.value);
+    }
+  }
+  mod.build();
+  mod.update();
+  lessonEl.innerHTML = mod.lesson;
+  renderTex(lessonEl, KATEX_OPTS);
+  buildControls(mod);
+  buildQuiz(mod);
+  if (selectEl) selectEl.value = mod.id;
+}
+
+for (const mod of modules) {
+  const opt = document.createElement('option');
+  opt.value = mod.id;
+  opt.textContent = mod.title;
+  selectEl.appendChild(opt);
+}
+selectEl.addEventListener('change', () => {
+  const mod = modules.find(m => m.id === selectEl.value);
+  if (mod) loadModule(mod);
+});
+if (modules.length) { const _findMod=()=>{const h=window.location.hash.replace(/^#(?:mod-)?/,"");return h?modules.find(m=>m.id===h||(m.title||"").startsWith(h+" ")):null;}; loadModule(_findMod()||modules[0]); window.addEventListener("hashchange",()=>{const _m2=_findMod();if(_m2)loadModule(_m2);}); }
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  if (chartEl) {
+    const cw = Math.round((chartEl.clientWidth || 320) * Math.min(window.devicePixelRatio || 1, 2));
+    const ch = Math.round((chartEl.clientHeight || 200) * Math.min(window.devicePixelRatio || 1, 2));
+    if (cw > 0 && ch > 0 && (chartEl.width !== cw || chartEl.height !== ch)) {
+      chartEl.width = cw;
+      chartEl.height = ch;
+    }
+  }
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+const sliderTip = document.getElementById('sliderTip');
+const controlsContainer = document.getElementById('controls');
+function showSliderTip(inp, clientX) {
+  if (!sliderTip || !inp || inp.type !== 'range') return;
+  const r = inp.getBoundingClientRect();
+  const min = parseFloat(inp.min || '0');
+  const max = parseFloat(inp.max || '100');
+  const val = parseFloat(inp.value);
+  const ratio = max > min ? (val - min) / (max - min) : 0;
+  const thumbX = r.left + 8 + ratio * Math.max(0, r.width - 16);
+  const x = Number.isFinite(clientX) ? Math.max(r.left, Math.min(r.right, clientX)) : thumbX;
+  sliderTip.textContent = inp.value;
+  sliderTip.style.left = `${x}px`;
+  sliderTip.style.top = `${r.top}px`;
+  sliderTip.style.display = 'block';
+}
+if (controlsContainer) {
+  controlsContainer.addEventListener('pointermove', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp) showSliderTip(inp, e.clientX);
+  });
+  controlsContainer.addEventListener('input', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp) showSliderTip(inp);
+  });
+  controlsContainer.addEventListener('pointerout', (e) => {
+    const inp = e.target.closest('input[type=range]');
+    if (inp && sliderTip) sliderTip.style.display = 'none';
+  });
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+let last = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (active && typeof active.tick === 'function') {
+    try { active.tick(dt); } catch (e) { console.error('tick error:', e); active.tick = null; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+window.addEventListener('load', () => {
+  if (active) {
+    renderTex(document.getElementById('hudEq'), KATEX_OPTS);
+    renderTex(lessonEl, KATEX_OPTS);
+    renderTex(quizEl, KATEX_OPTS);
+  }
+});
+requestAnimationFrame(animate);
+</script>
+<div id="sliderTip"></div>
+<style>
+  #askGeminiPill {
+    position: fixed; z-index: 9999; display: none; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid #5ab0ff;
+    background: linear-gradient(135deg, #132238 0%, #1c3557 100%);
+    color: #eaf4ff; font: 600 12.5px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; user-select: none;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  #askGeminiPill:hover { transform: translateY(-1px); background: #21426d; }
+  #askGeminiUnhide {
+    position: fixed; right: 16px; bottom: 16px; z-index: 9999; display: none;
+    align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+    border: 1px solid #5ab0ff; background: #132238; color: #eaf4ff;
+    font: 600 12px/1 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; user-select: none;
+  }
+  #askGeminiUnhide:hover { background: #21426d; }
+  #askGeminiBox {
+    position: fixed; z-index: 10000; display: none; flex-direction: column; gap: 8px;
+    width: min(440px, calc(100vw - 24px)); max-height: min(74vh, 620px);
+    padding: 12px; border-radius: 12px;
+    background: #101927; border: 1px solid #355075; color: #e6eef8;
+    font: 13px/1.45 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  #askGeminiBox .ag-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; color: #7cc0ff; font-size: 12.5px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-actions { display: flex; align-items: center; gap: 6px; }
+  #askGeminiBox .ag-clear,
+  #askGeminiBox .ag-hide {
+    background: #19283d; border: 1px solid #2d4463; color: #9cb6d6;
+    font-size: 11px; border-radius: 6px; padding: 2px 8px; cursor: pointer;
+  }
+  #askGeminiBox .ag-clear:hover,
+  #askGeminiBox .ag-hide:hover { color: #fff; border-color: #5ab0ff; }
+  #askGeminiBox .ag-close {
+    background: none; border: none; color: #8fa6c4; font-size: 17px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  #askGeminiBox .ag-quote {
+    font-size: 11.5px; color: #b7c8df; background: #0b121c;
+    border-left: 3px solid #5ab0ff; padding: 6px 8px; border-radius: 4px;
+    max-height: 58px; overflow-y: auto; white-space: pre-wrap; flex-shrink: 0;
+  }
+  #agThread {
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    max-height: 310px; padding-right: 2px;
+  }
+  #agThread:empty { display: none; }
+  .ag-msg {
+    padding: 8px 10px; border-radius: 8px; font-size: 12.8px; line-height: 1.45;
+    word-wrap: break-word;
+  }
+  .ag-msg.user {
+    background: #1a2d47; border: 1px solid #2d4b73; color: #dcebff; align-self: flex-end; max-width: 92%;
+  }
+  .ag-msg.model {
+    background: #0c1420; border: 1px solid #22354f; color: #edf4fc; align-self: stretch;
+  }
+  .ag-msg.model p { margin: 0 0 6px 0; }
+  .ag-msg.model p:last-child { margin-bottom: 0; }
+  .ag-msg.err {
+    background: #2b1419; border: 1px solid #752b38; color: #ffb8c2;
+  }
+  #askGeminiBox textarea {
+    width: 100%; box-sizing: border-box; min-height: 54px; max-height: 120px; resize: vertical;
+    background: #0b121c; color: #f0f6ff; border: 1px solid #2d4463;
+    border-radius: 8px; padding: 8px; font: 13px/1.35 system-ui, sans-serif;
+    outline: none; flex-shrink: 0;
+  }
+  #askGeminiBox textarea:focus { border-color: #5ab0ff; }
+  #askGeminiBox .ag-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  #askGeminiBox .ag-hint { font-size: 11px; color: #7e96b5; }
+  #askGeminiBox .ag-send {
+    background: #2b7de9; color: #fff; border: none; border-radius: 7px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #askGeminiBox .ag-send:hover:not(:disabled) { background: #3b8ef9; }
+  #askGeminiBox .ag-send:disabled { opacity: 0.55; cursor: wait; }
+</style>
+<button id="askGeminiPill" type="button">✦ Ask Gemini</button>
+<button id="askGeminiUnhide" type="button" title="Unhide Ask Gemini popup">✦ Unhide Gemini</button>
+<div id="askGeminiBox" role="dialog" aria-label="Ask Gemini">
+  <div class="ag-head">
+    <span>✦ Ask Gemini (EM Lab)</span>
+    <div class="ag-actions">
+      <button type="button" class="ag-hide" id="agHide" title="Hide popup while keeping session">Hide</button>
+      <button type="button" class="ag-clear" id="agClear" title="Clear chat history">Clear</button>
+      <button type="button" class="ag-close" id="agClose" title="Close">×</button>
+    </div>
+  </div>
+  <div class="ag-quote" id="agQuote"></div>
+  <div id="agThread"></div>
+  <textarea id="agInput" placeholder="Ask about this passage… (Enter to send, Shift+Enter for newline)"></textarea>
+  <div class="ag-foot">
+    <span class="ag-hint" id="agHint">Continuous session thread</span>
+    <button type="button" class="ag-send" id="agSend">Ask ✦</button>
+  </div>
+</div>
+<script>
+(() => {
+  const WORKER_URL = 'https://gauss-gemini-proxy.ppsel03.workers.dev/';
+  const pill = document.getElementById('askGeminiPill');
+  const unhideBtn = document.getElementById('askGeminiUnhide');
+  const box = document.getElementById('askGeminiBox');
+  const quoteEl = document.getElementById('agQuote');
+  const threadEl = document.getElementById('agThread');
+  const inputEl = document.getElementById('agInput');
+  const sendBtn = document.getElementById('agSend');
+  const hideBtn = document.getElementById('agHide');
+  const clearBtn = document.getElementById('agClear');
+  const closeBtn = document.getElementById('agClose');
+  const hintEl = document.getElementById('agHint');
+  if (!pill || !box) return;
+
+  let selectedText = '';
+  let lastRect = null;
+  let isHidden = false;
+  const chatHistory = [];
+
+  function getActiveContext() {
+    const sel = document.querySelector('#moduleSelect option:checked');
+    const activeModBtn = document.querySelector('.mod-btn.active');
+    const hudTitleEl = document.querySelector('#hud-title, #hudTitle');
+    const secTitle = sel
+      ? sel.textContent.trim()
+      : (activeModBtn ? activeModBtn.textContent.trim() : (hudTitleEl ? hudTitleEl.textContent.trim() : document.title));
+
+    const kvRows = Array.from(document.querySelectorAll('#hud-values .k, #hud-values .v'));
+    let hudRows = [];
+    if (kvRows.length >= 2) {
+      for (let i = 0; i + 1 < kvRows.length; i += 2) {
+        hudRows.push(`${kvRows[i].textContent.trim()}: ${kvRows[i + 1].textContent.trim()}`);
+      }
+    } else {
+      hudRows = Array.from(document.querySelectorAll('#hudRows > div'))
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    }
+    const eqEl = document.querySelector('#hudEq');
+    const eqAnno = eqEl ? (eqEl.querySelector('annotation[encoding="application/x-tex"]')?.textContent || eqEl.textContent).replace(/\s+/g, ' ').trim() : '';
+    const ctrlVals = Array.from(document.querySelectorAll('#controls .ctrl')).map(c => {
+      const lbl = c.querySelector('label')?.textContent?.trim();
+      const inp = c.querySelector('input, select');
+      if (!lbl || !inp) return null;
+      const val = inp.type === 'checkbox' ? inp.checked : inp.value;
+      return `${lbl}=${val}`;
+    }).filter(Boolean);
+    const parts = [secTitle];
+    if (eqAnno) parts.push(`HUD Equation: ${eqAnno}`);
+    if (ctrlVals.length) parts.push(`Sliders: ${ctrlVals.join(', ')}`);
+    if (hudRows.length) parts.push(`HUD Outputs: ${hudRows.join(' | ')}`);
+    return parts.join(' || ');
+  }
+
+  function positionNearRect(el, rect, offsetY = 8) {
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 140;
+    const h = el.offsetHeight || 38;
+    let left = rect.left + rect.width / 2 - w / 2;
+    left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
+    let top = rect.top - h - offsetY;
+    if (top < 12) top = Math.min(window.innerHeight - h - 12, rect.bottom + offsetY);
+    el.style.left = `${Math.round(left)}px`; el.style.top = `${Math.round(top)}px`;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  function formatReplyHtml(md) {
+    let safe = escapeHtml(md);
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  }
+
+  function appendMessage(role, text, isError = false) {
+    const div = document.createElement('div');
+    div.className = `ag-msg ${isError ? 'err' : role}`;
+    if (role === 'model' && !isError) {
+      div.innerHTML = formatReplyHtml(text);
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(div, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    } else {
+      div.textContent = text;
+    }
+    threadEl.appendChild(div);
+    threadEl.scrollTop = threadEl.scrollHeight;
+    return div;
+  }
+
+  function checkSelection() {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 2 || !sel.rangeCount) {
+      pill.style.display = 'none';
+      return;
+    }
+    const anchorNode = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode);
+    if (anchorNode && box.contains(anchorNode)) return;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      pill.style.display = 'none';
+      return;
+    }
+    selectedText = txt;
+    lastRect = rect;
+    pill.textContent = '✦ Ask Gemini';
+    positionNearRect(pill, rect, 8);
+  }
+
+  document.addEventListener('mouseup', () => setTimeout(checkSelection, 10));
+  document.addEventListener('touchend', () => setTimeout(checkSelection, 30));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey) setTimeout(checkSelection, 10); });
+
+  pill.addEventListener('mousedown', (e) => e.preventDefault());
+  pill.addEventListener('click', () => {
+    const wasHidden = isHidden;
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    quoteEl.style.display = selectedText ? 'block' : 'none';
+    quoteEl.textContent = selectedText.length > 260 ? selectedText.slice(0, 257) + '…' : selectedText;
+    if (!wasHidden) {
+      inputEl.value = '';
+    }
+    positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    setTimeout(() => inputEl.focus(), 20);
+  });
+
+  function hideBox() {
+    isHidden = true;
+    box.style.display = 'none';
+    pill.style.display = 'none';
+    if (unhideBtn) unhideBtn.style.display = 'flex';
+  }
+
+  function unhideBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    pill.style.display = 'none';
+    pill.textContent = '✦ Ask Gemini';
+    box.style.display = 'flex';
+    if (!box.style.left || !box.style.top) {
+      positionNearRect(box, lastRect || { left: 40, top: 80, width: 200, height: 24 }, 10);
+    }
+    setTimeout(() => inputEl.focus(), 20);
+  }
+
+  function closeBox() {
+    isHidden = false;
+    if (unhideBtn) unhideBtn.style.display = 'none';
+    box.style.display = 'none';
+    pill.style.display = 'none';
+  }
+
+  if (hideBtn) hideBtn.addEventListener('click', hideBox);
+  if (unhideBtn) unhideBtn.addEventListener('click', unhideBox);
+  closeBtn.addEventListener('click', closeBox);
+  clearBtn.addEventListener('click', () => {
+    chatHistory.length = 0;
+    threadEl.innerHTML = '';
+    hintEl.textContent = 'Thread cleared';
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (box.style.display === 'flex' && !box.contains(e.target) && e.target !== pill && e.target !== unhideBtn) {
+      hideBox();
+    }
+  });
+
+  async function submitToGemini() {
+    const extra = inputEl.value.trim();
+    if (!extra && !selectedText) { inputEl.focus(); return; }
+
+    const ctx = getActiveContext();
+    const userQuestion = extra || 'Explain this highlighted passage clearly in the context of the current simulation parameters.';
+    const domainGuard = `Domain: ${document.title}. Use the exact HUD Equation, Sliders, and HUD Outputs in Context to identify every variable accurately (note: KaTeX text selections often strip underscores/superscripts, e.g., A_{max} is a maximum-capacity scalar constant, NOT a max() operator, and slider variables like g or w_p come from Sliders, not HUD Outputs). Do NOT reference Gauss, number theory, or Disquisitiones Arithmeticae unless explicitly asked.`;
+    const fullTurnText = selectedText
+      ? `Context: ${ctx}\nHighlighted passage:\n"${selectedText}"\n\nQuestion: ${userQuestion}`
+      : `Context: ${ctx}\n\nFollow-up question: ${userQuestion}`;
+
+    appendMessage('user', selectedText ? `"${selectedText.slice(0, 90)}${selectedText.length > 90 ? '…' : ''}" — ${userQuestion}` : userQuestion);
+    chatHistory.push({ role: 'user', parts: [{ text: fullTurnText }] });
+
+    selectedText = '';
+    quoteEl.style.display = 'none';
+    inputEl.value = '';
+
+    sendBtn.disabled = true;
+    hintEl.textContent = 'Thinking…';
+    const thinkingEl = appendMessage('model', 'Thinking…');
+
+    try {
+      const resp = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: chatHistory })
+      });
+      const data = await resp.json();
+      thinkingEl.remove();
+
+      if (!resp.ok || data.error) {
+        const errMsg = (data.error && (data.error.message || data.error)) || `HTTP ${resp.status}`;
+        appendMessage('model', `Error: ${errMsg}`, true);
+        chatHistory.pop();
+      } else {
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '(No response returned)';
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        appendMessage('model', reply);
+        hintEl.textContent = `${Math.floor(chatHistory.length / 2)} turn(s) in thread`;
+      }
+    } catch (err) {
+      thinkingEl.remove();
+      appendMessage('model', `Network error: ${err.message}`, true);
+      chatHistory.pop();
+    } finally {
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  sendBtn.addEventListener('click', submitToGemini);
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitToGemini();
+    } else if (e.key === 'Escape') {
+      hideBox();
+    }
+  });
+})();
+</script>
+<!-- Auto Version Check & Update Banner -->
+<style>
+  #appUpdateBanner {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 10001; display: none; align-items: center; gap: 12px;
+    padding: 10px 16px; border-radius: 999px;
+    background: linear-gradient(135deg, #132842 0%, #1d3f6b 100%);
+    border: 1px solid #5ab0ff; color: #eef6ff;
+    font: 500 13px/1.2 system-ui, -apple-system, sans-serif;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  }
+  #appUpdateBanner button.upd-now {
+    background: #2b7de9; color: #fff; border: none; border-radius: 999px;
+    padding: 6px 14px; font: 600 12.5px/1 system-ui, sans-serif; cursor: pointer;
+  }
+  #appUpdateBanner button.upd-later {
+    background: none; border: none; color: #9bb6d6; font-size: 16px;
+    cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+</style>
+<div id="appUpdateBanner" role="status">
+  <span>✦ A newer version of this app is live.</span>
+  <button type="button" class="upd-now" id="updNowBtn">Update now</button>
+  <button type="button" class="upd-later" id="updLaterBtn" aria-label="Dismiss">×</button>
+</div>
+<script>
+(() => {
+  const meta = document.querySelector('meta[name="app-version"]');
+  if (!meta) return;
+  const CURRENT_VERSION = meta.content.trim();
+  const banner = document.getElementById('appUpdateBanner');
+  const nowBtn = document.getElementById('updNowBtn');
+  const laterBtn = document.getElementById('updLaterBtn');
+  let latestVersion = CURRENT_VERSION;
+  let dismissed = false;
+
+  function hardReloadToVersion(ver) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', ver);
+    window.location.replace(url.toString());
+  }
+
+  nowBtn.addEventListener('click', () => hardReloadToVersion(latestVersion));
+  laterBtn.addEventListener('click', () => {
+    dismissed = true;
+    banner.style.display = 'none';
+  });
+
+  async function checkForUpdate() {
+    if (dismissed || window.location.protocol === 'file:') return;
+    try {
+      const checkUrl = `${window.location.pathname}?_chk=${Date.now()}`;
+      const resp = await fetch(checkUrl, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const text = await resp.text();
+      const match = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (match && match[1].trim() !== CURRENT_VERSION) {
+        latestVersion = match[1].trim();
+        banner.style.display = 'flex';
+      }
+    } catch (_) {
+      // Ignore offline/network blips
+    }
+  }
+
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
+})();
+</script>
+</body>
+</html>
