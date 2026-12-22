@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.115219">
+  <meta name="app-version" content="2026.12.22.115737">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -445,9 +445,113 @@ modules.push({
     const gridHelper = new THREE.GridHelper(6, 12, 0x335577, 0x335577);
     gridHelper.position.y = -1.5; content.add(gridHelper);
     camera.position.set(3, 2.5, 4); camera.lookAt(0, -0.5, 0);
+    // --- Relativistic Aberration & Doppler-Shift Globe ---
+    this.abGlobeGeo = new THREE.SphereGeometry(1.02, 36, 24);
+    this.abOrigPos = this.abGlobeGeo.attributes.position.array.slice();
+    const abColors = new Float32Array(this.abOrigPos.length);
+    this.abGlobeGeo.setAttribute('color', new THREE.BufferAttribute(abColors, 3));
+    this.abGlobe = new THREE.Mesh(
+      this.abGlobeGeo,
+      new THREE.MeshBasicMaterial({ vertexColors: true, wireframe: true, transparent: true, opacity: 0.42 })
+    );
+    content.add(this.abGlobe);
+
+    // Boosted celestial starfield (fixed rest-frame directions)
+    const starCount = 160;
+    const starOrig = new Float32Array(starCount * 3);
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const y = 1 - (i / (starCount - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = i * 2.399963229728653;
+      starOrig[i * 3]     = Math.cos(theta) * r * 1.04;
+      starOrig[i * 3 + 1] = y * 1.04;
+      starOrig[i * 3 + 2] = Math.sin(theta) * r * 1.04;
+    }
+    this.abStarOrig = starOrig;
+    this.abStarGeo = new THREE.BufferGeometry();
+    this.abStarGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    this.abStarGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    this.abStars = new THREE.Points(
+      this.abStarGeo,
+      new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.95 })
+    );
+    content.add(this.abStars);
+
+    // Helper: deform rest-frame point along +Z boost and compute Doppler RGB
+    this._applyAberration = (orig, outPos, outCol, beta) => {
+      const b = Math.max(-0.985, Math.min(0.985, beta));
+      const gamma = 1 / Math.sqrt(1 - b * b);
+      for (let i = 0; i < orig.length; i += 3) {
+        const x = orig[i], y = orig[i + 1], z = orig[i + 2];
+        const r = Math.hypot(x, y, z) || 1;
+        const cosT = z / r;
+        const denom = 1 + b * cosT;
+        const cosTp = (cosT + b) / denom;
+        const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
+        const sinTp = Math.sqrt(Math.max(0, 1 - cosTp * cosTp));
+        const scaleXY = sinT > 1e-6 ? (sinTp / sinT) : 0;
+
+        outPos[i]     = x * scaleXY;
+        outPos[i + 1] = y * scaleXY;
+        outPos[i + 2] = r * cosTp;
+
+        const delta = 1 / (gamma * Math.max(0.05, 1 - b * cosTp));
+        const sVal = Math.max(-1, Math.min(1, Math.log(delta) * 0.65));
+        let cr = 1, cg = 1, cb = 1;
+        if (sVal > 0) {
+          cr = 1 - 0.72 * sVal;
+          cg = 1 - 0.25 * sVal;
+          cb = 1;
+        } else {
+          const t = -sVal;
+          cr = 1;
+          cg = 1 - 0.65 * t;
+          cb = 1 - 0.85 * t;
+        }
+        outCol[i]     = cr;
+        outCol[i + 1] = cg;
+        outCol[i + 2] = cb;
+      }
+    };
+    this._applyAberration(
+      this.abOrigPos,
+      this.abGlobeGeo.attributes.position.array,
+      this.abGlobeGeo.attributes.color.array,
+      0
+    );
+    this._applyAberration(
+      this.abStarOrig,
+      this.abStarGeo.attributes.position.array,
+      this.abStarGeo.attributes.color.array,
+      0
+    );
+    // --- End Relativistic Aberration Globe ---
     this.update();
   },
   update() {
+    if (this.abGlobeGeo && this._applyAberration) {
+      const bEl = document.getElementById('boost');
+      const rawB = bEl ? parseFloat(bEl.value) : (this.state.boost || 0);
+      const beta = Math.abs(rawB) > 1 ? Math.tanh(rawB * 0.85) : rawB;
+      this._applyAberration(
+        this.abOrigPos,
+        this.abGlobeGeo.attributes.position.array,
+        this.abGlobeGeo.attributes.color.array,
+        beta
+      );
+      this.abGlobeGeo.attributes.position.needsUpdate = true;
+      this.abGlobeGeo.attributes.color.needsUpdate = true;
+      this._applyAberration(
+        this.abStarOrig,
+        this.abStarGeo.attributes.position.array,
+        this.abStarGeo.attributes.color.array,
+        beta
+      );
+      this.abStarGeo.attributes.position.needsUpdate = true;
+      this.abStarGeo.attributes.color.needsUpdate = true;
+    }
     const st = this.state;
     const { theta, phi, boost, rot } = st;
     // Sphere point from spherical coords
