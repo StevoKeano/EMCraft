@@ -82,7 +82,7 @@
     background: var(--accent, #7fd1ff); color: #0b1220; transform: scale(1.08);
   }
 </style>
-  <meta name="app-version" content="2026.12.22.115737">
+  <meta name="app-version" content="2026.12.22.120423">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -452,7 +452,7 @@ modules.push({
     this.abGlobeGeo.setAttribute('color', new THREE.BufferAttribute(abColors, 3));
     this.abGlobe = new THREE.Mesh(
       this.abGlobeGeo,
-      new THREE.MeshBasicMaterial({ vertexColors: true, wireframe: true, transparent: true, opacity: 0.42 })
+      new THREE.MeshBasicMaterial({ vertexColors: true, wireframe: true, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
     );
     content.add(this.abGlobe);
 
@@ -528,6 +528,46 @@ modules.push({
       0
     );
     // --- End Relativistic Aberration Globe ---
+    // --- Cockpit View (Center of Sphere, Looking Down +Z) ---
+    this.cockpitMode = false;
+    this._savedCamPos = null;
+    this._savedCamTarget = null;
+    const ctrlWrap = document.getElementById('boost')?.closest('.control-group') || document.getElementById('boost')?.parentElement;
+    if (ctrlWrap && !document.getElementById('btnCockpitView')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnCockpitView';
+      btn.type = 'button';
+      btn.textContent = 'Cockpit View (Inside Sphere)';
+      btn.style.cssText = 'width:100%;margin-top:8px;padding:6px 10px;border-radius:6px;border:1px solid #38bdf8;background:#0e1726;color:#7fd1ff;font:12px monospace;cursor:pointer;';
+      btn.onclick = () => {
+        this.cockpitMode = !this.cockpitMode;
+        if (this.cockpitMode) {
+          this._savedCamPos = camera.position.clone();
+          this._savedCamTarget = (typeof controls !== 'undefined' && controls) ? controls.target.clone() : new THREE.Vector3(0, 0, 0);
+          camera.position.set(0, 0, 0);
+          camera.lookAt(0, 0, 1);
+          if (typeof controls !== 'undefined' && controls) {
+            controls.target.set(0, 0, 0.01);
+            controls.update();
+          }
+          btn.textContent = 'Exit Cockpit View (Outside)';
+          btn.style.background = '#1e3a5f';
+          btn.style.color = '#ffd166';
+        } else {
+          if (this._savedCamPos) camera.position.copy(this._savedCamPos);
+          if (this._savedCamTarget && typeof controls !== 'undefined' && controls) {
+            controls.target.copy(this._savedCamTarget);
+            controls.update();
+          } else {
+            camera.lookAt(0, 0, 0);
+          }
+          btn.textContent = 'Cockpit View (Inside Sphere)';
+          btn.style.background = '#0e1726';
+          btn.style.color = '#7fd1ff';
+        }
+      };
+      ctrlWrap.appendChild(btn);
+    }
     this.update();
   },
   update() {
