@@ -245,8 +245,9 @@ canvas.chart-expanded {
 
 
 body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(100vw - 280px))}
+#canvasLegend:empty{display:none!important}
 </style>
-  <meta name="app-version" content="2026.12.22.163935">
+  <meta name="app-version" content="2026.12.22.164341">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -3889,6 +3890,25 @@ function renderCanvasLegend(moduleId){
   el.replaceChildren(frag); el.style.display='block';
 }
 // --- CANVAS_LEGENDS_END ---
+
+(function(){
+  function syncLegend(){
+    const id = (typeof currentMod !== 'undefined' && currentMod && currentMod.id)
+      || location.hash.replace(/^#mod-/, '')
+      || (typeof CANVAS_LEGENDS !== 'undefined' && Object.keys(CANVAS_LEGENDS)[0]);
+    if (typeof renderCanvasLegend === 'function') renderCanvasLegend(id);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(syncLegend, 0));
+  } else {
+    setTimeout(syncLegend, 0);
+  }
+  window.addEventListener('hashchange', syncLegend);
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'moduleSelect') syncLegend();
+  });
+})();
+
 </script>
 <script>
 </script>
