@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.142054">
+  <meta name="app-version" content="2026.12.23.142728">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1335,19 +1335,32 @@ modules.push({
         }
         return { galMode: true, use300: Boolean(use300), activeTargets };
       };
-      this._galColorHex = (g, mode = (this.state?.galColorBy || 'redshift')) => {
-        if (mode === 'morphology') {
-          const t = g.type || g.morph || 'S';
-          return t === 'S' ? 0x38bdf8 : (t === 'E' ? 0xfbbf24 : 0x34d399);
-        }
-        if (mode === 'magnitude') {
-          const mag = Number.isFinite(g.mag) ? g.mag : 13;
-          const t = Math.max(0, Math.min(1, (mag - 1.0) / 10.5));
-          return new THREE.Color().setHSL(0.14 + t * 0.52, 0.9, 0.65 - t * 0.18).getHex();
-        }
-        const z = Math.max(0, Math.min(1, (g.z ?? 0.2) / 1.5));
-        return z < 0.33 ? 0x7fd1ff : (z < 0.66 ? 0xffe066 : 0xff6b6b);
-      };
+      this._galColorHex = (() => {
+        const _tmpCol = new THREE.Color();
+        return (g, mode = (this.state?.galColorBy || 'redshift')) => {
+          if (mode === 'morphology') {
+            const t = g?.type || g?.morph || 'S';
+            return t === 'S' ? 0x38bdf8 : (t === 'E' ? 0xfbbf24 : 0x34d399);
+          }
+          if (mode === 'magnitude') {
+            const mag = Number.isFinite(g?.mag) ? g.mag : 13;
+            const t = Math.max(0, Math.min(1, (mag - 1.0) / 10.5));
+            return _tmpCol.setHSL(0.14 + t * 0.52, 0.9, 0.65 - t * 0.18).getHex();
+          }
+          const rawZ = [g?.z, g?.redshift, g?.z_spec, g?.z_phot].find((v) => typeof v === 'number' && Number.isFinite(v));
+          const zVal = rawZ ?? 0.02;
+          if (zVal < 0) return 0x60a5fa;
+          const t = Math.max(0, Math.min(1, Math.log1p(zVal * 38) / Math.log1p(38 * 0.08)));
+          if (t < 0.5) {
+            const u = t * 2;
+            _tmpCol.setRGB(0.25 + u * 0.75, 0.78 + u * 0.09, 1.0 - u * 0.65);
+          } else {
+            const u = (t - 0.5) * 2;
+            _tmpCol.setRGB(1.0, 0.87 - u * 0.58, 0.35 - u * 0.27);
+          }
+          return _tmpCol.getHex();
+        };
+      })();
       this._syncGalaxiesRaysOff = (st) => {
         const useGal = Boolean(st.useGalaxies);
         const countMode = String(st.galCount || '30');
