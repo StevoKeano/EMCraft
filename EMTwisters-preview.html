@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.135059">
+  <meta name="app-version" content="2026.12.23.141345">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1171,6 +1171,11 @@ modules.push({
         if (this.abStars) this.abStars.visible = !useGal;
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
+        if (this.galBatchSpirals) {
+          this.galBatchSpirals.visible = Boolean(use300);
+          this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
+        }
+        if (this.galInstancedCores?.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
         if (this.galaxyPoints3000) this.galaxyPoints3000.visible = Boolean(use3000);
         if (this.poleAxesGroup) this.poleAxesGroup.visible = useGal;
         if (!useGal) return { galMode: false, use300: false, activeTargets };
