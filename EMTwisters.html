@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.22.175625">
+  <meta name="app-version" content="2026.12.23.080616">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -571,11 +571,14 @@ modules.push({
     { id: 'rot', type: 'range', min: 0, max: 2*Math.PI, step: 0.01, value: 0, label: 'Rotation ψ' },
     { id: 'showRays', type: 'check', value: true, label: 'Show projection rays' },
       { id: 'rayMode', label: 'Ray path', type: 'select', value: 'straight', options: [{ value: 'straight', label: 'Straight (sightline)' },{ value: 'quadratic', label: 'Quadratic Bezier (bend)' },{ value: 'catmull', label: 'Catmull-Rom (sheared)' }] },
-      { id: 'rayStride', label: 'Star density', type: 'select', value: '2', options: [{ value: '1', label: 'Every star (160)' },{ value: '2', label: 'Every other star (80)' },{ value: '4', label: 'Every 4th star (40)' }] }
+      { id: 'rayStride', label: 'Star density', type: 'select', value: '2', options: [{ value: '1', label: 'Every star (160)' },{ value: '2', label: 'Every other star (80)' },{ value: '4', label: 'Every 4th star (40)' }] },
+      { id: 'starStyle', label: 'Markers', type: 'select', value: 'squares', options: [{ value: 'squares', label: 'Rest-frame squares (160)' },{ value: 'galaxies', label: 'Galaxies 3D (30, l/b/d)' }] },
+      { id: 'galColorBy', label: 'Galaxy color', type: 'select', value: 'redshift', options: [{ value: 'redshift', label: 'Redshift (z)' },{ value: 'morphology', label: 'Morphology (S/E/I)' },{ value: 'magnitude', label: 'Magnitude' }] },
+      { id: 'galDepthScale', label: 'Galaxy depth', type: 'select', value: 'log3d', options: [{ value: 'log3d', label: 'Log distance (3D)' },{ value: 'sphere', label: 'Unit shell (CP1)' }] }
   ],
   state: {},
   build() {
-    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true, rayMode: 'straight', rayStride: 2 });
+    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true, rayMode: 'straight', rayStride: 2, starStyle: 'squares', galColorBy: 'redshift', galDepthScale: 'log3d' });
     // Unit sphere wireframe
     const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, wireframe: true, opacity: 0.3, transparent: true });
@@ -645,6 +648,62 @@ modules.push({
     this.cockpitRays = new THREE.LineSegments(new THREE.BufferGeometry(), this.cockpitRayMat);
     this.cockpitRays.name = 'cockpitStarRays';
     content.add(this.cockpitRays);
+    // 30-galaxy embedded seed catalog (l, b, d_mpc, inc, pa, z, mag)
+    this.galCatalog = [{"name": "LMC", "type": "I", "l": 280.47, "b": -32.89, "d": 0.05, "inc": 35, "pa": 122, "z": 0.0009, "mag": 0.9}, {"name": "SMC", "type": "I", "l": 302.81, "b": -44.33, "d": 0.06, "inc": 45, "pa": 45, "z": 0.0005, "mag": 2.7}, {"name": "M31 Andromeda", "type": "S", "l": 121.17, "b": -21.57, "d": 0.78, "inc": 77, "pa": 38, "z": -0.001, "mag": 3.4}, {"name": "M33 Triangulum", "type": "S", "l": 133.61, "b": -31.33, "d": 0.84, "inc": 54, "pa": 23, "z": -0.0006, "mag": 5.7}, {"name": "M32", "type": "E", "l": 121.15, "b": -21.98, "d": 0.76, "inc": 30, "pa": 159, "z": -0.0007, "mag": 8.1}, {"name": "M110", "type": "E", "l": 120.72, "b": -21.14, "d": 0.82, "inc": 62, "pa": 170, "z": -0.0008, "mag": 8.5}, {"name": "NGC 6822", "type": "I", "l": 25.34, "b": -18.39, "d": 0.5, "inc": 50, "pa": 120, "z": -0.0002, "mag": 9.3}, {"name": "IC 1613", "type": "I", "l": 129.74, "b": -60.56, "d": 0.75, "inc": 38, "pa": 58, "z": -0.0008, "mag": 9.9}, {"name": "M81", "type": "S", "l": 142.09, "b": 40.9, "d": 3.63, "inc": 59, "pa": 157, "z": -0.0001, "mag": 6.9}, {"name": "M82 Cigar", "type": "I", "l": 141.41, "b": 40.57, "d": 3.53, "inc": 80, "pa": 65, "z": 0.0007, "mag": 8.4}, {"name": "NGC 253", "type": "S", "l": 97.36, "b": -87.96, "d": 3.5, "inc": 78, "pa": 51, "z": 0.0008, "mag": 7.1}, {"name": "Centaurus A", "type": "E", "l": 309.52, "b": 19.42, "d": 3.8, "inc": 45, "pa": 35, "z": 0.0018, "mag": 6.8}, {"name": "M83 S. Pinwheel", "type": "S", "l": 314.58, "b": 31.97, "d": 4.66, "inc": 24, "pa": 45, "z": 0.0017, "mag": 7.6}, {"name": "M101 Pinwheel", "type": "S", "l": 102.04, "b": 59.77, "d": 6.4, "inc": 18, "pa": 39, "z": 0.0008, "mag": 7.9}, {"name": "M51 Whirlpool", "type": "S", "l": 104.85, "b": 68.56, "d": 8.58, "inc": 22, "pa": 170, "z": 0.0015, "mag": 8.4}, {"name": "M104 Sombrero", "type": "S", "l": 298.46, "b": 51.15, "d": 9.55, "inc": 84, "pa": 90, "z": 0.0034, "mag": 8.0}, {"name": "M63 Sunflower", "type": "S", "l": 106.04, "b": 74.29, "d": 8.9, "inc": 58, "pa": 99, "z": 0.0017, "mag": 8.6}, {"name": "M94", "type": "S", "l": 123.36, "b": 76.01, "d": 4.66, "inc": 35, "pa": 115, "z": 0.001, "mag": 8.2}, {"name": "M64 Black Eye", "type": "S", "l": 315.68, "b": 84.42, "d": 5.3, "inc": 60, "pa": 112, "z": 0.0014, "mag": 8.5}, {"name": "M106", "type": "S", "l": 138.32, "b": 68.84, "d": 7.58, "inc": 66, "pa": 150, "z": 0.0015, "mag": 8.4}, {"name": "NGC 4565", "type": "S", "l": 230.76, "b": 86.44, "d": 11.9, "inc": 87, "pa": 135, "z": 0.0041, "mag": 9.6}, {"name": "M87 Virgo A", "type": "E", "l": 283.78, "b": 74.49, "d": 16.4, "inc": 30, "pa": 155, "z": 0.0043, "mag": 8.6}, {"name": "M84", "type": "E", "l": 278.21, "b": 74.48, "d": 18.4, "inc": 25, "pa": 126, "z": 0.0035, "mag": 9.1}, {"name": "M86", "type": "E", "l": 279.08, "b": 74.64, "d": 16.8, "inc": 40, "pa": 130, "z": -0.0008, "mag": 8.9}, {"name": "M49", "type": "E", "l": 286.92, "b": 70.2, "d": 17.1, "inc": 32, "pa": 160, "z": 0.0033, "mag": 8.4}, {"name": "M100", "type": "S", "l": 271.14, "b": 76.89, "d": 16.5, "inc": 28, "pa": 153, "z": 0.0052, "mag": 9.3}, {"name": "M65", "type": "S", "l": 241.34, "b": 64.22, "d": 10.6, "inc": 74, "pa": 170, "z": 0.0027, "mag": 9.3}, {"name": "M66", "type": "S", "l": 241.96, "b": 64.42, "d": 9.6, "inc": 67, "pa": 173, "z": 0.0024, "mag": 8.9}, {"name": "NGC 1300", "type": "S", "l": 207.28, "b": -55.2, "d": 18.8, "inc": 35, "pa": 106, "z": 0.0053, "mag": 10.4}, {"name": "NGC 4889 Coma", "type": "E", "l": 57.2, "b": 87.9, "d": 94.0, "inc": 48, "pa": 82, "z": 0.0216, "mag": 11.5}];
+    this.galaxyGroup = new THREE.Group();
+    this.galaxyGroup.name = 'galacticCatalogGroup';
+    this.galaxyGroup.visible = false;
+    this.galaxyGlyphs = [];
+    const buildGalaxyGlyph = (g) => {
+      const grp = new THREE.Group();
+      const mat = new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.9 });
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), coreMat);
+      grp.add(core);
+      if (g.type === 'S') {
+        for (let arm = 0; arm < 2; arm++) {
+          const pts = [];
+          const phase = arm * Math.PI;
+          for (let k = 0; k <= 20; k++) {
+            const t = k / 20;
+            const ang = phase + t * 2.6;
+            const rad = 0.016 + t * 0.068;
+            pts.push(new THREE.Vector3(Math.cos(ang) * rad, 0, Math.sin(ang) * rad));
+          }
+          grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+        }
+      } else if (g.type === 'E') {
+        const ring = [];
+        for (let k = 0; k <= 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          ring.push(new THREE.Vector3(Math.cos(a) * 0.048, Math.sin(a) * 0.032, 0));
+        }
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), mat));
+        const ring2 = ring.map(p => new THREE.Vector3(p.x, 0, p.y));
+        grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring2), mat));
+      } else {
+        const cl = [];
+        for (let k = 0; k < 12; k++) {
+          const a = k * 2.399;
+          const r = 0.02 + (k % 3) * 0.015;
+          cl.push(Math.cos(a) * r, ((k % 5) - 2) * 0.009, Math.sin(a) * r);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(cl, 3));
+        grp.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x7fd1ff, size: 0.014 })));
+      }
+      grp.rotation.order = 'YXZ';
+      grp.rotation.y = THREE.MathUtils.degToRad(g.pa || 0);
+      grp.rotation.x = THREE.MathUtils.degToRad(g.inc || 0);
+      grp.userData = { meta: g, lineMat: mat, coreMat };
+      return grp;
+    };
+    for (const g of this.galCatalog) {
+      const glyph = buildGalaxyGlyph(g);
+      this.galaxyGroup.add(glyph);
+      this.galaxyGlyphs.push(glyph);
+    }
+    content.add(this.galaxyGroup);
     content.add(this.abStars);
 
     // Helper: deform rest-frame point along +Z boost and compute Doppler RGB
@@ -803,6 +862,43 @@ modules.push({
         m.opacity = show ? Math.min(m._origOpacity, 0.2) : m._origOpacity;
       }
       if (show) {
+        const galMode = st.starStyle === 'galaxies' && this.galaxyGroup && this.galaxyGlyphs?.length;
+        if (this.abStars) this.abStars.visible = !galMode;
+        if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(galMode);
+        const galColorHex = (g) => {
+          const mode = st.galColorBy || 'redshift';
+          if (mode === 'morphology') {
+            return g.type === 'S' ? 0x38bdf8 : (g.type === 'E' ? 0xfbbf24 : 0x34d399);
+          }
+          if (mode === 'magnitude') {
+            const t = Math.max(0, Math.min(1, (g.mag - 1.0) / 10.5));
+            return new THREE.Color().setHSL(0.14 + t * 0.52, 0.9, 0.65 - t * 0.18).getHex();
+          }
+          // redshift: blueshift cyan -> cosmological warm amber/red
+          const t = Math.max(0, Math.min(1, (g.z + 0.001) / 0.008));
+          return new THREE.Color().setHSL(0.58 - t * 0.55, 0.92, 0.62).getHex();
+        };
+        const activeTargets = [];
+        if (galMode) {
+          const useLog = (st.galDepthScale || 'log3d') === 'log3d';
+          const logMax = Math.log(1 + 94.0 / 1.5);
+          for (const glyph of this.galaxyGlyphs) {
+            const g = glyph.userData.meta;
+            const l = THREE.MathUtils.degToRad(g.l);
+            const b = THREE.MathUtils.degToRad(g.b);
+            const r = useLog
+              ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax)
+              : 1.04;
+            const x = Math.cos(b) * Math.cos(l) * r;
+            const y = Math.sin(b) * r;
+            const z = Math.cos(b) * Math.sin(l) * r;
+            glyph.position.set(x, y, z);
+            const hex = galColorHex(g);
+            glyph.userData.lineMat.color.setHex(hex);
+            glyph.userData.coreMat.color.setHex(hex);
+            activeTargets.push(glyph.position.clone());
+          }
+        }
         const posAttr = this.abStarGeo.attributes.position;
         const stride = Math.max(1, parseInt(st.rayStride, 10) || 1);
         const mode = st.rayMode || 'straight';
@@ -813,8 +909,12 @@ modules.push({
         }
         const segs = 12;
         const verts = [];
-        for (let i = 0; i < posAttr.count; i += stride) {
-          const star = new THREE.Vector3(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
+        const rayCount = galMode ? activeTargets.length : posAttr.count;
+        const rayStep = galMode ? 1 : stride;
+        for (let i = 0; i < rayCount; i += rayStep) {
+          const star = galMode
+            ? activeTargets[i].clone()
+            : new THREE.Vector3(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
           let pts;
           if (mode === 'quadratic') {
             const mid = origin.clone().lerp(star, 0.5);
@@ -3961,7 +4061,7 @@ requestAnimationFrame(animate);
 const CANVAS_LEGENDS = {
   "riemann_celestial_sphere": {
     "label": "1. Celestial Sphere & Stereographic Projection",
-    "note": "3D sphere + 2D ζ-plane inset",
+    "note": "Squares = rest-frame stars; Galaxies = 30 (l,b,d) glyphs",
     "items": [
       [
         "#ff4444",
