@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.145132">
+  <meta name="app-version" content="2026.12.23.145502">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -762,10 +762,10 @@ modules.push({
     const _galCardTex = new THREE.CanvasTexture(_galCardCanvas);
     _galCardTex.needsUpdate = true;
     const _galCardMat = new THREE.MeshBasicMaterial({
-      map: _galCardTex, color: 0xffffff, transparent: true, opacity: 0.72,
+      map: _galCardTex, color: 0xffffff, transparent: true, opacity: 0.95,
       depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
     });
-    this.galInstancedCards = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.11), _galCardMat, 300);
+    this.galInstancedCards = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.45, 0.45), _galCardMat, 300);
     this.galInstancedCards.name = 'galacticBatchCards';
     this.galInstancedCards.frustumCulled = false;
     this.galInstancedCards.renderOrder = 6;
@@ -1346,7 +1346,7 @@ modules.push({
                 if (!center || !quat || !g) continue;
                 _cd.position.copy(center);
                 _cd.quaternion.copy(quat).multiply(_xyToXz);
-                const s = useLog ? Math.max(0.75, 1.35 - (g.d || 15) * 0.008) : 1.05;
+                const s = useLog ? Math.max(1.1, 1.9 - (g.d || 15) * 0.008) : 1.45;
                 _cd.scale.set(s, s, s);
                 _cd.updateMatrix();
                 this.galInstancedCards.setMatrixAt(i, _cd.matrix);
