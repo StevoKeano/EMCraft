@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.082204">
+  <meta name="app-version" content="2026.12.23.082927">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -574,11 +574,12 @@ modules.push({
       { id: 'rayStride', label: 'Star density', type: 'select', value: '2', options: [{ value: '1', label: 'Every star (160)' },{ value: '2', label: 'Every other star (80)' },{ value: '4', label: 'Every 4th star (40)' }] },
       { id: 'useGalaxies', label: '3D Galaxies (l/b/d)', type: 'check', value: false },
       { id: 'galColorBy', label: 'Galaxy color', type: 'select', value: 'redshift', options: [{ value: 'redshift', label: 'Redshift (z)' },{ value: 'morphology', label: 'Morphology (S/E/I)' },{ value: 'magnitude', label: 'Magnitude' }] },
-      { id: 'galDepthScale', label: 'Galaxy depth', type: 'select', value: 'log3d', options: [{ value: 'log3d', label: 'Log distance (3D)' },{ value: 'sphere', label: 'Unit shell (CP1)' }] }
+      { id: 'galDepthScale', label: 'Galaxy depth', type: 'select', value: 'log3d', options: [{ value: 'log3d', label: 'Log distance (3D)' },{ value: 'sphere', label: 'Unit shell (CP1)' }] },
+      { id: 'galCount', label: 'Galaxy count', type: 'select', value: '30', options: [{ value: '30', label: '30 curated (detailed)' },{ value: '300', label: '300 batched (instanced)' }] }
   ],
   state: {},
   build() {
-    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true, rayMode: 'straight', rayStride: 2, useGalaxies: false, galColorBy: 'redshift', galDepthScale: 'log3d' });
+    Object.assign(this.state, { theta: 0.8, phi: 0.5, boost: 0, rot: 0, showRays: true, rayMode: 'straight', rayStride: 2, useGalaxies: false, galColorBy: 'redshift', galDepthScale: 'log3d', galCount: '30' });
     // Unit sphere wireframe
     const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x4488ff, wireframe: true, opacity: 0.3, transparent: true });
@@ -704,6 +705,73 @@ modules.push({
       this.galaxyGlyphs.push(glyph);
     }
     content.add(this.galaxyGroup);
+    // Batched 300-galaxy renderer (InstancedMesh cores + single pooled LineSegments)
+    this.galCatalog300 = null;
+    this.gal300Loading = false;
+    this.galaxyBatchGroup = new THREE.Group();
+    this.galaxyBatchGroup.name = 'galacticBatchGroup';
+    this.galaxyBatchGroup.visible = false;
+    const coreGeo300 = new THREE.SphereGeometry(0.015, 6, 6);
+    const coreMat300 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    this.galInstancedCores = new THREE.InstancedMesh(coreGeo300, coreMat300, 300);
+    this.galInstancedCores.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.galInstancedCores.count = 0;
+    this.galaxyBatchGroup.add(this.galInstancedCores);
+
+    // 4 segments (2 cross-ticks per galaxy) -> 300 * 4 * 2 * 3 floats
+    const segPos300 = new Float32Array(300 * 4 * 2 * 3);
+    const segCol300 = new Float32Array(300 * 4 * 2 * 3);
+    this.galBatchLineGeo = new THREE.BufferGeometry();
+    this.galBatchLineGeo.setAttribute('position', new THREE.BufferAttribute(segPos300, 3).setUsage(THREE.DynamicDrawUsage));
+    this.galBatchLineGeo.setAttribute('color', new THREE.BufferAttribute(segCol300, 3).setUsage(THREE.DynamicDrawUsage));
+    this.galBatchLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, depthWrite: false });
+    this.galBatchLines = new THREE.LineSegments(this.galBatchLineGeo, this.galBatchLineMat);
+    this.galBatchLines.name = 'galacticBatchLines';
+    this.galaxyBatchGroup.add(this.galBatchLines);
+    content.add(this.galaxyBatchGroup);
+
+    // Deterministic expansion of the 30-galaxy seed catalog if JSON sidecar is unavailable
+    this._buildFallback300 = () => {
+      const out = [];
+      let s = 1337;
+      const rand = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      const seeds = this.galCatalog || [];
+      for (let i = 0; i < 300; i++) {
+        const base = seeds[i % seeds.length];
+        if (i < seeds.length) {
+          out.push(Object.assign({}, base));
+        } else {
+          const dl = (rand() - 0.5) * 48;
+          const db = (rand() - 0.5) * 28;
+          const dScale = 0.65 + rand() * 1.45;
+          out.push({
+            name: base.name + ' #' + (Math.floor(i / seeds.length) + 1),
+            type: base.type,
+            l: (base.l + dl + 360) % 360,
+            b: Math.max(-89, Math.min(89, base.b + db)),
+            d: Math.max(0.05, +(base.d * dScale).toFixed(2)),
+            inc: Math.max(0, Math.min(90, base.inc + (rand() - 0.5) * 30)),
+            pa: (base.pa + rand() * 180) % 180,
+            z: Math.max(-0.001, +(base.z * (0.7 + rand() * 1.1) + rand() * 0.004).toFixed(4)),
+            mag: Math.max(0.8, Math.min(14.5, +(base.mag + (rand() - 0.3) * 3.2).toFixed(1))),
+          });
+        }
+      }
+      return out;
+    };
+    this._ensureGal300 = () => {
+      if (this.galCatalog300 || this.gal300Loading) return;
+      this.gal300Loading = true;
+      fetch('./galactic_catalog_300.json')
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+        .then(data => {
+          this.galCatalog300 = Array.isArray(data) && data.length >= 30 ? data.slice(0, 300) : this._buildFallback300();
+        })
+        .catch(() => {
+          this.galCatalog300 = this._buildFallback300();
+        })
+        .finally(() => { this.gal300Loading = false; });
+    };
     content.add(this.abStars);
 
     // Helper: deform rest-frame point along +Z boost and compute Doppler RGB
@@ -833,7 +901,7 @@ modules.push({
     const setSphereGridDim = (dimmed) => {
       if (typeof content === 'undefined' || !content) return;
       content.traverse((obj) => {
-        if (obj === this.cockpitRays || obj.name === 'cockpitStarRays') return;
+        if (obj === this.cockpitRays || obj.name === 'cockpitStarRays' || obj === this.galaxyBatchGroup || obj === this.galBatchLines || obj.name === 'galacticBatchLines') return;
         const isGrid = Boolean(obj.isLineSegments || obj.isLine || (obj.material && obj.material.wireframe));
         if (!isGrid) return;
         const list = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -863,8 +931,14 @@ modules.push({
       }
       if (show) {
         const galMode = Boolean(st.useGalaxies) && this.galaxyGroup && this.galaxyGlyphs?.length;
+        const useGal300 = galMode && String(st.galCount || '30') === '300' && this.galaxyBatchGroup;
+        if (useGal300 && !this.galCatalog300) {
+          this._ensureGal300();
+          if (!this.galCatalog300) this.galCatalog300 = this._buildFallback300();
+        }
         if (this.abStars) this.abStars.visible = !galMode;
-        if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(galMode);
+        if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(galMode && !useGal300);
+        if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(useGal300);
         const galColorHex = (g) => {
           const mode = st.galColorBy || 'redshift';
           if (mode === 'morphology') {
@@ -879,7 +953,90 @@ modules.push({
           return new THREE.Color().setHSL(0.58 - t * 0.55, 0.92, 0.62).getHex();
         };
         const activeTargets = [];
-        if (galMode) {
+        if (useGal300) {
+          const useLog = (st.galDepthScale || 'log3d') === 'log3d';
+          const logMax = Math.log(1 + 94.0 / 1.5);
+          const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+          let boostDir = null;
+          if (Math.abs(eta) > 1e-5) {
+            if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
+              const cur = this.abStarGeo.attributes.position;
+              const accum = new THREE.Vector3();
+              const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
+              for (let k = 0; k < n; k++) {
+                const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
+                const oLen = Math.hypot(ox, oy, oz) || 1;
+                const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
+                const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
+                accum.add(pDir.sub(sDir));
+              }
+              if (accum.lengthSq() > 1e-8) {
+                boostDir = accum.normalize();
+                if (eta < 0) boostDir.negate();
+              }
+            }
+            if (!boostDir) {
+              const th = Number(st.theta ?? 0.8);
+              const ph = Number(st.phi ?? 0.5);
+              boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
+            }
+          }
+          const beta = Math.tanh(eta);
+          const invGamma = 1.0 / Math.cosh(eta);
+          const dummy = new THREE.Object3D();
+          const tmpColor = new THREE.Color();
+          const posArr = this.galBatchLineGeo.attributes.position.array;
+          const colArr = this.galBatchLineGeo.attributes.color.array;
+          const list = this.galCatalog300 || [];
+          const count = Math.min(300, list.length);
+          let vIdx = 0;
+          for (let i = 0; i < count; i++) {
+            const g = list[i];
+            const l = THREE.MathUtils.degToRad(g.l);
+            const b = THREE.MathUtils.degToRad(g.b);
+            const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
+            const p = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+            if (boostDir) {
+              const dir = p.clone().normalize();
+              const paraLen = dir.dot(boostDir);
+              const para = boostDir.clone().multiplyScalar(paraLen);
+              const perp = dir.clone().sub(para);
+              p.copy(para.addScaledVector(perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(r));
+            }
+            dummy.position.copy(p);
+            const sc = g.type === 'E' ? 1.15 : (g.type === 'I' ? 0.82 : 1.0);
+            dummy.scale.set(sc, sc * (g.type === 'E' ? 0.75 : 1.0), sc);
+            dummy.rotation.set(THREE.MathUtils.degToRad(g.inc || 0), THREE.MathUtils.degToRad(g.pa || 0), 0);
+            dummy.updateMatrix();
+            this.galInstancedCores.setMatrixAt(i, dummy.matrix);
+            tmpColor.setHex(galColorHex(g));
+            this.galInstancedCores.setColorAt(i, tmpColor);
+            // Cross-tick wings in local tangent plane
+            const half = g.type === 'S' ? 0.042 : (g.type === 'E' ? 0.03 : 0.022);
+            const t1 = new THREE.Vector3(-p.z, 0, p.x).normalize();
+            if (t1.lengthSq() < 1e-4) t1.set(1, 0, 0);
+            const t2 = new THREE.Vector3().crossVectors(p, t1).normalize();
+            const wings = [
+              [p.clone().addScaledVector(t1, -half), p.clone().addScaledVector(t1, half)],
+              [p.clone().addScaledVector(t2, -half * 0.65), p.clone().addScaledVector(t2, half * 0.65)],
+            ];
+            for (const [a, bPt] of wings) {
+              posArr[vIdx] = a.x; posArr[vIdx + 1] = a.y; posArr[vIdx + 2] = a.z;
+              colArr[vIdx] = tmpColor.r; colArr[vIdx + 1] = tmpColor.g; colArr[vIdx + 2] = tmpColor.b;
+              vIdx += 3;
+              posArr[vIdx] = bPt.x; posArr[vIdx + 1] = bPt.y; posArr[vIdx + 2] = bPt.z;
+              colArr[vIdx] = tmpColor.r; colArr[vIdx + 1] = tmpColor.g; colArr[vIdx + 2] = tmpColor.b;
+              vIdx += 3;
+            }
+            activeTargets.push(p);
+          }
+          this.galInstancedCores.count = count;
+          this.galInstancedCores.instanceMatrix.needsUpdate = true;
+          if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
+          this.galBatchLineGeo.setDrawRange(0, vIdx / 3);
+          this.galBatchLineGeo.attributes.position.needsUpdate = true;
+          this.galBatchLineGeo.attributes.color.needsUpdate = true;
+        } else if (galMode) {
           const useLog = (st.galDepthScale || 'log3d') === 'log3d';
           const logMax = Math.log(1 + 94.0 / 1.5);
           for (const glyph of this.galaxyGlyphs) {
@@ -950,7 +1107,7 @@ modules.push({
         const segs = 12;
         const verts = [];
         const rayCount = galMode ? activeTargets.length : posAttr.count;
-        const rayStep = galMode ? 1 : stride;
+        const rayStep = (galMode && !useGal300) ? 1 : stride;
         for (let i = 0; i < rayCount; i += rayStep) {
           const star = galMode
             ? activeTargets[i].clone()
