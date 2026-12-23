@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.152954">
+  <meta name="app-version" content="2026.12.23.153755">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -763,7 +763,7 @@ modules.push({
     const _galCardTex = new THREE.CanvasTexture(_galCardCanvas);
     _galCardTex.needsUpdate = true;
     const _galCardMat = new THREE.MeshBasicMaterial({
-      map: _galCardTex, color: 0xffffff, transparent: true, opacity: 0.60,
+      map: _galCardTex, color: 0xffffff, transparent: true, opacity: 0.50,
       depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
     });
     this.galInstancedCards = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.30, 0.30), _galCardMat, 300);
@@ -1354,10 +1354,11 @@ modules.push({
                   const _dist = _plx && _plx > 0 ? (1000 / _plx) : Math.max(0.05, Number(g.d) || 15);
                   const _diam = Number.isFinite(g.diam) ? g.diam : (Number.isFinite(g.diameter) ? g.diameter : (Number.isFinite(g.size) ? g.size : 1.0));
                   const _rawAng = (_diam / _dist) * 18.0;
-                  const _boostedAng = _rawAng < 0.08 ? _rawAng * 10.0 : _rawAng;
-                  const _angScale = Math.max(0.35, Math.min(1.50, _boostedAng));
-                  const _distFade = useLog ? Math.max(0.65, 1.05 - (g.d || 15) * 0.005) : 0.90;
-                  const s = 0.72 * _magScale + 0.28 * (_angScale * _distFade);
+                  const _boostedAng = _rawAng < 0.08 ? _rawAng * 4.0 : _rawAng;
+                  const _angScale = Math.max(0.20, Math.min(1.10, _boostedAng));
+                  const _distFade = useLog ? Math.max(0.55, 1.0 - (g.d || 15) * 0.006) : 0.85;
+                  const _nearBoost = (Number(g.d) || 15) < 6.0 ? 1.25 : 0.85;
+                  const s = 0.50 * (0.72 * _magScale + 0.28 * (_angScale * _distFade)) * _nearBoost;
                 _cd.scale.set(s, s, s);
                 _cd.updateMatrix();
                 this.galInstancedCards.setMatrixAt(i, _cd.matrix);
