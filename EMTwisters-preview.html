@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.155424">
+  <meta name="app-version" content="2026.12.23.160107">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1375,21 +1375,31 @@ modules.push({
                 const _cn = Math.min(300, this.galCatalog300.length);
                 const _mKeys = ['spiral', 'oval', 'sombrero', 'ball', 'irregular'];
                 const _buckets = { spiral: [], oval: [], sombrero: [], ball: [], irregular: [] };
-                const _pickMorph = (g) => {
-                  const raw = String(g.morph || g.morphology || g.type || g.hubbie || '').toLowerCase();
+                const _pickMorph = (g, idx = 0) => {
+                  const raw = String(g.morph || g.morphology || g.type || g.hubbie || '').trim().toLowerCase();
                   if (raw.includes('sombrero') || raw.includes('s0') || raw.includes('lenticular') || raw === 'sa0') return 'sombrero';
                   if (raw.includes('ball') || raw.includes('compact') || raw.includes('dwarf') || raw === 'e0' || raw === 'ce') return 'ball';
                   if (raw.startsWith('i') || raw.includes('irreg')) return 'irregular';
-                  if (raw.startsWith('e') || raw.includes('ellip') || raw.includes('oval')) return 'oval';
-                  return 'spiral';
+                  if (raw.startsWith('e') || raw.includes('ellip') || raw.includes('oval')) {
+                    const inc = Number(g.inc);
+                    if ((Number.isFinite(inc) && inc < 28) || (idx % 5 === 0)) return 'ball';
+                    return 'oval';
+                  }
+                  if (raw.startsWith('s') || raw.includes('spiral')) {
+                    const inc = Number(g.inc);
+                    if ((Number.isFinite(inc) && inc > 72) || (idx % 6 === 0)) return 'sombrero';
+                    return 'spiral';
+                  }
+                  return ['spiral', 'oval', 'sombrero', 'ball', 'irregular'][idx % 5];
                 };
                 for (let i = 0; i < _cn; i++) {
                   const center = this._gal300Centers[i];
                   const quat = this._gal300Quats[i];
                   const g = this.galCatalog300[i];
                   if (!center || !quat || !g) continue;
-                  _buckets[_pickMorph(g)].push({ i, center, quat, g });
+                  _buckets[_pickMorph(g, i)].push({ i, center, quat, g });
                 }
+                if (!this._loggedMorphCounts) { this._loggedMorphCounts = true; console.log('[galMorph]', Object.fromEntries(_mKeys.map(k2 => [k2, _buckets[k2].length]))); }
                 for (const mk of _mKeys) {
                   const mesh = this.galInstancedMorphs[mk];
                   const items = _buckets[mk];
