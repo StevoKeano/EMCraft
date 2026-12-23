@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.085321">
+  <meta name="app-version" content="2026.12.23.090201">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -948,16 +948,8 @@ modules.push({
       });
     };
 
-      this.cockpitRays.visible = show;
-      setSphereGridDim(show);
-      // dimSphereForRays: keep wireframe at 20% while rays are primary
-      const sphereMats = [this.wireMat, this.sphWireMat, this.sphereWireMat].filter(Boolean);
-      for (const m of sphereMats) {
-        if (m._origOpacity === undefined) m._origOpacity = (typeof m.opacity === 'number' ? m.opacity : 1);
-        m.transparent = true;
-        m.opacity = show ? Math.min(m._origOpacity, 0.2) : m._origOpacity;
-      }
-      if (show) {
+      this._syncGalaxyFrame = (st) => {
+        const activeTargets = [];
         const galMode = Boolean(st.useGalaxies) && this.galaxyGroup && this.galaxyGlyphs?.length;
         const useGal300 = galMode && String(st.galCount || '30') === '300' && this.galaxyBatchGroup;
         if (useGal300 && !this.galCatalog300) {
@@ -1173,7 +1165,24 @@ modules.push({
           for (let i = 0; i < activeTargets.length; i++) {
             activeTargets[i].applyQuaternion(this._galToEqQuat);
           }
-        }
+        return { galMode, useGal300, activeTargets };
+      };
+      if (!show && typeof this._syncGalaxyFrame === 'function') {
+        this._syncGalaxyFrame(st);
+        if (this.poleAxesGroup) this.poleAxesGroup.visible = Boolean(st.useGalaxies);
+      }
+      this.cockpitRays.visible = show;
+      setSphereGridDim(show);
+      // dimSphereForRays: keep wireframe at 20% while rays are primary
+      const sphereMats = [this.wireMat, this.sphWireMat, this.sphereWireMat].filter(Boolean);
+      for (const m of sphereMats) {
+        if (m._origOpacity === undefined) m._origOpacity = (typeof m.opacity === 'number' ? m.opacity : 1);
+        m.transparent = true;
+        m.opacity = show ? Math.min(m._origOpacity, 0.2) : m._origOpacity;
+      }
+      if (show) {
+        const { galMode, useGal300, activeTargets } = this._syncGalaxyFrame(st);
+
         const rayCount = galMode ? activeTargets.length : posAttr.count;
         const rayStep = (galMode && !useGal300) ? 1 : stride;
         for (let i = 0; i < rayCount; i += rayStep) {
