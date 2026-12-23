@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.160107">
+  <meta name="app-version" content="2026.12.23.160445">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1370,6 +1370,7 @@ modules.push({
                 return { center, normal: nrm, radius, pa, quat: this._gal300Quats?.[i] };
               });
               if (this.galInstancedMorphs && Array.isArray(this._gal300Centers) && Array.isArray(this._gal300Quats)) {
+                const _xyToXz = this._galXyToXz || (this._galXyToXz = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
                 const _cd = new THREE.Object3D();
                 const _cc = new THREE.Color();
                 const _cn = Math.min(300, this.galCatalog300.length);
