@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.132509">
+  <meta name="app-version" content="2026.12.23.135252">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -733,7 +733,7 @@ modules.push({
     const spiralFloats = 300 * 2 * this._galSpiralSegs * 2 * 3;
     this.galBatchSpiralGeo = new THREE.BufferGeometry();
     this.galBatchSpiralGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(spiralFloats), 3).setUsage(THREE.DynamicDrawUsage));
-    this.galBatchSpiralMat = new THREE.LineBasicMaterial({ color: 0x9be7ff, transparent: true, opacity: 0.42, depthWrite: false });
+    this.galBatchSpiralMat = new THREE.LineBasicMaterial({ color: 0x9be7ff, transparent: true, opacity: 0.78, depthWrite: false });
     this.galBatchSpirals = new THREE.LineSegments(this.galBatchSpiralGeo, this.galBatchSpiralMat);
     this.galBatchSpirals.name = 'galacticBatchSpirals';
     this.galBatchSpirals.frustumCulled = false;
@@ -957,6 +957,36 @@ modules.push({
       });
     };
 
+      this._computeGal300Basis = (i, eqFrame) => {
+        const g = this.galCatalog300?.[i];
+        if (!g) return null;
+        const useLogLocal = (this.state?.galDepthScale || 'log3d') === 'log3d';
+        const logMaxLocal = Math.log(1 + 94.0 / 1.5);
+        const l = THREE.MathUtils.degToRad(g.l);
+        const b = THREE.MathUtils.degToRad(g.b);
+        const r = useLogLocal ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMaxLocal) : 1.04;
+        const center = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+        if (eqFrame && this._galToEqQuat) center.applyQuaternion(this._galToEqQuat);
+        const morph = g.morph || g.type || 'S';
+        const inc = THREE.MathUtils.degToRad(g.inc ?? ((i * 37) % 85));
+        const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
+        const nrm = center.clone().normalize();
+        const qFace = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+        const qTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          morph === 'E' ? inc * 0.45 : inc,
+          pa,
+          0,
+          'YXZ'
+        ));
+        const quat = qFace.multiply(qTilt);
+        if (eqFrame && this._galToEqQuat) quat.premultiply(this._galToEqQuat);
+        const baseS = useLogLocal ? Math.max(0.85, 1.45 - (g.d || 15) * 0.01) : 1.15;
+        const sy = morph === 'E' ? 0.72 : (morph === 'I' ? 0.92 : 0.34);
+        const sxz = morph === 'E' ? 1.12 : 1.25;
+        const scale = new THREE.Vector3(baseS * sxz, baseS * sy, baseS * sxz);
+        const radius = morph === 'E' ? 0.032 : (morph === 'I' ? 0.036 : 0.052);
+        return { center, normal: nrm, quat, scale, radius, pa };
+      };
       this._writeBatchSpirals = (count, getItem) => {
         const attr = this.galBatchSpiralGeo?.attributes?.position;
         if (!attr) return;
@@ -970,11 +1000,16 @@ modules.push({
         for (let i = 0; i < n; i++) {
           const item = getItem(i);
           if (!item) continue;
-          const { center, normal, radius, pa } = item;
-          const nrm = normal.clone().normalize();
-          e1.crossVectors(Math.abs(nrm.y) < 0.9 ? up : alt, nrm).normalize();
-          e1.applyAxisAngle(nrm, pa);
-          e2.crossVectors(nrm, e1).normalize();
+          const { center, normal, radius, pa, quat } = item;
+          if (quat) {
+            e1.set(1, 0, 0).applyQuaternion(quat).normalize();
+            e2.set(0, 0, 1).applyQuaternion(quat).normalize();
+          } else {
+            const nrm = normal.clone().normalize();
+            e1.crossVectors(Math.abs(nrm.y) < 0.9 ? up : alt, nrm).normalize();
+            e1.applyAxisAngle(nrm, pa);
+            e2.crossVectors(nrm, e1).normalize();
+          }
           for (let arm = 0; arm < 2; arm++) {
             const phase = arm * Math.PI;
             for (let s = 0; s < segs; s++) {
@@ -1016,17 +1051,20 @@ modules.push({
             const logMaxLocal = Math.log(1 + 94.0 / 1.5);
             const eqTilt = (this.state?.poleFrame || 'galactic') === 'equatorial' && this._galToEqQuat;
             this._writeBatchSpirals(cnt, (i) => {
-              const g = this.galCatalog300[i];
-              if (!g) return null;
-              const l = THREE.MathUtils.degToRad(g.l);
-              const b = THREE.MathUtils.degToRad(g.b);
-              const r = useLogLocal ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMaxLocal) : 1.04;
-              const center = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
-              if (eqTilt) center.applyQuaternion(this._galToEqQuat);
-              const radius = g.morph === 'E' ? 0.032 : (g.morph === 'I' ? 0.036 : 0.052);
-              const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
-              return { center, normal: center, radius, pa };
-            });
+                const eqFrame = (this.state?.poleFrame || 'galactic') === 'equatorial';
+                const basis = typeof this._computeGal300Basis === 'function' ? this._computeGal300Basis(i, eqFrame) : null;
+                if (basis) return { center: basis.center, normal: basis.normal, radius: basis.radius, pa: basis.pa };
+                const g = this.galCatalog300[i];
+                if (!g) return null;
+                const l = THREE.MathUtils.degToRad(g.l);
+                const b = THREE.MathUtils.degToRad(g.b);
+                const r = 1.04;
+                const center = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+                if (eqFrame && this._galToEqQuat) center.applyQuaternion(this._galToEqQuat);
+                const radius = (g.morph || g.type) === 'E' ? 0.032 : ((g.morph || g.type) === 'I' ? 0.036 : 0.052);
+                const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
+                return { center, normal: center, radius, pa };
+              });
           };
       this._makeSoftDiscTexture = () => {
         if (this._softDiscTex) return this._softDiscTex;
@@ -1223,15 +1261,36 @@ modules.push({
                 'YXZ'
               ));
               sc.quat.copy(qFace).multiply(qTilt);
-              const baseS = useLog ? Math.max(0.85, 1.45 - (g.d || 15) * 0.01) : 1.15;
-              sc.scale.set(baseS, baseS, baseS);
-              if (eqFrame) sc.quat.premultiply(this._galToEqQuat);
-            }
-            sc.mat.compose(sc.pos, sc.quat, sc.scale);
-            this.galInstancedCores.setMatrixAt(i, sc.mat);
+                if (eqFrame && this._galToEqQuat) sc.quat.premultiply(this._galToEqQuat);
+                const baseS = useLog ? Math.max(0.85, 1.45 - (g.d || 15) * 0.01) : 1.15;
+                const sy = morph === 'E' ? 0.72 : (morph === 'I' ? 0.92 : 0.34);
+                const sxz = morph === 'E' ? 1.12 : 1.25;
+                sc.scale.set(baseS * sxz, baseS * sy, baseS * sxz);
+                this._gal300Centers = this._gal300Centers || [];
+                this._gal300Centers[i] = (this._gal300Centers[i] || new THREE.Vector3()).copy(sc.v0);
+                this._gal300Quats = this._gal300Quats || [];
+                this._gal300Quats[i] = (this._gal300Quats[i] || new THREE.Quaternion()).copy(sc.quat);
+              }
+              sc.mat.compose(sc.pos, sc.quat, sc.scale);
+            this.galInstancedCores.userData = Object.assign(this.galInstancedCores.userData || {}, { _preserve300Basis: true });
+              this.galInstancedCores.setMatrixAt(i, sc.mat);
             activeTargets.push(sc.v0.clone());
           }
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
+            if (typeof this._writeBatchSpirals === 'function' && Array.isArray(this._gal300Centers)) {
+              const eqTilt = eqFrame && this._galToEqQuat;
+              this._writeBatchSpirals(n, (i) => {
+                const g = this.galCatalog300[i];
+                const center = this._gal300Centers[i];
+                if (!g || !center) return null;
+                const morph = g.morph || g.type || 'S';
+                const radius = morph === 'E' ? 0.032 : (morph === 'I' ? 0.036 : 0.052);
+                const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
+                const nrm = center.clone().normalize();
+                if (eqTilt) nrm.applyQuaternion(this._galToEqQuat);
+                return { center, normal: nrm, radius, pa, quat: this._gal300Quats?.[i] };
+              });
+            }
           if (this.galBatchLineGeo?.attributes?.position && typeof this._writeBatchCrossTicks === 'function') {
             const up = new THREE.Vector3(0, 1, 0);
             const t1 = new THREE.Vector3();
@@ -1427,7 +1486,7 @@ modules.push({
             dummy.scale.set(sc, sc * (g.type === 'E' ? 0.75 : 1.0), sc);
             dummy.rotation.set(THREE.MathUtils.degToRad(g.inc || 0), THREE.MathUtils.degToRad(g.pa || 0), 0);
             dummy.updateMatrix();
-            this.galInstancedCores.setMatrixAt(i, dummy.matrix);
+            if (!this.galInstancedCores.userData?._preserve300Basis) { this.galInstancedCores.setMatrixAt(i, dummy.matrix); }
             tmpColor.setHex(galColorHex(g));
             this.galInstancedCores.setColorAt(i, tmpColor);
             // Cross-tick wings in local tangent plane
@@ -1544,7 +1603,7 @@ modules.push({
               pos.applyQuaternion(this._galToEqQuat);
               quat.premultiply(this._galToEqQuat);
               m.compose(pos, quat, scl);
-              this.galInstancedCores.setMatrixAt(i, m);
+              if (this.galInstancedCores.userData?._preserve300Basis !== true) { this.galInstancedCores.setMatrixAt(i, m); }
             }
             this.galInstancedCores.instanceMatrix.needsUpdate = true;
             const pArr = this.galBatchLineGeo.attributes.position.array;
