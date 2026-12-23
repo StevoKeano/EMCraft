@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.161311">
+  <meta name="app-version" content="2026.12.23.161840">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -769,11 +769,6 @@ modules.push({
               } else if (kind === 'oval') {
                 const re = Math.hypot(dx / 0.72, dy / 0.42);
                 intensity = Math.exp(-Math.pow(re, 1.45) * 3.6) * 0.92;
-              } else if (kind === 'sombrero') {
-                const lens = Math.exp(-(dx * dx * 2.2 + dy * dy * 18.0) / 0.28) * 0.82;
-                const bulge = Math.exp(-(dx * dx * 6.5 + dy * dy * 7.5) / 0.22) * 0.90;
-                const lane = 1.0 - 0.65 * Math.exp(-(dx * dx * 2.6 + dy * dy * 160.0) / 0.30);
-                intensity = (lens + bulge) * lane;
               } else if (kind === 'ball') {
                 intensity = Math.exp(-(r * r) / 0.065) * 0.95 + Math.exp(-(r * r) / 0.22) * 0.25;
               } else {
@@ -799,7 +794,7 @@ modules.push({
         tex.needsUpdate = true;
         return tex;
       };
-      const _morphKeys = ['spiral', 'oval', 'sombrero', 'ball', 'irregular'];
+      const _morphKeys = ['spiral', 'oval', 'ball', 'irregular'];
       const _morphGeo = new THREE.PlaneGeometry(0.30, 0.30);
       this.galInstancedMorphs = {};
       for (const mk of _morphKeys) {
@@ -1385,11 +1380,10 @@ modules.push({
                 const _cd = new THREE.Object3D();
                 const _cc = new THREE.Color();
                 const _cn = Math.min(300, this.galCatalog300.length);
-                const _mKeys = ['spiral', 'oval', 'sombrero', 'ball', 'irregular'];
-                const _buckets = { spiral: [], oval: [], sombrero: [], ball: [], irregular: [] };
+                const _mKeys = ['spiral', 'oval', 'ball', 'irregular'];
+                const _buckets = { spiral: [], oval: [], ball: [], irregular: [] };
                 const _pickMorph = (g, idx = 0) => {
                   const raw = String(g.morph || g.morphology || g.type || g.hubbie || '').trim().toLowerCase();
-                  if (raw.includes('sombrero') || raw.includes('s0') || raw.includes('lenticular') || raw === 'sa0') return 'sombrero';
                   if (raw.includes('ball') || raw.includes('compact') || raw.includes('dwarf') || raw === 'e0' || raw === 'ce') return 'ball';
                   if (raw.startsWith('i') || raw.includes('irreg')) return 'irregular';
                   if (raw.startsWith('e') || raw.includes('ellip') || raw.includes('oval')) {
@@ -1399,10 +1393,10 @@ modules.push({
                   }
                   if (raw.startsWith('s') || raw.includes('spiral')) {
                     const inc = Number(g.inc);
-                    if ((Number.isFinite(inc) && inc > 72) || (idx % 6 === 0)) return 'sombrero';
+                    
                     return 'spiral';
                   }
-                  return ['spiral', 'oval', 'sombrero', 'ball', 'irregular'][idx % 5];
+                  return ['spiral', 'oval', 'ball', 'irregular'][idx % 4];
                 };
                 for (let i = 0; i < _cn; i++) {
                   const center = this._gal300Centers[i];
