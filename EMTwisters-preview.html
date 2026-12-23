@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.143413">
+  <meta name="app-version" content="2026.12.23.143943">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1338,7 +1338,7 @@ modules.push({
                 const g = this.galCatalog300[i];
                 if (!center || !quat || !g) continue;
                 _cd.position.copy(center);
-                _cd.quaternion.copy(quat);
+                _cd.quaternion.copy(quat).multiply(_xyToXz);
                 const s = useLog ? Math.max(0.75, 1.35 - (g.d || 15) * 0.008) : 1.05;
                 _cd.scale.set(s, s, s);
                 _cd.updateMatrix();
@@ -1607,7 +1607,7 @@ modules.push({
             dummy.rotation.set(THREE.MathUtils.degToRad(g.inc || 0), THREE.MathUtils.degToRad(g.pa || 0), 0);
             dummy.updateMatrix();
             if (!this.galInstancedCores.userData?._preserve300Basis) { this.galInstancedCores.setMatrixAt(i, dummy.matrix); }
-            tmpColor.setHex(galColorHex(g));
+            tmpColor.setHex(typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g));
             this.galInstancedCores.setColorAt(i, tmpColor);
             // Cross-tick wings in local tangent plane
             const half = g.type === 'S' ? 0.042 : (g.type === 'E' ? 0.03 : 0.022);
@@ -1648,7 +1648,7 @@ modules.push({
             const y = Math.sin(b) * r;
             const z = Math.cos(b) * Math.sin(l) * r;
             glyph.position.set(x, y, z);
-            const hex = galColorHex(g);
+            const hex = typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g);
             glyph.userData.lineMat.color.setHex(hex);
             glyph.userData.coreMat.color.setHex(hex);
             // Relativistic aberration for (l, b, d) galaxies under rapidity eta (boost)
