@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.100516">
+  <meta name="app-version" content="2026.12.23.125810">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -575,7 +575,7 @@ modules.push({
       { id: 'useGalaxies', label: '3D Galaxies (l/b/d)', type: 'check', value: true },
       { id: 'galColorBy', label: 'Galaxy color', type: 'select', value: 'redshift', options: [{ value: 'redshift', label: 'Redshift (z)' },{ value: 'morphology', label: 'Morphology (S/E/I)' },{ value: 'magnitude', label: 'Magnitude' }] },
       { id: 'galDepthScale', label: 'Galaxy depth', type: 'select', value: 'log3d', options: [{ value: 'log3d', label: 'Log distance (3D)' },{ value: 'sphere', label: 'Unit shell (CP1)' }] },
-      { id: 'galCount', label: 'Galaxy count', type: 'select', value: '300', options: [{ value: '30', label: '30 curated (detailed)' },{ value: '300', label: '300 batched (instanced)' }] },
+      { id: 'galCount', label: 'Galaxy count', type: 'select', value: '300', options: [{ value: '30', label: '30 curated (detailed)' },{ value: '300', label: '300 batched (instanced)' }, { value: '3000', label: '3000 (Points shell)' }] },
       { id: 'poleFrame', label: 'Pole frame', type: 'select', value: 'equatorial', options: [{ value: 'galactic', label: 'Galactic (l, b)' },{ value: 'equatorial', label: 'Earth equatorial (NGP tilt)' }] }
   ],
   state: {},
@@ -967,10 +967,80 @@ modules.push({
         this.galBatchLineGeo.setDrawRange(0, ptr / 3);
         this.galBatchLineGeo.attributes.position.needsUpdate = true;
       };
+      this._ensureGal3000Shell = () => {
+        if (this.galaxyPoints3000) return this.galaxyPoints3000;
+        const N = 3000;
+        const base = (Array.isArray(this.galCatalog300) && this.galCatalog300.length)
+          ? this.galCatalog300
+          : (Array.isArray(this.galCatalog) && this.galCatalog.length ? this.galCatalog : [{ l: 0, b: 0, d: 10, z: 0.1, morph: 'S', mag: 12 }]);
+
+        // Deterministic PRNG (Mulberry32) so the 3000 shell is repeatable across reloads
+        let seed = 0x5EED3000;
+        const rand = () => {
+          seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+
+        const catalog = new Array(N);
+        const morphs = ['S', 'E', 'I'];
+        for (let i = 0; i < N; i++) {
+          if (i < base.length) {
+            catalog[i] = base[i];
+          } else {
+            const srcG = base[i % base.length];
+            const jitterL = (rand() - 0.5) * 18;
+            const jitterB = Math.max(-89, Math.min(89, (srcG.b ?? 0) + (rand() - 0.5) * 10));
+            const d = Math.max(0.2, (srcG.d ?? 15) * (0.55 + rand() * 1.4));
+            catalog[i] = {
+              l: (((srcG.l ?? 0) + jitterL) % 360 + 360) % 360,
+              b: jitterB,
+              d,
+              z: srcG.z ?? Math.min(2.5, d / 40),
+              morph: srcG.morph || morphs[i % 3],
+              mag: srcG.mag ?? (9 + rand() * 8),
+            };
+          }
+        }
+        this.galCatalog3000 = catalog;
+
+        const positions = new Float32Array(N * 3);
+        const colors = new Float32Array(N * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.022,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.85,
+          sizeAttenuation: true,
+          depthWrite: false,
+        });
+
+        const pts = new THREE.Points(geo, mat);
+        pts.name = 'galacticPoints3000';
+        pts.visible = false;
+        pts.frustumCulled = false;
+        this.galaxyPoints3000 = pts;
+        this._gal3000Pos = positions;
+        this._gal3000Col = colors;
+
+        if (this.galaxyBatchGroup?.parent) {
+          this.galaxyBatchGroup.parent.add(pts);
+        } else if (this.galaxyGroup?.parent) {
+          this.galaxyGroup.parent.add(pts);
+        }
+        return pts;
+      };
       this.updateGalaxyFrame = (st, boostDir = null) => {
         const useGal = Boolean(st.useGalaxies);
         const countMode = String(st.galCount || '30');
+        const use3000 = useGal && countMode === '3000';
         const use300 = useGal && countMode === '300' && this.galaxyBatchGroup;
+        const pts3000 = use3000 ? this._ensureGal3000Shell() : null;
         const activeTargets = [];
 
         if (use300 && !this.galCatalog300 && typeof this._ensureGal300 === 'function') {
@@ -982,6 +1052,7 @@ modules.push({
         if (this.abStars) this.abStars.visible = !useGal;
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
+        if (this.galaxyPoints3000) this.galaxyPoints3000.visible = Boolean(use3000);
         if (this.poleAxesGroup) this.poleAxesGroup.visible = useGal;
         if (!useGal) return { galMode: false, use300: false, activeTargets };
 
@@ -1009,7 +1080,44 @@ modules.push({
           if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
         };
 
-        if (use300 && this.galInstancedCores && Array.isArray(this.galCatalog300)) {
+        if (use3000 && pts3000 && Array.isArray(this.galCatalog3000)) {
+          const N = Math.min(3000, this.galCatalog3000.length);
+          const posArr = this._gal3000Pos;
+          const colArr = this._gal3000Col;
+          const tmpC = this._gal3000TmpColor || (this._gal3000TmpColor = new THREE.Color());
+          const mode = st.galColorBy || 'redshift';
+          const rayCap = 200;
+          const rayStride = Math.max(1, Math.ceil(N / rayCap));
+          for (let i = 0; i < N; i++) {
+            const g = this.galCatalog3000[i];
+            const l = THREE.MathUtils.degToRad(g.l);
+            const b = THREE.MathUtils.degToRad(g.b);
+            const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
+            sc.v0.set(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+            applyAberrationAndTilt(sc.v0, r);
+            const i3 = i * 3;
+            posArr[i3] = sc.v0.x; posArr[i3 + 1] = sc.v0.y; posArr[i3 + 2] = sc.v0.z;
+
+            let hex = 0x7fd1ff;
+            if (mode === 'morphology') {
+              hex = g.morph === 'E' ? 0xffb86c : (g.morph === 'I' ? 0xbd93f9 : 0x50fa7b);
+            } else if (mode === 'magnitude') {
+              const t = Math.max(0, Math.min(1, ((g.mag ?? 13) - 8) / 10));
+              hex = t < 0.5 ? 0x8be9fd : 0xff79c6;
+            } else {
+              const z = Math.max(0, Math.min(1, (g.z ?? 0.2) / 1.5));
+              hex = z < 0.33 ? 0x7fd1ff : (z < 0.66 ? 0xffe066 : 0xff6b6b);
+            }
+            tmpC.setHex(hex);
+            colArr[i3] = tmpC.r; colArr[i3 + 1] = tmpC.g; colArr[i3 + 2] = tmpC.b;
+
+            if (i % rayStride === 0 && activeTargets.length < rayCap) {
+              activeTargets.push(sc.v0.clone());
+            }
+          }
+          pts3000.geometry.attributes.position.needsUpdate = true;
+          pts3000.geometry.attributes.color.needsUpdate = true;
+        } else if (use300 && this.galInstancedCores && Array.isArray(this.galCatalog300)) {
           const n = Math.min(300, this.galInstancedCores.count, this.galCatalog300.length);
           for (let i = 0; i < n; i++) {
             const g = this.galCatalog300[i];
