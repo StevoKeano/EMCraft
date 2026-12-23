@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.143325">
+  <meta name="app-version" content="2026.12.23.151928">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -728,6 +728,7 @@ modules.push({
     this.galBatchLineGeo.setAttribute('color', new THREE.BufferAttribute(segCol300, 3).setUsage(THREE.DynamicDrawUsage));
     this.galBatchLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, depthWrite: false });
     this.galBatchLines = new THREE.LineSegments(this.galBatchLineGeo, this.galBatchLineMat);
+    this.galBatchLines.visible = false;
     this.galBatchLines.name = 'galacticBatchLines';
     this.galaxyBatchGroup.add(this.galBatchLines);
     this._galSpiralSegs = 16;
@@ -739,6 +740,37 @@ modules.push({
     this.galBatchSpirals.name = 'galacticBatchSpirals';
     this.galBatchSpirals.frustumCulled = false;
     this.galaxyBatchGroup.add(this.galBatchSpirals);
+    const _galCardCanvas = document.createElement('canvas');
+    _galCardCanvas.width = _galCardCanvas.height = 128;
+    const _gctx = _galCardCanvas.getContext('2d');
+    const _img = _gctx.createImageData(128, 128);
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const dx = (x - 63.5) / 63.5, dy = (y - 63.5) / 63.5;
+        const r = Math.hypot(dx, dy);
+        const theta = Math.atan2(dy, dx);
+        const bulge = Math.exp(-(r * r) / 0.045);
+        const armPhase = Math.log(Math.max(0.05, r)) * 4.2 - theta * 2;
+        const armMask = Math.pow(0.5 + 0.5 * Math.cos(armPhase), 3.0);
+        const envelope = Math.exp(-(r * r) / 0.42) * Math.max(0, 1 - Math.pow(r, 3.2));
+        const val = Math.min(1, bulge * 0.9 + armMask * envelope * 0.75);
+        const idx = (y * 128 + x) * 4;
+        _img.data[idx] = 255; _img.data[idx + 1] = 255; _img.data[idx + 2] = 255;
+        _img.data[idx + 3] = Math.round(Math.max(0, Math.min(1, val * envelope)) * 255);
+      }
+    }
+    _gctx.putImageData(_img, 0, 0);
+    const _galCardTex = new THREE.CanvasTexture(_galCardCanvas);
+    _galCardTex.needsUpdate = true;
+    const _galCardMat = new THREE.MeshBasicMaterial({
+      map: _galCardTex, color: 0xffffff, transparent: true, opacity: 0.80,
+      depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+    this.galInstancedCards = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.30, 0.30), _galCardMat, 300);
+    this.galInstancedCards.name = 'galacticBatchCards';
+    this.galInstancedCards.frustumCulled = false;
+    this.galInstancedCards.renderOrder = 6;
+    this.galaxyBatchGroup.add(this.galInstancedCards);
     content.add(this.galaxyBatchGroup);
     // Reference pole ticks: Earth spin axis (+/-Y) and Galactic North Pole (~62.9 deg tilt)
     this.poleAxesGroup = new THREE.Group();
@@ -1173,10 +1205,10 @@ modules.push({
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
         if (this.galBatchSpirals) {
-          this.galBatchSpirals.visible = Boolean(use300);
+          this.galBatchSpirals.visible = false;
           this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
         }
-        if (this.galInstancedCores?.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
+        if (this.galInstancedCores) { this.galInstancedCores.visible = false; if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true; }
         if (this.galaxyPoints3000) this.galaxyPoints3000.visible = Boolean(use3000);
         if (this.poleAxesGroup) this.poleAxesGroup.visible = useGal;
         if (!useGal) return { galMode: false, use300: false, activeTargets };
@@ -1282,7 +1314,13 @@ modules.push({
               this.galInstancedCores.setMatrixAt(i, sc.mat);
             activeTargets.push(sc.v0.clone());
           }
+          this.galInstancedCores.visible = false;
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
+          if (this.galInstancedCards) {
+            this.galInstancedCards.visible = Boolean(use300);
+            this.galInstancedCards.instanceMatrix.needsUpdate = true;
+            if (this.galInstancedCards.instanceColor) this.galInstancedCards.instanceColor.needsUpdate = true;
+          }
             if (typeof this._writeBatchSpirals === 'function' && Array.isArray(this._gal300Centers)) {
               const eqTilt = eqFrame && this._galToEqQuat;
               this._writeBatchSpirals(n, (i) => {
@@ -1296,13 +1334,42 @@ modules.push({
                 if (eqTilt) nrm.applyQuaternion(this._galToEqQuat);
                 return { center, normal: nrm, radius, pa, quat: this._gal300Quats?.[i] };
               });
+            if (this.galInstancedCards && Array.isArray(this._gal300Centers) && Array.isArray(this._gal300Quats)) {
+              const _cd = new THREE.Object3D();
+              const _cc = new THREE.Color();
+              const _cn = Math.min(300, this.galCatalog300.length);
+              this.galInstancedCards.count = _cn;
+              this.galInstancedCards.visible = Boolean(use300);
+              const _xyToXz = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+              for (let i = 0; i < _cn; i++) {
+                const center = this._gal300Centers[i];
+                const quat = this._gal300Quats[i];
+                const g = this.galCatalog300[i];
+                if (!center || !quat || !g) continue;
+                _cd.position.copy(center);
+                _cd.quaternion.copy(quat).multiply(_xyToXz);
+                const _mag = Number.isFinite(g.mag) ? g.mag : (Number.isFinite(g.M) ? g.M : (Number.isFinite(g.absMag) ? g.absMag : null));
+                  const _magScale = _mag !== null ? Math.max(0.45, Math.min(1.55, Math.pow(10, (8.5 - _mag) * 0.075))) : 0.85;
+                  const _distFade = useLog ? Math.max(0.70, 1.10 - (g.d || 15) * 0.004) : 0.95;
+                  const s = _magScale * _distFade;
+                _cd.scale.set(s, s, s);
+                _cd.updateMatrix();
+                this.galInstancedCards.setMatrixAt(i, _cd.matrix);
+                if (typeof this._galColorHex === 'function') {
+                  _cc.setHex(this._galColorHex(g, st.galColorBy));
+                  this.galInstancedCards.setColorAt(i, _cc);
+                }
+              }
+              this.galInstancedCards.instanceMatrix.needsUpdate = true;
+              if (this.galInstancedCards.instanceColor) this.galInstancedCards.instanceColor.needsUpdate = true;
+            }
             }
           if (this.galBatchLineGeo?.attributes?.position && typeof this._writeBatchCrossTicks === 'function') {
             const up = new THREE.Vector3(0, 1, 0);
             const t1 = new THREE.Vector3();
             const t2 = new THREE.Vector3();
             const p = new THREE.Vector3();
-            this._writeBatchCrossTicks(n, (i) => {
+            if (false) this._writeBatchCrossTicks(n, (i) => {
               const g = this.galCatalog300[i];
               const l = THREE.MathUtils.degToRad(g.l);
               const b = THREE.MathUtils.degToRad(g.b);
@@ -1475,7 +1542,7 @@ modules.push({
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(galMode && !useGal300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(useGal300);
           if (this.galBatchSpirals) {
-            this.galBatchSpirals.visible = Boolean(useGal300);
+            this.galBatchSpirals.visible = false;
             this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
             const posAttr = this.galBatchSpiralGeo?.attributes?.position;
             if (useGal300 && posAttr && this.galBatchSpiralGeo.drawRange?.count === 0) {
@@ -1552,7 +1619,7 @@ modules.push({
             dummy.rotation.set(THREE.MathUtils.degToRad(g.inc || 0), THREE.MathUtils.degToRad(g.pa || 0), 0);
             dummy.updateMatrix();
             if (!this.galInstancedCores.userData?._preserve300Basis) { this.galInstancedCores.setMatrixAt(i, dummy.matrix); }
-            tmpColor.setHex(galColorHex(g));
+            tmpColor.setHex(typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g));
             this.galInstancedCores.setColorAt(i, tmpColor);
             // Cross-tick wings in local tangent plane
             const half = g.type === 'S' ? 0.042 : (g.type === 'E' ? 0.03 : 0.022);
@@ -1574,9 +1641,10 @@ modules.push({
             activeTargets.push(p);
           }
           this.galInstancedCores.count = count;
+          this.galInstancedCores.visible = false;
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
           if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
-          this.galBatchLineGeo.setDrawRange(0, vIdx / 3);
+          this.galBatchLineGeo.setDrawRange(0, 0);
           this.galBatchLineGeo.attributes.position.needsUpdate = true;
           this.galBatchLineGeo.attributes.color.needsUpdate = true;
         } else if (galMode) {
@@ -1593,7 +1661,7 @@ modules.push({
             const y = Math.sin(b) * r;
             const z = Math.cos(b) * Math.sin(l) * r;
             glyph.position.set(x, y, z);
-            const hex = galColorHex(g);
+            const hex = typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g);
             glyph.userData.lineMat.color.setHex(hex);
             glyph.userData.coreMat.color.setHex(hex);
             // Relativistic aberration for (l, b, d) galaxies under rapidity eta (boost)
@@ -1670,7 +1738,8 @@ modules.push({
               m.compose(pos, quat, scl);
               if (this.galInstancedCores.userData?._preserve300Basis !== true) { this.galInstancedCores.setMatrixAt(i, m); }
             }
-            this.galInstancedCores.instanceMatrix.needsUpdate = true;
+            this.galInstancedCores.visible = false;
+          this.galInstancedCores.instanceMatrix.needsUpdate = true;
             const pArr = this.galBatchLineGeo.attributes.position.array;
             const drawVerts = this.galBatchLineGeo.drawRange.count || (pArr.length / 3);
             const vTmp = new THREE.Vector3();
