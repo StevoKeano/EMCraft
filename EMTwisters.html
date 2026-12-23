@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.091656">
+  <meta name="app-version" content="2026.12.23.092332">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -948,7 +948,42 @@ modules.push({
       });
     };
 
+      this._syncGalaxiesRaysOff = (st) => {
+        const useGal = Boolean(st.useGalaxies);
+        const countMode = String(st.galCount || '30');
+        const use300 = useGal && countMode === '300' && this.galaxyBatchGroup;
+        if (use300 && !this.galCatalog300 && typeof this._ensureGal300 === 'function') {
+          this._ensureGal300();
+          if (!this.galCatalog300 && typeof this._buildFallback300 === 'function') {
+            this.galCatalog300 = this._buildFallback300();
+          }
+        }
+        if (this.abStars) this.abStars.visible = !useGal;
+        if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
+        if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
+        if (this.poleAxesGroup) {
+          this.poleAxesGroup.visible = useGal;
+          if (this.galPoleLine && this._galToEqQuat) {
+            const eq = (st.poleFrame || 'galactic') === 'equatorial';
+            this.galPoleLine.quaternion.copy(eq ? new THREE.Quaternion() : this._galToEqQuat);
+          }
+        }
+        if (!useGal) return;
+
+        // Re-apply base coordinates/aberration via existing _syncGalaxyFrame if present, else tilt only
+        if (typeof this._syncGalaxyFrame === 'function') {
+          try { this._syncGalaxyFrame(st); return; } catch (_) {}
+        }
+        const eqFrame = (st.poleFrame || 'galactic') === 'equatorial' && this._galToEqQuat;
+        if (eqFrame && this.galaxyGlyphs) {
+          for (const g of this.galaxyGlyphs) g.quaternion.premultiply(this._galToEqQuat);
+        }
+      };
       this.cockpitRays.visible = show;
+      if (!show) {
+        this._syncGalaxiesRaysOff(st);
+      }
+      
       if (!show && typeof this._syncGalaxyFrame === 'function') {
         this._syncGalaxyFrame(st);
         if (this.poleAxesGroup) this.poleAxesGroup.visible = Boolean(st.useGalaxies);
