@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.150108">
+  <meta name="app-version" content="2026.12.23.150716">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1347,8 +1347,8 @@ modules.push({
                 _cd.position.copy(center);
                 _cd.quaternion.copy(quat).multiply(_xyToXz);
                 const _mag = Number.isFinite(g.mag) ? g.mag : (Number.isFinite(g.M) ? g.M : (Number.isFinite(g.absMag) ? g.absMag : null));
-                  const _magScale = _mag !== null ? Math.max(0.45, Math.min(1.45, Math.pow(10, (-17.5 - _mag) * 0.14))) : 0.85;
-                  const _distFade = useLog ? Math.max(0.65, 1.15 - (g.d || 15) * 0.005) : 0.95;
+                  const _magScale = _mag !== null ? Math.max(0.45, Math.min(1.55, Math.pow(10, (8.5 - _mag) * 0.075))) : 0.85;
+                  const _distFade = useLog ? Math.max(0.70, 1.10 - (g.d || 15) * 0.004) : 0.95;
                   const s = _magScale * _distFade;
                 _cd.scale.set(s, s, s);
                 _cd.updateMatrix();
