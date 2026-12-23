@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.090201">
+  <meta name="app-version" content="2026.12.23.091110">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -950,6 +950,7 @@ modules.push({
 
       this._syncGalaxyFrame = (st) => {
         const activeTargets = [];
+
         const galMode = Boolean(st.useGalaxies) && this.galaxyGroup && this.galaxyGlyphs?.length;
         const useGal300 = galMode && String(st.galCount || '30') === '300' && this.galaxyBatchGroup;
         if (useGal300 && !this.galCatalog300) {
@@ -972,7 +973,6 @@ modules.push({
           const t = Math.max(0, Math.min(1, (g.z + 0.001) / 0.008));
           return new THREE.Color().setHSL(0.58 - t * 0.55, 0.92, 0.62).getHex();
         };
-        const activeTargets = [];
         if (useGal300) {
           const useLog = (st.galDepthScale || 'log3d') === 'log3d';
           const logMax = Math.log(1 + 94.0 / 1.5);
@@ -1165,6 +1165,7 @@ modules.push({
           for (let i = 0; i < activeTargets.length; i++) {
             activeTargets[i].applyQuaternion(this._galToEqQuat);
           }
+        }
         return { galMode, useGal300, activeTargets };
       };
       if (!show && typeof this._syncGalaxyFrame === 'function') {
@@ -1182,7 +1183,6 @@ modules.push({
       }
       if (show) {
         const { galMode, useGal300, activeTargets } = this._syncGalaxyFrame(st);
-
         const rayCount = galMode ? activeTargets.length : posAttr.count;
         const rayStep = (galMode && !useGal300) ? 1 : stride;
         for (let i = 0; i < rayCount; i += rayStep) {
@@ -1215,7 +1215,7 @@ modules.push({
         nextGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
         this.cockpitRays.geometry.dispose();
         this.cockpitRays.geometry = nextGeo;
-      }
+            }
     }
       this.abStarGeo.attributes.color.needsUpdate = true;
     }
