@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.083859">
+  <meta name="app-version" content="2026.12.23.085321">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -783,7 +783,12 @@ modules.push({
       return out;
     };
     this._ensureGal300 = () => {
-      if (this.galCatalog300 || this.gal300Loading) return;
+      if (this.galCatalog300) return;
+      if (!window.__EM_GAL300_SIDECAR) {
+        this.galCatalog300 = this._buildFallback300();
+        return;
+      }
+      if (this.gal300Loading) return;
       this.gal300Loading = true;
       fetch('./galactic_catalog_300.json')
         .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
