@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.150716">
+  <meta name="app-version" content="2026.12.23.151230">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1207,7 +1207,7 @@ modules.push({
           this.galBatchSpirals.visible = Boolean(use300);
           this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
         }
-        if (this.galInstancedCores?.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
+        if (this.galInstancedCores) { this.galInstancedCores.visible = false; if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true; }
         if (this.galaxyPoints3000) this.galaxyPoints3000.visible = Boolean(use3000);
         if (this.poleAxesGroup) this.poleAxesGroup.visible = useGal;
         if (!useGal) return { galMode: false, use300: false, activeTargets };
@@ -1313,6 +1313,7 @@ modules.push({
               this.galInstancedCores.setMatrixAt(i, sc.mat);
             activeTargets.push(sc.v0.clone());
           }
+          this.galInstancedCores.visible = false;
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
           if (this.galInstancedCards) {
             this.galInstancedCards.visible = Boolean(use300);
@@ -1639,6 +1640,7 @@ modules.push({
             activeTargets.push(p);
           }
           this.galInstancedCores.count = count;
+          this.galInstancedCores.visible = false;
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
           if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
           this.galBatchLineGeo.setDrawRange(0, vIdx / 3);
@@ -1735,7 +1737,8 @@ modules.push({
               m.compose(pos, quat, scl);
               if (this.galInstancedCores.userData?._preserve300Basis !== true) { this.galInstancedCores.setMatrixAt(i, m); }
             }
-            this.galInstancedCores.instanceMatrix.needsUpdate = true;
+            this.galInstancedCores.visible = false;
+          this.galInstancedCores.instanceMatrix.needsUpdate = true;
             const pArr = this.galBatchLineGeo.attributes.position.array;
             const drawVerts = this.galBatchLineGeo.drawRange.count || (pArr.length / 3);
             const vTmp = new THREE.Vector3();
