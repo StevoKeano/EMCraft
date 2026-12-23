@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.080652">
+  <meta name="app-version" content="2026.12.23.081352">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -896,6 +896,27 @@ modules.push({
             const hex = galColorHex(g);
             glyph.userData.lineMat.color.setHex(hex);
             glyph.userData.coreMat.color.setHex(hex);
+            // Relativistic aberration for (l, b, d) galaxies under rapidity eta (boost)
+            const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+            if (Math.abs(eta) > 1e-5) {
+              const beta = Math.tanh(eta);
+              const invGamma = 1.0 / Math.cosh(eta);
+              const th = THREE.MathUtils.degToRad(Number(st.theta ?? 0.8));
+              const ph = THREE.MathUtils.degToRad(Number(st.phi ?? 0.5));
+              const boostDir = new THREE.Vector3(
+                Math.sin(th) * Math.cos(ph),
+                Math.cos(th),
+                Math.sin(th) * Math.sin(ph)
+              ).normalize();
+              const dir = glyph.position.clone().normalize();
+              const paraLen = dir.dot(boostDir);
+              const para = boostDir.clone().multiplyScalar(paraLen);
+              const perp = dir.clone().sub(para);
+              const aberrDir = para.addScaledVector(perp, invGamma).addScaledVector(boostDir, beta).normalize();
+              // Preserve shell/log distance while allowing subtle parallax with rapidity
+              const parallax = useLog ? (1.0 - 0.12 * Math.tanh(g.d / 25.0) * Math.tanh(Math.abs(eta))) : 1.0;
+              glyph.position.copy(aberrDir.multiplyScalar(r * parallax));
+            }
             activeTargets.push(glyph.position.clone());
           }
         }
