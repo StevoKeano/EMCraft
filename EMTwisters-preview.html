@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.151230">
+  <meta name="app-version" content="2026.12.23.151557">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -728,6 +728,7 @@ modules.push({
     this.galBatchLineGeo.setAttribute('color', new THREE.BufferAttribute(segCol300, 3).setUsage(THREE.DynamicDrawUsage));
     this.galBatchLineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.65, depthWrite: false });
     this.galBatchLines = new THREE.LineSegments(this.galBatchLineGeo, this.galBatchLineMat);
+    this.galBatchLines.visible = false;
     this.galBatchLines.name = 'galacticBatchLines';
     this.galaxyBatchGroup.add(this.galBatchLines);
     this._galSpiralSegs = 16;
@@ -1204,7 +1205,7 @@ modules.push({
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
         if (this.galBatchSpirals) {
-          this.galBatchSpirals.visible = Boolean(use300);
+          this.galBatchSpirals.visible = false;
           this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
         }
         if (this.galInstancedCores) { this.galInstancedCores.visible = false; if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true; }
@@ -1368,7 +1369,7 @@ modules.push({
             const t1 = new THREE.Vector3();
             const t2 = new THREE.Vector3();
             const p = new THREE.Vector3();
-            this._writeBatchCrossTicks(n, (i) => {
+            if (false) this._writeBatchCrossTicks(n, (i) => {
               const g = this.galCatalog300[i];
               const l = THREE.MathUtils.degToRad(g.l);
               const b = THREE.MathUtils.degToRad(g.b);
@@ -1541,7 +1542,7 @@ modules.push({
         if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(galMode && !useGal300);
         if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(useGal300);
           if (this.galBatchSpirals) {
-            this.galBatchSpirals.visible = Boolean(useGal300);
+            this.galBatchSpirals.visible = false;
             this.galBatchSpirals.renderOrder = Math.max(this.galBatchSpirals.renderOrder || 0, 5);
             const posAttr = this.galBatchSpiralGeo?.attributes?.position;
             if (useGal300 && posAttr && this.galBatchSpiralGeo.drawRange?.count === 0) {
@@ -1643,7 +1644,7 @@ modules.push({
           this.galInstancedCores.visible = false;
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
           if (this.galInstancedCores.instanceColor) this.galInstancedCores.instanceColor.needsUpdate = true;
-          this.galBatchLineGeo.setDrawRange(0, vIdx / 3);
+          this.galBatchLineGeo.setDrawRange(0, 0);
           this.galBatchLineGeo.attributes.position.needsUpdate = true;
           this.galBatchLineGeo.attributes.color.needsUpdate = true;
         } else if (galMode) {
