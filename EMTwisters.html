@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.092332">
+  <meta name="app-version" content="2026.12.23.094708">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -948,6 +948,82 @@ modules.push({
       });
     };
 
+      this.updateGalaxyFrame = (st, boostDir = null) => {
+        const useGal = Boolean(st.useGalaxies);
+        const countMode = String(st.galCount || '30');
+        const use300 = useGal && countMode === '300' && this.galaxyBatchGroup;
+        const activeTargets = [];
+
+        if (use300 && !this.galCatalog300 && typeof this._ensureGal300 === 'function') {
+          this._ensureGal300();
+          if (!this.galCatalog300 && typeof this._buildFallback300 === 'function') {
+            this.galCatalog300 = this._buildFallback300();
+          }
+        }
+        if (this.abStars) this.abStars.visible = !useGal;
+        if (this.galaxyGroup) this.galaxyGroup.visible = Boolean(useGal && !use300);
+        if (this.galaxyBatchGroup) this.galaxyBatchGroup.visible = Boolean(use300);
+        if (this.poleAxesGroup) this.poleAxesGroup.visible = useGal;
+        if (!useGal) return { galMode: false, use300: false, activeTargets };
+
+        const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+        const beta = Math.tanh(eta);
+        const invGamma = 1.0 / Math.cosh(eta);
+        const useLog = (st.galDepthScale || 'log3d') === 'log3d';
+        const logMax = Math.log(1 + 94.0 / 1.5);
+        const eqFrame = (st.poleFrame || 'galactic') === 'equatorial' && this._galToEqQuat;
+        const sc = this._galScratch || {
+          v0: new THREE.Vector3(), v1: new THREE.Vector3(),
+          para: new THREE.Vector3(), perp: new THREE.Vector3(),
+          mat: new THREE.Matrix4(), pos: new THREE.Vector3(),
+          quat: new THREE.Quaternion(), scale: new THREE.Vector3(),
+        };
+
+        const applyAberrationAndTilt = (vec, radius) => {
+          if (boostDir && Math.abs(eta) > 1e-5) {
+            sc.v1.copy(vec).normalize();
+            const paraLen = sc.v1.dot(boostDir);
+            sc.para.copy(boostDir).multiplyScalar(paraLen);
+            sc.perp.copy(sc.v1).sub(sc.para);
+            vec.copy(sc.para.addScaledVector(sc.perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(radius));
+          }
+          if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
+        };
+
+        if (use300 && this.galInstancedCores && Array.isArray(this.galCatalog300)) {
+          const n = Math.min(300, this.galInstancedCores.count, this.galCatalog300.length);
+          for (let i = 0; i < n; i++) {
+            const g = this.galCatalog300[i];
+            const l = THREE.MathUtils.degToRad(g.l);
+            const b = THREE.MathUtils.degToRad(g.b);
+            const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
+            sc.v0.set(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+            applyAberrationAndTilt(sc.v0, r);
+            this.galInstancedCores.getMatrixAt(i, sc.mat);
+            sc.mat.decompose(sc.pos, sc.quat, sc.scale);
+            sc.pos.copy(sc.v0);
+            if (eqFrame) sc.quat.premultiply(this._galToEqQuat);
+            sc.mat.compose(sc.pos, sc.quat, sc.scale);
+            this.galInstancedCores.setMatrixAt(i, sc.mat);
+            activeTargets.push(sc.v0.clone());
+          }
+          this.galInstancedCores.instanceMatrix.needsUpdate = true;
+        } else if (this.galaxyGlyphs && Array.isArray(this.galCatalog)) {
+          const n = Math.min(this.galaxyGlyphs.length, this.galCatalog.length);
+          for (let i = 0; i < n; i++) {
+            const g = this.galCatalog[i];
+            const glyph = this.galaxyGlyphs[i];
+            const l = THREE.MathUtils.degToRad(g.l);
+            const b = THREE.MathUtils.degToRad(g.b);
+            const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
+            sc.v0.set(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
+            applyAberrationAndTilt(sc.v0, r);
+            glyph.position.copy(sc.v0);
+            activeTargets.push(sc.v0);
+          }
+        }
+        return { galMode: true, use300: Boolean(use300), activeTargets };
+      };
       this._syncGalaxiesRaysOff = (st) => {
         const useGal = Boolean(st.useGalaxies);
         const countMode = String(st.galCount || '30');
@@ -979,6 +1055,36 @@ modules.push({
           for (const g of this.galaxyGlyphs) g.quaternion.premultiply(this._galToEqQuat);
         }
       };
+      const _eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+      let _boostDir = null;
+      if (Math.abs(_eta) > 1e-5) {
+        if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
+          const cur = this.abStarGeo.attributes.position;
+          const accum = new THREE.Vector3();
+          const pDir = new THREE.Vector3();
+          const sDir = new THREE.Vector3();
+          const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
+          for (let k = 0; k < n; k++) {
+            const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
+            const oLen = Math.hypot(ox, oy, oz) || 1;
+            pDir.set(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
+            sDir.set(ox / oLen, oy / oLen, oz / oLen);
+            accum.add(pDir.sub(sDir));
+          }
+          if (accum.lengthSq() > 1e-8) {
+            _boostDir = accum.normalize();
+            if (_eta < 0) _boostDir.negate();
+          }
+        }
+        if (!_boostDir) {
+          const th = Number(st.theta ?? 0.8);
+          const ph = Number(st.phi ?? 0.5);
+          _boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
+        }
+      }
+      const _galFrame = typeof this.updateGalaxyFrame === 'function'
+        ? this.updateGalaxyFrame(st, _boostDir)
+        : null;
       this.cockpitRays.visible = show;
       if (!show) {
         this._syncGalaxiesRaysOff(st);
