@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.134109">
+  <meta name="app-version" content="2026.12.23.134748">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1256,36 +1256,34 @@ modules.push({
                 'YXZ'
               ));
               sc.quat.copy(qFace).multiply(qTilt);
-              const baseS = useLog ? Math.max(0.85, 1.45 - (g.d || 15) * 0.01) : 1.15;
-              {
-                const morph = g.morph || g.type || 'S';
-                const inc = THREE.MathUtils.degToRad(g.inc ?? ((i * 37) % 85));
-                const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
-                const nrm = sc.v0.clone().normalize();
-                const qFace = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
-                const qTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(
-                  morph === 'E' ? inc * 0.45 : inc,
-                  pa,
-                  0,
-                  'YXZ'
-                ));
-                if (sc.quat) {
-                  sc.quat.copy(qFace).multiply(qTilt);
-                  if (eqFrame && this._galToEqQuat) sc.quat.premultiply(this._galToEqQuat);
-                  if (sc.mat && sc.v0) sc.mat.compose(sc.v0, sc.quat, sc.scale);
-                }
+                if (eqFrame && this._galToEqQuat) sc.quat.premultiply(this._galToEqQuat);
+                const baseS = useLog ? Math.max(0.85, 1.45 - (g.d || 15) * 0.01) : 1.15;
                 const sy = morph === 'E' ? 0.72 : (morph === 'I' ? 0.92 : 0.34);
                 const sxz = morph === 'E' ? 1.12 : 1.25;
                 sc.scale.set(baseS * sxz, baseS * sy, baseS * sxz);
-                if (sc.mat && sc.v0 && sc.quat) sc.mat.compose(sc.v0, sc.quat, sc.scale);
+                this._gal300Centers = this._gal300Centers || [];
+                this._gal300Centers[i] = (this._gal300Centers[i] || new THREE.Vector3()).copy(sc.v0);
               }
-              if (eqFrame) sc.quat.premultiply(this._galToEqQuat);
-            }
-            sc.mat.compose(sc.pos, sc.quat, sc.scale);
-            this.galInstancedCores.setMatrixAt(i, sc.mat);
+              sc.mat.compose(sc.pos, sc.quat, sc.scale);
+            this.galInstancedCores.userData = Object.assign(this.galInstancedCores.userData || {}, { _preserve300Basis: true });
+              this.galInstancedCores.setMatrixAt(i, sc.mat);
             activeTargets.push(sc.v0.clone());
           }
           this.galInstancedCores.instanceMatrix.needsUpdate = true;
+            if (typeof this._writeBatchSpirals === 'function' && Array.isArray(this._gal300Centers)) {
+              const eqTilt = eqFrame && this._galToEqQuat;
+              this._writeBatchSpirals(n, (i) => {
+                const g = this.galCatalog300[i];
+                const center = this._gal300Centers[i];
+                if (!g || !center) return null;
+                const morph = g.morph || g.type || 'S';
+                const radius = morph === 'E' ? 0.032 : (morph === 'I' ? 0.036 : 0.052);
+                const pa = THREE.MathUtils.degToRad(g.pa ?? ((i * 73) % 180));
+                const nrm = center.clone().normalize();
+                if (eqTilt) nrm.applyQuaternion(this._galToEqQuat);
+                return { center, normal: nrm, radius, pa };
+              });
+            }
           if (this.galBatchLineGeo?.attributes?.position && typeof this._writeBatchCrossTicks === 'function') {
             const up = new THREE.Vector3(0, 1, 0);
             const t1 = new THREE.Vector3();
@@ -1481,7 +1479,7 @@ modules.push({
             dummy.scale.set(sc, sc * (g.type === 'E' ? 0.75 : 1.0), sc);
             dummy.rotation.set(THREE.MathUtils.degToRad(g.inc || 0), THREE.MathUtils.degToRad(g.pa || 0), 0);
             dummy.updateMatrix();
-            this.galInstancedCores.setMatrixAt(i, dummy.matrix);
+            if (!this.galInstancedCores.userData?._preserve300Basis) { this.galInstancedCores.setMatrixAt(i, dummy.matrix); }
             tmpColor.setHex(galColorHex(g));
             this.galInstancedCores.setColorAt(i, tmpColor);
             // Cross-tick wings in local tangent plane
