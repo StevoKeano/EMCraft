@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.182425">
+  <meta name="app-version" content="2026.12.23.182758">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1420,6 +1420,15 @@ modules.push({
                     const { center, quat, g } = items[k];
                     _cd.position.copy(center);
                     _cd.quaternion.copy(quat).multiply(_xyToXz);
+                    if (mk === 'spiral' && typeof camera !== 'undefined') {
+                      const _n = new THREE.Vector3(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
+                      const _v = camera.position.clone().sub(center).normalize();
+                      const _ndv = Math.abs(_n.dot(_v));
+                      if (_ndv < 0.22) {
+                        const _lift = new THREE.Quaternion().setFromUnitVectors(_n, _n.clone().lerp(_v, (0.22 - _ndv) * 1.6).normalize());
+                        _cd.quaternion.premultiply(_lift);
+                      }
+                    }
                     const _mag = Number.isFinite(g.mag) ? g.mag : (Number.isFinite(g.M) ? g.M : (Number.isFinite(g.absMag) ? g.absMag : null));
                     const _magScale = _mag !== null ? Math.max(0.45, Math.min(1.55, Math.pow(10, (8.5 - _mag) * 0.075))) : 0.85;
                     const _plx = Number.isFinite(g.parallax) ? g.parallax : (Number.isFinite(g.plx) ? g.plx : null);
