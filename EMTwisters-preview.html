@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.181234">
+  <meta name="app-version" content="2026.12.23.181842">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -802,7 +802,7 @@ modules.push({
           map: _makeMorphTex(mk), color: 0xffffff, transparent: true, opacity: 0.42,
           depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
         });
-        const mesh = new THREE.InstancedMesh(_morphGeo, mat, 300);
+        const mesh = new THREE.InstancedMesh(_morphGeo, mat, mk === 'spiral' ? 900 : 300);
         mesh.name = 'galacticBatch_' + mk;
         mesh.frustumCulled = false;
         mesh.renderOrder = 6;
@@ -1412,8 +1412,11 @@ modules.push({
                   const mesh = this.galInstancedMorphs[mk];
                   const items = _buckets[mk];
                   if (!mesh) continue;
+                  const _isSpiral = mk === 'spiral';
+                  const _slices = _isSpiral ? _spiralOffsets : [0];
+                  const _cap = mesh.instanceMatrix.count;
                   mesh.visible = Boolean(use300) && items.length > 0;
-                  mesh.count = items.length;
+                  mesh.count = Math.min(_cap, items.length * _slices.length);
                   for (let k = 0; k < items.length; k++) {
                     const { center, quat, g } = items[k];
                     _cd.position.copy(center);
@@ -1431,7 +1434,23 @@ modules.push({
                     const s = 0.50 * (0.72 * _magScale + 0.28 * (_angScale * _distFade)) * _nearBoost;
                     _cd.scale.set(s, s, s);
                     _cd.updateMatrix();
-                    mesh.setMatrixAt(k, _cd.matrix);
+                    const _basePos = _cd.position.clone();
+                    const _baseQuat = _cd.quaternion.clone();
+                    const _baseScale = _cd.scale.clone();
+                    for (let s = 0; s < _slices.length; s++) {
+                      const _slot = k * _slices.length + s;
+                      if (_slot >= _cap) break;
+                      _nrmTmp.set(0, 0, _slices[s]).applyQuaternion(_baseQuat);
+                      _cd.position.copy(_basePos).add(_nrmTmp);
+                      _cd.quaternion.copy(_baseQuat);
+                      _cd.scale.copy(_baseScale).multiplyScalar(s === 1 ? 1.0 : 0.85);
+                      _cd.updateMatrix();
+                      mesh.setMatrixAt(_slot, _cd.matrix);
+                      if (mesh.setColorAt) mesh.setColorAt(_slot, _cc);
+                    }
+                    _cd.position.copy(_basePos);
+                    _cd.quaternion.copy(_baseQuat);
+                    _cd.scale.copy(_baseScale);
                     if (typeof this._galColorHex === 'function') {
                       _cc.setHex(this._galColorHex(g, st.galColorBy));
                       mesh.setColorAt(k, _cc);
