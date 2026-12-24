@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.183002">
+  <meta name="app-version" content="2026.12.23.183449">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1421,12 +1421,22 @@ modules.push({
                     _cd.position.copy(center);
                     _cd.quaternion.copy(quat).multiply(_xyToXz);
                     if (mk === 'spiral' && typeof camera !== 'undefined') {
-                      const _n = _nrmTmp.set(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
-                      const _v = camera.position.clone().sub(center).normalize();
-                      const _ndv = Math.abs(_n.dot(_v));
-                      if (_ndv < 0.22) {
-                        const _lift = new THREE.Quaternion().setFromUnitVectors(_n, _n.clone().lerp(_v, (0.22 - _ndv) * 1.6).normalize());
-                        _cd.quaternion.premultiply(_lift);
+                      const _camLocal = this.galaxyBatchGroup
+                        ? this.galaxyBatchGroup.worldToLocal(camera.position.clone())
+                        : camera.position.clone();
+                      const _v = _camLocal.sub(center);
+                      if (_v.lengthSq() > 1e-8) {
+                        _v.normalize();
+                        const _n = _nrmTmp.set(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
+                        const _signedDot = _n.dot(_v);
+                        const _alignedV = _signedDot < 0 ? _v.clone().negate() : _v;
+                        const _ndv = Math.abs(_signedDot);
+                        if (_ndv < 0.28) {
+                          const _t = Math.min(0.65, (0.28 - _ndv) * 2.1);
+                          const _blended = _n.clone().lerp(_alignedV, _t).normalize();
+                          const _delta = new THREE.Quaternion().setFromUnitVectors(_n, _blended);
+                          _cd.quaternion.premultiply(_delta);
+                        }
                       }
                     }
                     const _mag = Number.isFinite(g.mag) ? g.mag : (Number.isFinite(g.M) ? g.M : (Number.isFinite(g.absMag) ? g.absMag : null));
