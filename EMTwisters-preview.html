@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.161840">
+  <meta name="app-version" content="2026.12.23.181234">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -808,7 +808,7 @@ modules.push({
         mesh.renderOrder = 6;
         mesh.count = 0;
         this.galaxyBatchGroup.add(mesh);
-        if (mk === 'spiral') mat.opacity = 0.60;
+        if (mk === 'spiral') mat.opacity = 0.28;
         this.galInstancedMorphs[mk] = mesh;
       }
       this.galInstancedCards = this.galInstancedMorphs.spiral;
@@ -1406,6 +1406,8 @@ modules.push({
                   _buckets[_pickMorph(g, i)].push({ i, center, quat, g });
                 }
                 if (!this._loggedMorphCounts) { this._loggedMorphCounts = true; console.log('[galMorph]', Object.fromEntries(_mKeys.map(k2 => [k2, _buckets[k2].length]))); }
+                const _spiralOffsets = [-0.028, 0, 0.028];
+                const _nrmTmp = new THREE.Vector3();
                 for (const mk of _mKeys) {
                   const mesh = this.galInstancedMorphs[mk];
                   const items = _buckets[mk];
