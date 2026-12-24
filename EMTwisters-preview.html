@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.182758">
+  <meta name="app-version" content="2026.12.23.183002">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1421,7 +1421,7 @@ modules.push({
                     _cd.position.copy(center);
                     _cd.quaternion.copy(quat).multiply(_xyToXz);
                     if (mk === 'spiral' && typeof camera !== 'undefined') {
-                      const _n = new THREE.Vector3(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
+                      const _n = _nrmTmp.set(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
                       const _v = camera.position.clone().sub(center).normalize();
                       const _ndv = Math.abs(_n.dot(_v));
                       if (_ndv < 0.22) {
