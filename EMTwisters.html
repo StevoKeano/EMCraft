@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.23.182208">
+  <meta name="app-version" content="2026.12.23.183726">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -759,13 +759,15 @@ modules.push({
             if (edgeFade > 0) {
               const theta = Math.atan2(dy, dx);
               if (kind === 'spiral') {
-                const bulge = Math.exp(-(r * r) / 0.045);
+                // Thick core/bulge for edge-on volume + recessed arms (no multi-card clones)
+                const bulge = Math.exp(-(r * r) / 0.085) * 1.05;
+                const halo = Math.exp(-(r * r) / 0.24) * 0.42;
                 const armPhase = Math.log(Math.max(0.05, r)) * 4.2 - theta * 2;
-                const armMask = Math.pow(0.5 + 0.5 * Math.cos(armPhase), 3.0);
-                const envelope = Math.exp(-(r * r) / 0.42) * Math.max(0, 1 - Math.pow(r, 3.2));
+                const armMask = Math.pow(0.5 + 0.5 * Math.cos(armPhase), 3.4);
+                const armFade = Math.exp(-(r * r) / 0.36) * Math.max(0, 1 - Math.pow(r, 3.0));
+                const arms = armMask * armFade * 0.42;
                 const capFade = r > 0.86 ? Math.max(0, 1 - (r - 0.86) / 0.14) : 1.0;
-                const val = Math.min(1, bulge * 0.9 + armMask * envelope * 0.75);
-                intensity = val * envelope * capFade;
+                intensity = Math.min(1.0, (bulge + halo + arms) * capFade);
               } else if (kind === 'oval') {
                 const re = Math.hypot(dx / 0.72, dy / 0.42);
                 intensity = Math.exp(-Math.pow(re, 1.45) * 3.6) * 0.92;
@@ -808,7 +810,7 @@ modules.push({
         mesh.renderOrder = 6;
         mesh.count = 0;
         this.galaxyBatchGroup.add(mesh);
-        if (mk === 'spiral') mat.opacity = 0.28;
+        if (mk === 'spiral') mat.opacity = 0.46;
         this.galInstancedMorphs[mk] = mesh;
       }
       this.galInstancedCards = this.galInstancedMorphs.spiral;
@@ -1418,6 +1420,25 @@ modules.push({
                     const { center, quat, g } = items[k];
                     _cd.position.copy(center);
                     _cd.quaternion.copy(quat).multiply(_xyToXz);
+                    if (mk === 'spiral' && typeof camera !== 'undefined') {
+                      const _camLocal = this.galaxyBatchGroup
+                        ? this.galaxyBatchGroup.worldToLocal(camera.position.clone())
+                        : camera.position.clone();
+                      const _v = _camLocal.sub(center);
+                      if (_v.lengthSq() > 1e-8) {
+                        _v.normalize();
+                        const _n = _nrmTmp.set(0, 0, 1).applyQuaternion(_cd.quaternion).normalize();
+                        const _signedDot = _n.dot(_v);
+                        const _alignedV = _signedDot < 0 ? _v.clone().negate() : _v;
+                        const _ndv = Math.abs(_signedDot);
+                        if (_ndv < 0.28) {
+                          const _t = Math.min(0.65, (0.28 - _ndv) * 2.1);
+                          const _blended = _n.clone().lerp(_alignedV, _t).normalize();
+                          const _delta = new THREE.Quaternion().setFromUnitVectors(_n, _blended);
+                          _cd.quaternion.premultiply(_delta);
+                        }
+                      }
+                    }
                     const _mag = Number.isFinite(g.mag) ? g.mag : (Number.isFinite(g.M) ? g.M : (Number.isFinite(g.absMag) ? g.absMag : null));
                     const _magScale = _mag !== null ? Math.max(0.45, Math.min(1.55, Math.pow(10, (8.5 - _mag) * 0.075))) : 0.85;
                     const _plx = Number.isFinite(g.parallax) ? g.parallax : (Number.isFinite(g.plx) ? g.plx : null);
