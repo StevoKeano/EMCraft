@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.170220">
+  <meta name="app-version" content="2026.12.25.172221">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -598,7 +598,7 @@ modules.push({
     this.pointMesh = new THREE.Mesh(ptGeo, ptMat); content.add(this.pointMesh);
     // Projection ray line
     const rayGeo = new THREE.BufferGeometry();
-    rayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    rayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
     this.rayLine = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: 0xffcc00, opacity: 0.7, transparent: true }));
     content.add(this.rayLine);
     // Projected point on ζ-plane
@@ -1881,9 +1881,8 @@ modules.push({
     const denom = 1 - (-1); // from south pole: denom = 1 - z_south... actually project from south pole
     // Using projection from south pole onto equatorial plane: ζ = (x+iy)/(1-z)
     const sDenom = 1 - z;
-    const atInfinityPole = Math.abs(sDenom) < 1e-6;
     let zetaRe, zetaIm;
-    if (atInfinityPole) { zetaRe = 0; zetaIm = 1e6; }
+    if (Math.abs(sDenom) < 1e-6) { zetaRe = 0; zetaIm = 1e6; }
     else { zetaRe = x / sDenom; zetaIm = y / sDenom; }
     // Apply Möbius transformation (boost as hyperbolic rotation)
     const ch = Math.cosh(boost / 2), sh = Math.sinh(boost / 2);
@@ -1899,46 +1898,41 @@ modules.push({
     this.projMesh.position.set(zpRe*scale, -1.5, zpIm*scale);
     // Projection ray from North pole (0, 1, 0) through sphere point down to plane
     const rayPos = this.rayLine.geometry.attributes.position;
-    const rayGeo = this.rayLine.geometry;
-    const rayCount = rayPos.count;
-    const infCap = atInfinityPole || Math.hypot(zetaRe, zetaIm) >= 1e6;
-    const startY = -1.5;
-    const farY = 40.0;
-    const endY = infCap ? farY : -1.5;
+    const np = new THREE.Vector3(0, 1, 0);
+    const pt = this.pointMesh.position.clone();
+    const isInf = Math.abs(sDenom) < 1e-6;
+    const endPt = isInf
+      ? new THREE.Vector3(0, 40, 0) // perpendicular (+Z in Z-up -> +Y in Three.js) at θ → 0
+      : (Math.abs(boost) < 1e-3 && Math.abs(rot) < 1e-3)
+        ? this.projMesh.position.clone()
+        : np.clone().add(pt.clone().sub(np).multiplyScalar(Math.min(2.5 / Math.max(0.05, 1 - z), 6)));
 
-    if (!rayGeo.attributes.color) {
-      rayGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(rayCount * 3), 3));
-    }
-    const rayCol = rayGeo.attributes.color;
-
-    if (infCap) {
-      // Perpendicular ray from (0, 0, -1) -> (0, 0, +1) in Z-up, mapped to Three.js Y-up
-      for (let i = 0; i < rayCount; i++) {
-        const t = rayCount > 1 ? i / (rayCount - 1) : 1;
-        const yVal = startY + (endY - startY) * t;
-        rayPos.setXYZ(i, 0, yVal, 0);
-        const fade = Math.max(0.05, 1.0 - t * 0.92);
-        rayCol.setXYZ(i, 0.50 * fade, 0.82 * fade, 1.0 * fade);
-      }
-      this.projMesh.visible = false;
-    } else {
-      this.projMesh.visible = true;
-      const px = zpRe * scale;
-      const pz = zpIm * scale;
-      for (let i = 0; i < rayCount; i++) {
-        const t = rayCount > 1 ? i / (rayCount - 1) : 1;
-        const lx = x + (px - x) * t;
-        const ly = z + (-1.5 - z) * t;
-        const lz = y + (pz - y) * t;
-        rayPos.setXYZ(i, lx, ly, lz);
-        rayCol.setXYZ(i, 0.50, 0.82, 1.0);
-      }
-    }
+    rayPos.setXYZ(0, np.x, np.y, np.z);
+    rayPos.setXYZ(1, pt.x, pt.y, pt.z);
+    rayPos.setXYZ(2, endPt.x, endPt.y, endPt.z);
     rayPos.needsUpdate = true;
-    rayCol.needsUpdate = true;
-    if (this.rayLine.material && !this.rayLine.material.vertexColors) {
-      this.rayLine.material.vertexColors = true;
-      this.rayLine.material.needsUpdate = true;
+    this.rayLine.visible = st.showRays;
+
+    // Draw clean 2D ζ-plane plot
+    if (typeof chartEl !== 'undefined' && chartEl) {
+      const ctx = chartEl.getContext('2d');
+      const W = chartEl.width, H = chartEl.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0e1726';
+      ctx.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2, sc = Math.min(W, H) * 0.16;
+      ctx.strokeStyle = '#24344d';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, sc, 0, Math.PI * 2); ctx.strokeStyle = '#335577'; ctx.stroke();
+      const px = Math.max(8, Math.min(W - 8, cx + zpRe * sc));
+      const py = Math.max(8, Math.min(H - 8, cy - zpIm * sc));
+      ctx.fillStyle = '#00ff88';
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7fd1ff';
+      ctx.font = '12px monospace';
+      ctx.fillText(`ζ' = ${zpRe.toFixed(2)} ${zpIm >= 0 ? '+' : '-'} ${Math.abs(zpIm).toFixed(2)}i`, 10, 18);
     }
     // HUD
     const absZeta = Math.sqrt(zpRe*zpRe + zpIm*zpIm);
