@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.205010">
+  <meta name="app-version" content="2026.12.25.210018">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -983,36 +983,6 @@ modules.push({
     this.update();
   },
   update() {
-    const boostTriadZUp = (vx, vy, vz, eta, psi) => {
-      const c = Math.cos(psi), s = Math.sin(psi);
-      const rx = vx * c - vy * s;
-      const ry = vx * s + vy * c;
-      const ch = Math.cosh(eta), sh = Math.sinh(eta);
-      const tP = ch + vz * sh;
-      const zP = vz * ch + sh;
-      const inv = 1.0 / Math.max(1e-6, tP);
-      return new THREE.Vector3(rx * inv, zP * inv, ry * inv); // Z-up -> Three.js Y-up
-    };
-      const boostAlongAxis = (uVec, axisVec, etaVal, psiVal = 0) => {
-        const bHat = axisVec.clone().normalize();
-        if (bHat.lengthSq() < 1e-8) bHat.set(0, 1, 0);
-        let u = uVec.clone().normalize();
-        if (Math.abs(psiVal) > 1e-7) {
-          const rotQ = new THREE.Quaternion().setFromAxisAngle(bHat, psiVal);
-          u.applyQuaternion(rotQ);
-        }
-        const ch = Math.cosh(etaVal), sh = Math.sinh(etaVal);
-        const uDotB = u.dot(bHat);
-        const para = bHat.clone().multiplyScalar(uDotB);
-        const perp = u.clone().sub(para);
-        const denom = Math.max(1e-6, ch + uDotB * sh);
-        return para
-          .multiplyScalar(ch)
-          .addScaledVector(bHat, sh)
-          .add(perp)
-          .divideScalar(denom)
-          .normalize();
-      };
     {
       const st = this.state;
       const g = id => document.getElementById(id);
@@ -1022,16 +992,6 @@ modules.push({
     }
     if (this.abGlobeGeo && this._applyAberration) {
       const bEl = document.getElementById('boost');
-      if (bEl && !bEl.dataset.rayGateBound) {
-        bEl.dataset.rayGateBound = '1';
-        const endScrub = () => { this._scrubbingBoost = false; if (typeof this.update === 'function') this.update(); };
-        bEl.addEventListener('pointerdown', () => { this._scrubbingBoost = true; });
-        bEl.addEventListener('touchstart', () => { this._scrubbingBoost = true; }, { passive: true });
-        bEl.addEventListener('pointerup', endScrub);
-        bEl.addEventListener('pointercancel', endScrub);
-        bEl.addEventListener('touchend', endScrub, { passive: true });
-        bEl.addEventListener('change', endScrub);
-      }
       const rawB = bEl ? parseFloat(bEl.value) : (this.state.boost || 0);
       const beta = Math.tanh(rawB);
       this._applyAberration(
@@ -1052,8 +1012,7 @@ modules.push({
     // updateCockpitRays: back-project active starfield to cockpit/origin
     if (this.cockpitRays && this.abStarGeo) {
       const st = this.state;
-      const show = st.showRays !== false && !this._scrubbingBoost;
-      if (this._scrubbingBoost) { this.cockpitRays.visible = false; }
+      const show = st.showRays !== false;
       
     // setSphereGridDim: dim non-ray wireframe/grid materials to 20% when rays are active
     const setSphereGridDim = (dimmed) => {
@@ -1731,11 +1690,13 @@ modules.push({
             const b = THREE.MathUtils.degToRad(g.b);
             const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
             const p = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
-            if (Math.abs(eta) > 1e-5) {
-                const dir = p.clone().normalize();
-                const boosted = boostTriadZUp(dir.x, dir.z, dir.y, eta, Number(st.rot ?? 0)).normalize();
-                p.copy(boosted.multiplyScalar(r));
-              }
+            if (boostDir) {
+              const dir = p.clone().normalize();
+              const paraLen = dir.dot(boostDir);
+              const para = boostDir.clone().multiplyScalar(paraLen);
+              const perp = dir.clone().sub(para);
+              p.copy(para.addScaledVector(perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(r));
+            }
             dummy.position.copy(p);
             const sc = g.type === 'E' ? 1.15 : (g.type === 'I' ? 0.82 : 1.0);
             dummy.scale.set(sc, sc * (g.type === 'E' ? 0.75 : 1.0), sc);
@@ -1780,21 +1741,53 @@ modules.push({
             const r = useLog
               ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax)
               : 1.04;
-            let gx = Math.cos(b) * Math.cos(l) * r;
-              let gy = Math.sin(b) * r;
-              let gz = Math.cos(b) * Math.sin(l) * r;
-              const gEta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-              if (Math.abs(gEta) > 1e-5) {
-                const gDir = new THREE.Vector3(gx, gy, gz).normalize();
-                const gBoost = boostTriadZUp(gDir.x, gDir.z, gDir.y, gEta, Number(st.rot ?? 0)).normalize();
-                gx = gBoost.x * r; gy = gBoost.y * r; gz = gBoost.z * r;
-              }
-              glyph.position.set(gx, gy, gz);
+            const x = Math.cos(b) * Math.cos(l) * r;
+            const y = Math.sin(b) * r;
+            const z = Math.cos(b) * Math.sin(l) * r;
+            glyph.position.set(x, y, z);
             const hex = typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g);
             glyph.userData.lineMat.color.setHex(hex);
             glyph.userData.coreMat.color.setHex(hex);
-            // Single-pass boost handled above via boostTriadZUp; avoid secondary para/perp blend.
-            activeTargets.push(glyph.position.clone());
+            // Relativistic aberration for (l, b, d) galaxies under rapidity eta (boost)
+            const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+            if (Math.abs(eta) > 1e-5) {
+              const beta = Math.tanh(eta);
+              const invGamma = 1.0 / Math.cosh(eta);
+              let boostDir = null;
+              if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
+                const cur = this.abStarGeo.attributes.position;
+                const accum = new THREE.Vector3();
+                const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
+                for (let k = 0; k < n; k++) {
+                  const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
+                  const oLen = Math.hypot(ox, oy, oz) || 1;
+                  const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
+                  const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
+                  accum.add(pDir.sub(sDir));
+                }
+                if (accum.lengthSq() > 1e-8) {
+                  boostDir = accum.normalize();
+                  if (eta < 0) boostDir.negate();
+                }
+              }
+              if (!boostDir) {
+                const th = Number(st.theta ?? 0.8);
+                const ph = Number(st.phi ?? 0.5);
+                boostDir = new THREE.Vector3(
+                  Math.sin(th) * Math.cos(ph),
+                  Math.cos(th),
+                  Math.sin(th) * Math.sin(ph)
+                ).normalize();
+              }
+              const dir = glyph.position.clone().normalize();
+              const paraLen = dir.dot(boostDir);
+              const para = boostDir.clone().multiplyScalar(paraLen);
+              const perp = dir.clone().sub(para);
+              const aberrDir = para.addScaledVector(perp, invGamma).addScaledVector(boostDir, beta).normalize();
+              // Preserve shell/log distance while allowing subtle parallax with rapidity
+              const parallax = 1.0;
+              glyph.position.copy(aberrDir.multiplyScalar(r * parallax));
+            }
             activeTargets.push(glyph.position.clone());
           }
         }
@@ -1845,11 +1838,8 @@ modules.push({
               glyph.quaternion.premultiply(this._galToEqQuat);
             }
           }
-          const skipAlreadyTilted3000 = Boolean(galMode && String(st.galCount || '30') === '3000');
-          if (!skipAlreadyTilted3000) {
-            for (let i = 0; i < activeTargets.length; i++) {
-              activeTargets[i].applyQuaternion(this._galToEqQuat);
-            }
+          for (let i = 0; i < activeTargets.length; i++) {
+            activeTargets[i].applyQuaternion(this._galToEqQuat);
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
@@ -1890,7 +1880,6 @@ modules.push({
     }
     const st = this.state;
     const { theta, phi, boost, rot } = st;
-      const bHatYUp = new THREE.Vector3(0, 1, 0);
     // Sphere point from spherical coords
     const x = Math.sin(theta)*Math.cos(phi), y = Math.sin(theta)*Math.sin(phi), z = Math.cos(theta);
     this.pointMesh.position.set(x, z, y); // map z-up to Three.js y-up
@@ -1915,36 +1904,25 @@ modules.push({
     this.projMesh.position.set(zpRe*scale, -1.5, zpIm*scale);
     // Projection ray from North pole (0, 1, 0) through sphere point down to plane
     const rayPos = this.rayLine.geometry.attributes.position;
-    const np = boostTriadZUp(0, 0, 1, boost, rot).normalize();
-    const pt = boostTriadZUp(x, y, z, boost, rot).normalize();
-    this.pointMesh.position.copy(pt);
-
+    const np = new THREE.Vector3(0, 1, 0);
+    const pt = this.pointMesh.position.clone(); // (x, z, y) in Three.js Y-up
     const dir = pt.clone().sub(np);
-    const grazing = Math.abs(dir.y) < 1e-4 || Math.abs(sDenom) < 1e-6;
-    let endPt;
-    if (grazing) {
-      const horiz = new THREE.Vector3(dir.x, 0, dir.z);
-      if (horiz.lengthSq() < 1e-8) horiz.set(0, 0, 1);
-      horiz.normalize().multiplyScalar(40);
-      endPt = new THREE.Vector3(horiz.x, 40, horiz.z);
-    } else {
-      const tPlane = (-1.5 - np.y) / dir.y;
-      const clampedT = Math.max(-40, Math.min(40, tPlane));
-      endPt = np.clone().addScaledVector(dir, clampedT);
-      endPt.y = -1.5;
-    }
+    const isInf = Math.abs(sDenom) < 1e-6 || dir.y >= -1e-6;
+    const endPt = isInf
+      ? new THREE.Vector3(0, 40, 0) // θ -> 0: exit vertically along +Y (Z-up +Z)
+      : np.clone().addScaledVector(dir, (-1.5 - np.y) / dir.y);
 
     rayPos.setXYZ(0, np.x, np.y, np.z);
     rayPos.setXYZ(1, pt.x, pt.y, pt.z);
     rayPos.setXYZ(2, endPt.x, endPt.y, endPt.z);
     rayPos.needsUpdate = true;
-    this.rayLine.visible = st.showRays;
     if (this.projMesh) {
-      this.projMesh.visible = !grazing;
-      if (!grazing) {
+      this.projMesh.visible = !isInf;
+      if (!isInf) {
         this.projMesh.position.set(endPt.x, -1.5, endPt.z);
       }
     }
+    this.rayLine.visible = st.showRays;
     if (this.npRayLine) {
       const npPos = this.npRayLine.geometry.attributes.position;
       npPos.setXYZ(0, np.x, np.y, np.z);
