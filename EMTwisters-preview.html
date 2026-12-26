@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.195122">
+  <meta name="app-version" content="2026.12.25.195616">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1702,7 +1702,7 @@ modules.push({
             const p = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
             if (Math.abs(eta) > 1e-5) {
                 const dir = p.clone().normalize();
-                const boosted = boostTriadZUp(dir.x, dir.z, dir.y, eta, Number(st.rot ?? 0)).normalize();
+                const boosted = boostTriadZUp(dir.x, dir.z, dir.y, -eta, Number(st.rot ?? 0)).normalize();
                 p.copy(boosted.multiplyScalar(r));
               }
             dummy.position.copy(p);
@@ -1755,7 +1755,7 @@ modules.push({
               const gEta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
               if (Math.abs(gEta) > 1e-5) {
                 const gDir = new THREE.Vector3(gx, gy, gz).normalize();
-                const gBoost = boostTriadZUp(gDir.x, gDir.z, gDir.y, gEta, Number(st.rot ?? 0)).normalize();
+                const gBoost = boostTriadZUp(gDir.x, gDir.z, gDir.y, -gEta, Number(st.rot ?? 0)).normalize();
                 gx = gBoost.x * r; gy = gBoost.y * r; gz = gBoost.z * r;
               }
               glyph.position.set(gx, gy, gz);
