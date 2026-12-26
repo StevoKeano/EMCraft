@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.204412">
+  <meta name="app-version" content="2026.12.25.205010">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1022,6 +1022,16 @@ modules.push({
     }
     if (this.abGlobeGeo && this._applyAberration) {
       const bEl = document.getElementById('boost');
+      if (bEl && !bEl.dataset.rayGateBound) {
+        bEl.dataset.rayGateBound = '1';
+        const endScrub = () => { this._scrubbingBoost = false; if (typeof this.update === 'function') this.update(); };
+        bEl.addEventListener('pointerdown', () => { this._scrubbingBoost = true; });
+        bEl.addEventListener('touchstart', () => { this._scrubbingBoost = true; }, { passive: true });
+        bEl.addEventListener('pointerup', endScrub);
+        bEl.addEventListener('pointercancel', endScrub);
+        bEl.addEventListener('touchend', endScrub, { passive: true });
+        bEl.addEventListener('change', endScrub);
+      }
       const rawB = bEl ? parseFloat(bEl.value) : (this.state.boost || 0);
       const beta = Math.tanh(rawB);
       this._applyAberration(
@@ -1042,7 +1052,8 @@ modules.push({
     // updateCockpitRays: back-project active starfield to cockpit/origin
     if (this.cockpitRays && this.abStarGeo) {
       const st = this.state;
-      const show = st.showRays !== false;
+      const show = st.showRays !== false && !this._scrubbingBoost;
+      if (this._scrubbingBoost) { this.cockpitRays.visible = false; }
       
     // setSphereGridDim: dim non-ray wireframe/grid materials to 20% when rays are active
     const setSphereGridDim = (dimmed) => {
