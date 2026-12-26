@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.214107">
+  <meta name="app-version" content="2026.12.25.222854">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -657,6 +657,17 @@ modules.push({
     this.cockpitRays = new THREE.LineSegments(new THREE.BufferGeometry(), this.cockpitRayMat);
     this.cockpitRays.name = 'cockpitStarRays';
     content.add(this.cockpitRays);
+    // Projected star intersections on the y = -1.5 plane (from NP (0,1,0))
+    this.abPlaneDotGeo = new THREE.BufferGeometry();
+    this.abPlaneDotGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starCount * 3), 3));
+    this.abPlaneDotGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(starCount * 3), 3));
+    this.abPlaneDots = new THREE.Points(
+      this.abPlaneDotGeo,
+      new THREE.PointsMaterial({ size: 0.045, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    this.abPlaneDots.name = 'abStarPlaneDots';
+    this.abPlaneDots.frustumCulled = false;
+    content.add(this.abPlaneDots);
     // 30-galaxy embedded seed catalog (l, b, d_mpc, inc, pa, z, mag)
     this.galCatalog = [{"name": "LMC", "type": "I", "l": 280.47, "b": -32.89, "d": 0.05, "inc": 35, "pa": 122, "z": 0.0009, "mag": 0.9}, {"name": "SMC", "type": "I", "l": 302.81, "b": -44.33, "d": 0.06, "inc": 45, "pa": 45, "z": 0.0005, "mag": 2.7}, {"name": "M31 Andromeda", "type": "S", "l": 121.17, "b": -21.57, "d": 0.78, "inc": 77, "pa": 38, "z": -0.001, "mag": 3.4}, {"name": "M33 Triangulum", "type": "S", "l": 133.61, "b": -31.33, "d": 0.84, "inc": 54, "pa": 23, "z": -0.0006, "mag": 5.7}, {"name": "M32", "type": "E", "l": 121.15, "b": -21.98, "d": 0.76, "inc": 30, "pa": 159, "z": -0.0007, "mag": 8.1}, {"name": "M110", "type": "E", "l": 120.72, "b": -21.14, "d": 0.82, "inc": 62, "pa": 170, "z": -0.0008, "mag": 8.5}, {"name": "NGC 6822", "type": "I", "l": 25.34, "b": -18.39, "d": 0.5, "inc": 50, "pa": 120, "z": -0.0002, "mag": 9.3}, {"name": "IC 1613", "type": "I", "l": 129.74, "b": -60.56, "d": 0.75, "inc": 38, "pa": 58, "z": -0.0008, "mag": 9.9}, {"name": "M81", "type": "S", "l": 142.09, "b": 40.9, "d": 3.63, "inc": 59, "pa": 157, "z": -0.0001, "mag": 6.9}, {"name": "M82 Cigar", "type": "I", "l": 141.41, "b": 40.57, "d": 3.53, "inc": 80, "pa": 65, "z": 0.0007, "mag": 8.4}, {"name": "NGC 253", "type": "S", "l": 97.36, "b": -87.96, "d": 3.5, "inc": 78, "pa": 51, "z": 0.0008, "mag": 7.1}, {"name": "Centaurus A", "type": "E", "l": 309.52, "b": 19.42, "d": 3.8, "inc": 45, "pa": 35, "z": 0.0018, "mag": 6.8}, {"name": "M83 S. Pinwheel", "type": "S", "l": 314.58, "b": 31.97, "d": 4.66, "inc": 24, "pa": 45, "z": 0.0017, "mag": 7.6}, {"name": "M101 Pinwheel", "type": "S", "l": 102.04, "b": 59.77, "d": 6.4, "inc": 18, "pa": 39, "z": 0.0008, "mag": 7.9}, {"name": "M51 Whirlpool", "type": "S", "l": 104.85, "b": 68.56, "d": 8.58, "inc": 22, "pa": 170, "z": 0.0015, "mag": 8.4}, {"name": "M104 Sombrero", "type": "S", "l": 298.46, "b": 51.15, "d": 9.55, "inc": 84, "pa": 90, "z": 0.0034, "mag": 8.0}, {"name": "M63 Sunflower", "type": "S", "l": 106.04, "b": 74.29, "d": 8.9, "inc": 58, "pa": 99, "z": 0.0017, "mag": 8.6}, {"name": "M94", "type": "S", "l": 123.36, "b": 76.01, "d": 4.66, "inc": 35, "pa": 115, "z": 0.001, "mag": 8.2}, {"name": "M64 Black Eye", "type": "S", "l": 315.68, "b": 84.42, "d": 5.3, "inc": 60, "pa": 112, "z": 0.0014, "mag": 8.5}, {"name": "M106", "type": "S", "l": 138.32, "b": 68.84, "d": 7.58, "inc": 66, "pa": 150, "z": 0.0015, "mag": 8.4}, {"name": "NGC 4565", "type": "S", "l": 230.76, "b": 86.44, "d": 11.9, "inc": 87, "pa": 135, "z": 0.0041, "mag": 9.6}, {"name": "M87 Virgo A", "type": "E", "l": 283.78, "b": 74.49, "d": 16.4, "inc": 30, "pa": 155, "z": 0.0043, "mag": 8.6}, {"name": "M84", "type": "E", "l": 278.21, "b": 74.48, "d": 18.4, "inc": 25, "pa": 126, "z": 0.0035, "mag": 9.1}, {"name": "M86", "type": "E", "l": 279.08, "b": 74.64, "d": 16.8, "inc": 40, "pa": 130, "z": -0.0008, "mag": 8.9}, {"name": "M49", "type": "E", "l": 286.92, "b": 70.2, "d": 17.1, "inc": 32, "pa": 160, "z": 0.0033, "mag": 8.4}, {"name": "M100", "type": "S", "l": 271.14, "b": 76.89, "d": 16.5, "inc": 28, "pa": 153, "z": 0.0052, "mag": 9.3}, {"name": "M65", "type": "S", "l": 241.34, "b": 64.22, "d": 10.6, "inc": 74, "pa": 170, "z": 0.0027, "mag": 9.3}, {"name": "M66", "type": "S", "l": 241.96, "b": 64.42, "d": 9.6, "inc": 67, "pa": 173, "z": 0.0024, "mag": 8.9}, {"name": "NGC 1300", "type": "S", "l": 207.28, "b": -55.2, "d": 18.8, "inc": 35, "pa": 106, "z": 0.0053, "mag": 10.4}, {"name": "NGC 4889 Coma", "type": "E", "l": 57.2, "b": 87.9, "d": 94.0, "inc": 48, "pa": 82, "z": 0.0216, "mag": 11.5}];
     this.galaxyGroup = new THREE.Group();
@@ -1877,6 +1888,36 @@ modules.push({
       }
     }
       this.abStarGeo.attributes.color.needsUpdate = true;
+      if (this.abPlaneDots && this.abPlaneDotGeo && this.abStarGeo?.attributes?.position) {
+        const sPos = this.abStarGeo.attributes.position.array;
+        const sCol = this.abStarGeo.attributes.color.array;
+        const dPos = this.abPlaneDotGeo.attributes.position.array;
+        const dCol = this.abPlaneDotGeo.attributes.color.array;
+        const n = Math.min(Math.floor(sPos.length / 3), Math.floor(dPos.length / 3));
+        let out = 0;
+        for (let i = 0; i < n; i++) {
+          const i3 = i * 3;
+          const sx = sPos[i3], sy = sPos[i3 + 1], sz = sPos[i3 + 2];
+          const dy = sy - 1.0;
+          if (Math.abs(dy) < 1e-4 || dy >= -1e-6) continue; // isInf clamp
+          const tPlane = (-1.5 - 1.0) / dy;
+          if (tPlane <= 0 || tPlane > 40) continue;
+          const px = sx * tPlane;
+          const pz = sz * tPlane;
+          if (Math.abs(px) > 12 || Math.abs(pz) > 12) continue;
+          dPos[out] = px;
+          dPos[out + 1] = -1.495;
+          dPos[out + 2] = pz;
+          dCol[out] = sCol[i3];
+          dCol[out + 1] = sCol[i3 + 1];
+          dCol[out + 2] = sCol[i3 + 2];
+          out += 3;
+        }
+        this.abPlaneDotGeo.setDrawRange(0, out / 3);
+        this.abPlaneDotGeo.attributes.position.needsUpdate = true;
+        this.abPlaneDotGeo.attributes.color.needsUpdate = true;
+        this.abPlaneDots.visible = !this.state.useGalaxies && this.state.showRays !== false;
+      }
     }
     const st = this.state;
     const { theta, phi, boost, rot } = st;
