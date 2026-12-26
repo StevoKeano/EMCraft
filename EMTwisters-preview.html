@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.180914">
+  <meta name="app-version" content="2026.12.25.194813">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1690,13 +1690,21 @@ modules.push({
             const b = THREE.MathUtils.degToRad(g.b);
             const r = useLog ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax) : 1.04;
             const p = new THREE.Vector3(Math.cos(b) * Math.cos(l) * r, Math.sin(b) * r, Math.cos(b) * Math.sin(l) * r);
-            if (boostDir) {
-              const dir = p.clone().normalize();
-              const paraLen = dir.dot(boostDir);
-              const para = boostDir.clone().multiplyScalar(paraLen);
-              const perp = dir.clone().sub(para);
-              p.copy(para.addScaledVector(perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(r));
-            }
+            const boostTriadZUp = (vx, vy, vz, eta, psi) => {
+              const c = Math.cos(psi), s = Math.sin(psi);
+              const rx = vx * c - vy * s;
+              const ry = vx * s + vy * c;
+              const ch = Math.cosh(eta), sh = Math.sinh(eta);
+              const tP = ch + vz * sh;
+              const zP = vz * ch + sh;
+              const inv = 1.0 / Math.max(1e-6, tP);
+              return new THREE.Vector3(rx * inv, zP * inv, ry * inv); // Z-up -> Three.js Y-up
+            };
+            if (Math.abs(eta) > 1e-5) {
+                const dir = p.clone().normalize();
+                const boosted = boostTriadZUp(dir.x, dir.z, dir.y, eta, Number(st.rot ?? 0)).normalize();
+                p.copy(boosted.multiplyScalar(r));
+              }
             dummy.position.copy(p);
             const sc = g.type === 'E' ? 1.15 : (g.type === 'I' ? 0.82 : 1.0);
             dummy.scale.set(sc, sc * (g.type === 'E' ? 0.75 : 1.0), sc);
@@ -1741,10 +1749,16 @@ modules.push({
             const r = useLog
               ? 0.52 + 0.58 * (Math.log(1 + Math.max(0.01, g.d) / 1.5) / logMax)
               : 1.04;
-            const x = Math.cos(b) * Math.cos(l) * r;
-            const y = Math.sin(b) * r;
-            const z = Math.cos(b) * Math.sin(l) * r;
-            glyph.position.set(x, y, z);
+            let gx = Math.cos(b) * Math.cos(l) * r;
+              let gy = Math.sin(b) * r;
+              let gz = Math.cos(b) * Math.sin(l) * r;
+              const gEta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+              if (Math.abs(gEta) > 1e-5) {
+                const gDir = new THREE.Vector3(gx, gy, gz).normalize();
+                const gBoost = boostTriadZUp(gDir.x, gDir.z, gDir.y, gEta, Number(st.rot ?? 0)).normalize();
+                gx = gBoost.x * r; gy = gBoost.y * r; gz = gBoost.z * r;
+              }
+              glyph.position.set(gx, gy, gz);
             const hex = typeof this._galColorHex === 'function' ? this._galColorHex(g, st.galColorBy) : galColorHex(g);
             glyph.userData.lineMat.color.setHex(hex);
             glyph.userData.coreMat.color.setHex(hex);
@@ -1903,16 +1917,6 @@ modules.push({
     const scale = 0.5;
     this.projMesh.position.set(zpRe*scale, -1.5, zpIm*scale);
     // Projection ray from North pole (0, 1, 0) through sphere point down to plane
-    const boostTriadZUp = (vx, vy, vz, eta, psi) => {
-      const c = Math.cos(psi), s = Math.sin(psi);
-      const rx = vx * c - vy * s;
-      const ry = vx * s + vy * c;
-      const ch = Math.cosh(eta), sh = Math.sinh(eta);
-      const tP = ch + vz * sh;
-      const zP = vz * ch + sh;
-      const inv = 1.0 / Math.max(1e-6, tP);
-      return new THREE.Vector3(rx * inv, zP * inv, ry * inv); // Z-up -> Three.js Y-up
-    };
     const rayPos = this.rayLine.geometry.attributes.position;
     const np = boostTriadZUp(0, 0, 1, boost, rot).normalize();
     const pt = boostTriadZUp(x, y, z, boost, rot).normalize();
