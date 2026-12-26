@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.180129">
+  <meta name="app-version" content="2026.12.25.180914">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1903,26 +1903,47 @@ modules.push({
     const scale = 0.5;
     this.projMesh.position.set(zpRe*scale, -1.5, zpIm*scale);
     // Projection ray from North pole (0, 1, 0) through sphere point down to plane
+    const boostTriadZUp = (vx, vy, vz, eta, psi) => {
+      const c = Math.cos(psi), s = Math.sin(psi);
+      const rx = vx * c - vy * s;
+      const ry = vx * s + vy * c;
+      const ch = Math.cosh(eta), sh = Math.sinh(eta);
+      const tP = ch + vz * sh;
+      const zP = vz * ch + sh;
+      const inv = 1.0 / Math.max(1e-6, tP);
+      return new THREE.Vector3(rx * inv, zP * inv, ry * inv); // Z-up -> Three.js Y-up
+    };
     const rayPos = this.rayLine.geometry.attributes.position;
-    const np = new THREE.Vector3(0, 1, 0);
-    const pt = this.pointMesh.position.clone(); // (x, z, y) in Three.js Y-up
+    const np = boostTriadZUp(0, 0, 1, boost, rot).normalize();
+    const pt = boostTriadZUp(x, y, z, boost, rot).normalize();
+    this.pointMesh.position.copy(pt);
+
     const dir = pt.clone().sub(np);
-    const isInf = Math.abs(sDenom) < 1e-6 || dir.y >= -1e-6;
-    const endPt = isInf
-      ? new THREE.Vector3(0, 40, 0) // θ -> 0: exit vertically along +Y (Z-up +Z)
-      : np.clone().addScaledVector(dir, (-1.5 - np.y) / dir.y);
+    const grazing = Math.abs(dir.y) < 1e-4 || Math.abs(sDenom) < 1e-6;
+    let endPt;
+    if (grazing) {
+      const horiz = new THREE.Vector3(dir.x, 0, dir.z);
+      if (horiz.lengthSq() < 1e-8) horiz.set(0, 0, 1);
+      horiz.normalize().multiplyScalar(40);
+      endPt = new THREE.Vector3(horiz.x, 40, horiz.z);
+    } else {
+      const tPlane = (-1.5 - np.y) / dir.y;
+      const clampedT = Math.max(-40, Math.min(40, tPlane));
+      endPt = np.clone().addScaledVector(dir, clampedT);
+      endPt.y = -1.5;
+    }
 
     rayPos.setXYZ(0, np.x, np.y, np.z);
     rayPos.setXYZ(1, pt.x, pt.y, pt.z);
     rayPos.setXYZ(2, endPt.x, endPt.y, endPt.z);
     rayPos.needsUpdate = true;
+    this.rayLine.visible = st.showRays;
     if (this.projMesh) {
-      this.projMesh.visible = !isInf;
-      if (!isInf) {
+      this.projMesh.visible = !grazing;
+      if (!grazing) {
         this.projMesh.position.set(endPt.x, -1.5, endPt.z);
       }
     }
-    this.rayLine.visible = st.showRays;
     if (this.npRayLine) {
       const npPos = this.npRayLine.geometry.attributes.position;
       npPos.setXYZ(0, np.x, np.y, np.z);
