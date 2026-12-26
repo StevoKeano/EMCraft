@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.25.175617">
+  <meta name="app-version" content="2026.12.25.180129">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1916,6 +1916,12 @@ modules.push({
     rayPos.setXYZ(1, pt.x, pt.y, pt.z);
     rayPos.setXYZ(2, endPt.x, endPt.y, endPt.z);
     rayPos.needsUpdate = true;
+    if (this.projMesh) {
+      this.projMesh.visible = !isInf;
+      if (!isInf) {
+        this.projMesh.position.set(endPt.x, -1.5, endPt.z);
+      }
+    }
     this.rayLine.visible = st.showRays;
     if (this.npRayLine) {
       const npPos = this.npRayLine.geometry.attributes.position;
