@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.27.173458">
+  <meta name="app-version" content="2026.12.27.174822">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1868,6 +1868,17 @@ modules.push({
           }
           for (let i = 0; i < activeTargets.length; i++) {
             activeTargets[i].applyQuaternion(this._galToEqQuat);
+          }
+        }
+        const psiRay = Number(st.rot ?? 0);
+        const cPsiR = Math.cos(psiRay), sPsiR = Math.sin(psiRay);
+        if (galMode && psiRay !== 0) {
+          for (let i = 0; i < activeTargets.length; i++) {
+            const t = activeTargets[i];
+            const rx = t.x * cPsiR - t.z * sPsiR;
+            const rz = t.x * sPsiR + t.z * cPsiR;
+            t.x = rx;
+            t.z = rz;
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
