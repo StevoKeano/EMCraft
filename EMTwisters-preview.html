@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.27.163459">
+  <meta name="app-version" content="2026.12.27.164752">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -906,6 +906,8 @@ modules.push({
     this._applyAberration = (orig, outPos, outCol, beta) => {
       const b = Math.max(-0.985, Math.min(0.985, beta));
       const gamma = 1 / Math.sqrt(1 - b * b);
+      const psi = (this.state && typeof this.state.rot === 'number') ? this.state.rot : 0;
+      const cPsi = Math.cos(psi), sPsi = Math.sin(psi);
       for (let i = 0; i < orig.length; i += 3) {
         const x = orig[i], y = orig[i + 1], z = orig[i + 2];
         const r = Math.hypot(x, y, z) || 1;
@@ -916,8 +918,11 @@ modules.push({
         const sinTp = Math.sqrt(Math.max(0, 1 - cosTp * cosTp));
         const scaleXY = sinT > 1e-6 ? (sinTp / sinT) : 0;
 
-        outPos[i]     = x * scaleXY;
-        outPos[i + 1] = y * scaleXY;
+        // Boost along z, then rotate by ψ in the (x, y) plane
+        const bx = x * scaleXY;
+        const by = y * scaleXY;
+        outPos[i]     = bx * cPsi - by * sPsi;
+        outPos[i + 1] = bx * sPsi + by * cPsi;
         outPos[i + 2] = r * cosTp;
 
         const delta = 1 / (gamma * Math.max(0.05, 1 - b * cosTp));
