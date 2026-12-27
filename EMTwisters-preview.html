@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.27.171705">
+  <meta name="app-version" content="2026.12.27.173153">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1300,6 +1300,13 @@ modules.push({
             vec.copy(sc.para.addScaledVector(sc.perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(radius));
           }
           if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
+          // Apply Rotation ψ around the vertical axis (Three.js Y-axis)
+          if (psi !== 0) {
+            const rx = vec.x * cPsi - vec.z * sPsi;
+            const rz = vec.x * sPsi + vec.z * cPsi;
+            vec.x = rx;
+            vec.z = rz;
+          }
         };
 
         if (use3000 && pts3000 && Array.isArray(this.galCatalog3000)) {
