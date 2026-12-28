@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.093428">
+  <meta name="app-version" content="2026.12.28.094611">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1305,10 +1305,10 @@ modules.push({
           if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
           // Apply Rotation ψ around the vertical axis (Three.js Y-axis)
           if (psi !== 0) {
-            const rx = vec.x * cPsi - vec.y * sPsi;
-            const ry = vec.x * sPsi + vec.y * cPsi;
+            const rx = vec.x * cPsi - vec.z * sPsi;
+            const ry = vec.x * sPsi + vec.z * cPsi;
             vec.x = rx;
-            vec.y = ry;
+            vec.z = rz;
           }
         };
 
@@ -1804,10 +1804,10 @@ modules.push({
         if (galMode && psiRay !== 0) {
           for (let i = 0; i < activeTargets.length; i++) {
             const t = activeTargets[i];
-            const rx = t.x * cPsiR - t.y * sPsiR;
-            const ry = t.x * sPsiR + t.y * cPsiR;
+            const rx = t.x * cPsiR - t.z * sPsiR;
+            const ry = t.x * sPsiR + t.z * cPsiR;
             t.x = rx;
-            t.y = ry;
+            t.z = rz;
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
