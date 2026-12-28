@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.112148">
+  <meta name="app-version" content="2026.12.28.114910">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -911,17 +911,18 @@ modules.push({
     for (let i = 0; i < orig.length; i += 3) {
         const x = orig[i], y = orig[i + 1], z = orig[i + 2];
         const r = Math.hypot(x, y, z) || 1;
-        const cosT = z / r;
+
+        const cosT = y / r;
         const denom = 1 + b * cosT;
         const cosTp = (cosT + b) / denom;
         const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
         const sinTp = Math.sqrt(Math.max(0, 1 - cosTp * cosTp));
-        const scaleXY = sinT > 1e-6 ? (sinTp / sinT) : 0;
+        const scaleXZ = sinT > 1e-6 ? (sinTp / sinT) : 0;
 
-        // Boost along z, then rotate by ψ in the (x, z) plane around the vertical y (N-S polar) axis
-        const bx = x * scaleXY;
-        const by = y * scaleXY;
-        const bz = r * cosTp;
+        // Boost along y, (N-S polar) then rotate by ψ in the (x, z) plane around the vertical y (N-S polar) axis
+        const bx = x * scaleXZ;
+        const bz = z * scaleXZ;
+        const by = r * cosTp;
         outPos[i]     = bx * cPsi - bz * sPsi;
         outPos[i + 1] = by;
         outPos[i + 2] = bx * sPsi + bz * cPsi;
@@ -1597,7 +1598,7 @@ modules.push({
         }
       };
       const _eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
+      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 1, 0) : null;
       const _galFrame = typeof this.updateGalaxyFrame === 'function'
         ? this.updateGalaxyFrame(st, _boostDir)
         : null;
