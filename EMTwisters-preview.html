@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.094611">
+  <meta name="app-version" content="2026.12.28.095423">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1306,7 +1306,7 @@ modules.push({
           // Apply Rotation ψ around the vertical axis (Three.js Y-axis)
           if (psi !== 0) {
             const rx = vec.x * cPsi - vec.z * sPsi;
-            const ry = vec.x * sPsi + vec.z * cPsi;
+            const rz = vec.x * sPsi + vec.z * cPsi;
             vec.x = rx;
             vec.z = rz;
           }
