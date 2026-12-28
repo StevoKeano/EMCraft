@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T07:30:01-06:00",
+  "generated_at": "2026-12-28T07:30:01-06:00",
   "local_stats": {
     "session_dbs": 0,
     "compression_ratio": 0.0,
@@ -14,9 +14,19 @@
   },
   "upstream": {
     "baseline_sha": "f9c55474ebf4",
-    "head_sha": "843e6c26a038",
+    "head_sha": "7477d88f8c48",
     "in_sync": false,
     "pending_commits": [
+      "7477d88 docs(readme): update stats, star chart and npm downloads grid",
+      "95b5c60 data: adoption history for 2026-12-28",
+      "425b3c7 fix(omp): the state of a bash run costs no output line of the preview and shows once (#1661)",
+      "68db036 test: an omp bash preview keeps its ERROR line and shows the state once with real job ids (#1661)",
+      "160b2f0 test: the #1661 long-line case uses a command that is not the v1 build script",
+      "218c7c5 fix(omp): a replaced bash preview says when the output is incomplete or the job still runs, in no more bytes (#1661)",
+      "d4fe0dd test: an omp bash preview names incomplete output and a job that still runs (#1661)",
+      "a8c3843 test: the #1665 plugin root test compares the native realpath, as loadedPluginRoot returns it",
+      "e4a35ba fix(copilot-cli): D3 reads the enabled Marketplace copy and ctx_upgrade names Copilot's own update (#1664, #1665)",
+      "b30202b test: a Copilot CLI Marketplace install passes D3 on the plugin's own files and ctx_upgrade names Copilot's update",
       "843e6c2 fix(omp): a read of skill://<name> or a Markdown file in it reaches the model whole (#1662)",
       "7763e1c test: an omp read of skill://<name> reaches the model whole (#1662)",
       "8b62c65 docs(readme): update stats, star chart and npm downloads grid",
@@ -56,17 +66,7 @@
       "4b55cf5 fix(pi): tool parameters name no JSON Schema dialect, so a draft-07 Ajv takes the first call (#1649)",
       "347b492 test(pi): red for Pi tool parameters naming draft 2020-12, which a draft-07 Ajv cannot compile on the first call (#1649)",
       "89c88f1 docs(install): Claude Code own files pass whole through a Bash cat too (#1648)",
-      "5f68c45 fix(hooks): a Bash cat of an own instruction file reaches the model whole, as a Read does (#1648)",
-      "c63174b test(hooks): red for a Bash cat of an own instruction file being replaced on Claude Code (#1648)",
-      "4478a49 docs(readme): update stats, star chart and npm downloads grid",
-      "fc8c9f8 data: adoption history for 2026-12-25",
-      "3c6aebe docs(enforcement): step 5c compares a Windows launcher name as its tool (#1647)",
-      "6c611c1 fix(policy): Windows launcher names (mvn.cmd, gradlew.bat, curl.exe) are the same build and curl commands (#1647)",
-      "de857f4 test(policy): red for Windows launcher names of the build tools and curl (#1647)",
-      "f137464 docs(readme): update stats, star chart and npm downloads grid",
-      "0a451ff data: adoption history for 2026-12-24",
-      "b995269 test(e2e): the GP1 package golden lists .github, the Copilot CLI plugin manifest dir (#1646)",
-      "7f11557 docs(install): Copilot CLI plugin route runs as copilot-cli (#1646)"
+      "5f68c45 fix(hooks): a Bash cat of an own instruction file reaches the model whole, as a Read does (#1648)"
     ],
     "prompt_ready": true,
     "prompt_path": "/tmp/cm_upstream_update.md"
