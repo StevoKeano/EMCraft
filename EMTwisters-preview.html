@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.120812">
+  <meta name="app-version" content="2026.12.28.122230">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1510,7 +1510,7 @@ modules.push({
             glyph.position.copy(sc.v0);
             glyph.visible = true;
             glyph.traverse((ch) => { if (ch.isLine || ch.isLineSegments) ch.visible = true; });
-            activeTargets.push(sc.v0);
+            activeTargets.push(sc.v0.clone());
           }
         }
         return { galMode: true, use300: Boolean(use300), activeTargets };
