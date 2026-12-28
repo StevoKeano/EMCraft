@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.095833">
+  <meta name="app-version" content="2026.12.28.112148">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1921,7 +1921,7 @@ modules.push({
       const bEl = document.getElementById('boost');
       const rawB = bEl ? parseFloat(bEl.value) : (Number(st.boost) || 0);
       const betaClamped = Math.max(-0.985, Math.min(0.985, Math.tanh(rawB)));
-      const uIn = new Float32Array([x * 1.04, z * 1.04, y * 1.04]);
+      const uIn = new Float32Array([x0 * 1.04, z0 * 1.04, y0 * 1.04]);
       const uOut = new Float32Array(3);
       const uCol = new Float32Array(3);
       this._applyAberration(uIn, uOut, uCol, betaClamped);
