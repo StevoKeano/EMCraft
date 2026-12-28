@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.27.173458">
+  <meta name="app-version" content="2026.12.27.181520">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -906,7 +906,9 @@ modules.push({
     this._applyAberration = (orig, outPos, outCol, beta) => {
       const b = Math.max(-0.985, Math.min(0.985, beta));
       const gamma = 1 / Math.sqrt(1 - b * b);
-      for (let i = 0; i < orig.length; i += 3) {
+      const psi = (this.state && typeof this.state.rot === 'number') ? this.state.rot : 0;
+      const cPsi = Math.cos(psi), sPsi = Math.sin(psi);
+    for (let i = 0; i < orig.length; i += 3) {
         const x = orig[i], y = orig[i + 1], z = orig[i + 2];
         const r = Math.hypot(x, y, z) || 1;
         const cosT = z / r;
@@ -916,13 +918,18 @@ modules.push({
         const sinTp = Math.sqrt(Math.max(0, 1 - cosTp * cosTp));
         const scaleXY = sinT > 1e-6 ? (sinTp / sinT) : 0;
 
-        outPos[i]     = x * scaleXY;
-        outPos[i + 1] = y * scaleXY;
-        outPos[i + 2] = r * cosTp;
+        // Boost along z, then rotate by ψ in the (x, z) plane around the vertical y (N-S polar) axis
+        const bx = x * scaleXY;
+        const by = y * scaleXY;
+        const bz = r * cosTp;
+        outPos[i]     = bx * cPsi - bz * sPsi;
+        outPos[i + 1] = by;
+        outPos[i + 2] = bx * sPsi + bz * cPsi;
 
         const delta = 1 / (gamma * Math.max(0.05, 1 - b * cosTp));
         const sVal = Math.max(-1, Math.min(1, Math.log(delta) * 0.65));
         let cr = 1, cg = 1, cb = 1;
+
         if (sVal > 0) {
           cr = 1 - 0.72 * sVal;
           cg = 1 - 0.25 * sVal;
@@ -1284,6 +1291,9 @@ modules.push({
           quat: new THREE.Quaternion(), scale: new THREE.Vector3(),
         };
 
+        const psi = Number(st.rot ?? 0);
+        const cPsi = Math.cos(psi), sPsi = Math.sin(psi);
+
         const applyAberrationAndTilt = (vec, radius) => {
           if (boostDir && Math.abs(eta) > 1e-5) {
             sc.v1.copy(vec).normalize();
@@ -1293,6 +1303,13 @@ modules.push({
             vec.copy(sc.para.addScaledVector(sc.perp, invGamma).addScaledVector(boostDir, beta).normalize().multiplyScalar(radius));
           }
           if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
+          // Apply Rotation ψ around the vertical axis (Three.js Y-axis)
+          if (psi !== 0) {
+            const rx = vec.x * cPsi - vec.z * sPsi;
+            const rz = vec.x * sPsi + vec.z * cPsi;
+            vec.x = rx;
+            vec.z = rz;
+          }
         };
 
         if (use3000 && pts3000 && Array.isArray(this.galCatalog3000)) {
@@ -1580,32 +1597,7 @@ modules.push({
         }
       };
       const _eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-      let _boostDir = null;
-      if (Math.abs(_eta) > 1e-5) {
-        if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-          const cur = this.abStarGeo.attributes.position;
-          const accum = new THREE.Vector3();
-          const pDir = new THREE.Vector3();
-          const sDir = new THREE.Vector3();
-          const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-          for (let k = 0; k < n; k++) {
-            const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-            const oLen = Math.hypot(ox, oy, oz) || 1;
-            pDir.set(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-            sDir.set(ox / oLen, oy / oLen, oz / oLen);
-            accum.add(pDir.sub(sDir));
-          }
-          if (accum.lengthSq() > 1e-8) {
-            _boostDir = accum.normalize();
-            if (_eta < 0) _boostDir.negate();
-          }
-        }
-        if (!_boostDir) {
-          const th = Number(st.theta ?? 0.8);
-          const ph = Number(st.phi ?? 0.5);
-          _boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
-        }
-      }
+      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
       const _galFrame = typeof this.updateGalaxyFrame === 'function'
         ? this.updateGalaxyFrame(st, _boostDir)
         : null;
@@ -1661,31 +1653,10 @@ modules.push({
         if (useGal300) {
           const useLog = (st.galDepthScale || 'log3d') === 'log3d';
           const logMax = Math.log(1 + 94.0 / 1.5);
+
           const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-          let boostDir = null;
-          if (Math.abs(eta) > 1e-5) {
-            if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-              const cur = this.abStarGeo.attributes.position;
-              const accum = new THREE.Vector3();
-              const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-              for (let k = 0; k < n; k++) {
-                const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-                const oLen = Math.hypot(ox, oy, oz) || 1;
-                const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-                const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
-                accum.add(pDir.sub(sDir));
-              }
-              if (accum.lengthSq() > 1e-8) {
-                boostDir = accum.normalize();
-                if (eta < 0) boostDir.negate();
-              }
-            }
-            if (!boostDir) {
-              const th = Number(st.theta ?? 0.8);
-              const ph = Number(st.phi ?? 0.5);
-              boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
-            }
-          }
+          const boostDir = Math.abs(eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
+
           const beta = Math.tanh(eta);
           const invGamma = 1.0 / Math.cosh(eta);
           const dummy = new THREE.Object3D();
@@ -1764,32 +1735,7 @@ modules.push({
             if (Math.abs(eta) > 1e-5) {
               const beta = Math.tanh(eta);
               const invGamma = 1.0 / Math.cosh(eta);
-              let boostDir = null;
-              if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-                const cur = this.abStarGeo.attributes.position;
-                const accum = new THREE.Vector3();
-                const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-                for (let k = 0; k < n; k++) {
-                  const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-                  const oLen = Math.hypot(ox, oy, oz) || 1;
-                  const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-                  const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
-                  accum.add(pDir.sub(sDir));
-                }
-                if (accum.lengthSq() > 1e-8) {
-                  boostDir = accum.normalize();
-                  if (eta < 0) boostDir.negate();
-                }
-              }
-              if (!boostDir) {
-                const th = Number(st.theta ?? 0.8);
-                const ph = Number(st.phi ?? 0.5);
-                boostDir = new THREE.Vector3(
-                  Math.sin(th) * Math.cos(ph),
-                  Math.cos(th),
-                  Math.sin(th) * Math.sin(ph)
-                ).normalize();
-              }
+              const boostDir = new THREE.Vector3(0, 0, 1);
               const dir = glyph.position.clone().normalize();
               const paraLen = dir.dot(boostDir);
               const para = boostDir.clone().multiplyScalar(paraLen);
@@ -1851,6 +1797,17 @@ modules.push({
           }
           for (let i = 0; i < activeTargets.length; i++) {
             activeTargets[i].applyQuaternion(this._galToEqQuat);
+          }
+        }
+        const psiRay = Number(st.rot ?? 0);
+        const cPsiR = Math.cos(psiRay), sPsiR = Math.sin(psiRay);
+        if (galMode && psiRay !== 0) {
+          for (let i = 0; i < activeTargets.length; i++) {
+            const t = activeTargets[i];
+            const rx = t.x * cPsiR - t.z * sPsiR;
+            const rz = t.x * sPsiR + t.z * cPsiR;
+            t.x = rx;
+            t.z = rz;
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
