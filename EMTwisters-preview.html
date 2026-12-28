@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.091244">
+  <meta name="app-version" content="2026.12.28.093428">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1305,10 +1305,10 @@ modules.push({
           if (eqFrame) vec.applyQuaternion(this._galToEqQuat);
           // Apply Rotation ψ around the vertical axis (Three.js Y-axis)
           if (psi !== 0) {
-            const rx = vec.x * cPsi - vec.z * sPsi;
-            const rz = vec.x * sPsi + vec.z * cPsi;
+            const rx = vec.x * cPsi - vec.y * sPsi;
+            const ry = vec.x * sPsi + vec.y * cPsi;
             vec.x = rx;
-            vec.z = rz;
+            vec.y = ry;
           }
         };
 
@@ -1597,7 +1597,7 @@ modules.push({
         }
       };
       const _eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 1, 0) : null;
+      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
       const _galFrame = typeof this.updateGalaxyFrame === 'function'
         ? this.updateGalaxyFrame(st, _boostDir)
         : null;
@@ -1655,7 +1655,7 @@ modules.push({
           const logMax = Math.log(1 + 94.0 / 1.5);
 
           const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-          const boostDir = Math.abs(eta) > 1e-5 ? new THREE.Vector3(0, 1, 0) : null;
+          const boostDir = Math.abs(eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
 
           const beta = Math.tanh(eta);
           const invGamma = 1.0 / Math.cosh(eta);
@@ -1735,7 +1735,7 @@ modules.push({
             if (Math.abs(eta) > 1e-5) {
               const beta = Math.tanh(eta);
               const invGamma = 1.0 / Math.cosh(eta);
-              const boostDir = new THREE.Vector3(0, 1, 0);
+              const boostDir = new THREE.Vector3(0, 0, 1);
               const dir = glyph.position.clone().normalize();
               const paraLen = dir.dot(boostDir);
               const para = boostDir.clone().multiplyScalar(paraLen);
@@ -1804,10 +1804,10 @@ modules.push({
         if (galMode && psiRay !== 0) {
           for (let i = 0; i < activeTargets.length; i++) {
             const t = activeTargets[i];
-            const rx = t.x * cPsiR - t.z * sPsiR;
-            const rz = t.x * sPsiR + t.z * cPsiR;
+            const rx = t.x * cPsiR - t.y * sPsiR;
+            const ry = t.x * sPsiR + t.y * cPsiR;
             t.x = rx;
-            t.z = rz;
+            t.y = ry;
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
