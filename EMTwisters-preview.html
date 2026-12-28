@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.122230">
+  <meta name="app-version" content="2026.12.28.123803">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1809,6 +1809,31 @@ modules.push({
             const rz = t.x * sPsiR + t.z * cPsiR;
             t.x = rx;
             t.z = rz;
+          }
+        }
+        // Force rays to lock onto the exact rendered galaxy positions
+        if (galMode) {
+          activeTargets.length = 0;
+          if (useGal300 && this.galInstancedCores) {
+            const _m = new THREE.Matrix4();
+            const _p = new THREE.Vector3();
+            for (let i = 0; i < this.galInstancedCores.count; i++) {
+              this.galInstancedCores.getMatrixAt(i, _m);
+              _p.setFromMatrixPosition(_m);
+              activeTargets.push(_p.clone());
+            }
+          } else if (this.galaxyPoints3000 && this.galaxyPoints3000.visible) {
+            const gPos = this.galaxyPoints3000.geometry.attributes.position;
+            const step = Math.max(1, Math.floor(gPos.count / 120));
+            for (let i = 0; i < gPos.count; i += step) {
+              activeTargets.push(new THREE.Vector3(gPos.getX(i), gPos.getY(i), gPos.getZ(i)));
+            }
+          } else if (this.galaxyGlyphs) {
+            for (const glyph of this.galaxyGlyphs) {
+              if (glyph && glyph.visible) {
+                activeTargets.push(glyph.position.clone());
+              }
+            }
           }
         }
         const rayCount = galMode ? activeTargets.length : posAttr.count;
