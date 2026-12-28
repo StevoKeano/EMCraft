@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.124102">
+  <meta name="app-version" content="2026.12.28.135030">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -960,9 +960,11 @@ modules.push({
     );
     // --- End Relativistic Aberration Globe ---
     // --- Cockpit View (Center of Sphere, Looking Down +Z) ---
+    // --- Cockpit View (Center of Sphere, Looking Up to N Pole +Y) ---
     this.cockpitMode = false;
     this._savedCamPos = null;
     this._savedCamTarget = null;
+    this._savedCamUp = null;
     const ctrlWrap = document.getElementById('boost')?.closest('.control-group') || document.getElementById('boost')?.parentElement;
     if (ctrlWrap && !document.getElementById('btnCockpitView')) {
       const btn = document.createElement('button');
@@ -974,17 +976,20 @@ modules.push({
         this.cockpitMode = !this.cockpitMode;
         if (this.cockpitMode) {
           this._savedCamPos = camera.position.clone();
+          this._savedCamUp = camera.up.clone();
           this._savedCamTarget = (typeof controls !== 'undefined' && controls) ? controls.target.clone() : new THREE.Vector3(0, 0, 0);
           camera.position.set(0, 0, 0);
-          camera.lookAt(0, 0, 1);
+          camera.up.set(0, 0, -1); // avoid gimbal lock when looking straight at +Y
+          camera.lookAt(0, 1, 0);
           if (typeof controls !== 'undefined' && controls) {
-            controls.target.set(0, 0, 0.01);
+            controls.target.set(0, 0.01, 0);
             controls.update();
           }
           btn.textContent = 'Exit Cockpit View (Outside)';
           btn.style.background = '#1e3a5f';
           btn.style.color = '#ffd166';
         } else {
+          if (this._savedCamUp) camera.up.copy(this._savedCamUp);
           if (this._savedCamPos) camera.position.copy(this._savedCamPos);
           if (this._savedCamTarget && typeof controls !== 'undefined' && controls) {
             controls.target.copy(this._savedCamTarget);
