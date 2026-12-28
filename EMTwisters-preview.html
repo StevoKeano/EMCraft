@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.27.174822">
+  <meta name="app-version" content="2026.12.27.180801">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -1596,33 +1596,8 @@ modules.push({
           for (const g of this.galaxyGlyphs) g.quaternion.premultiply(this._galToEqQuat);
         }
       };
-      const _eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-      let _boostDir = null;
-      if (Math.abs(_eta) > 1e-5) {
-        if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-          const cur = this.abStarGeo.attributes.position;
-          const accum = new THREE.Vector3();
-          const pDir = new THREE.Vector3();
-          const sDir = new THREE.Vector3();
-          const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-          for (let k = 0; k < n; k++) {
-            const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-            const oLen = Math.hypot(ox, oy, oz) || 1;
-            pDir.set(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-            sDir.set(ox / oLen, oy / oLen, oz / oLen);
-            accum.add(pDir.sub(sDir));
-          }
-          if (accum.lengthSq() > 1e-8) {
-            _boostDir = accum.normalize();
-            if (_eta < 0) _boostDir.negate();
-          }
-        }
-        if (!_boostDir) {
-          const th = Number(st.theta ?? 0.8);
-          const ph = Number(st.phi ?? 0.5);
-          _boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
-        }
-      }
+      const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
+      const _boostDir = Math.abs(_eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
       const _galFrame = typeof this.updateGalaxyFrame === 'function'
         ? this.updateGalaxyFrame(st, _boostDir)
         : null;
@@ -1678,31 +1653,10 @@ modules.push({
         if (useGal300) {
           const useLog = (st.galDepthScale || 'log3d') === 'log3d';
           const logMax = Math.log(1 + 94.0 / 1.5);
+
           const eta = Number(st.boost ?? st.eta ?? st.rapidity ?? 0);
-          let boostDir = null;
-          if (Math.abs(eta) > 1e-5) {
-            if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-              const cur = this.abStarGeo.attributes.position;
-              const accum = new THREE.Vector3();
-              const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-              for (let k = 0; k < n; k++) {
-                const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-                const oLen = Math.hypot(ox, oy, oz) || 1;
-                const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-                const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
-                accum.add(pDir.sub(sDir));
-              }
-              if (accum.lengthSq() > 1e-8) {
-                boostDir = accum.normalize();
-                if (eta < 0) boostDir.negate();
-              }
-            }
-            if (!boostDir) {
-              const th = Number(st.theta ?? 0.8);
-              const ph = Number(st.phi ?? 0.5);
-              boostDir = new THREE.Vector3(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).normalize();
-            }
-          }
+          const boostDir = Math.abs(eta) > 1e-5 ? new THREE.Vector3(0, 0, 1) : null;
+
           const beta = Math.tanh(eta);
           const invGamma = 1.0 / Math.cosh(eta);
           const dummy = new THREE.Object3D();
@@ -1781,32 +1735,7 @@ modules.push({
             if (Math.abs(eta) > 1e-5) {
               const beta = Math.tanh(eta);
               const invGamma = 1.0 / Math.cosh(eta);
-              let boostDir = null;
-              if (this.abStarOrig && this.abStarGeo?.attributes?.position) {
-                const cur = this.abStarGeo.attributes.position;
-                const accum = new THREE.Vector3();
-                const n = Math.min(cur.count, Math.floor(this.abStarOrig.length / 3));
-                for (let k = 0; k < n; k++) {
-                  const ox = this.abStarOrig[k * 3], oy = this.abStarOrig[k * 3 + 1], oz = this.abStarOrig[k * 3 + 2];
-                  const oLen = Math.hypot(ox, oy, oz) || 1;
-                  const pDir = new THREE.Vector3(cur.getX(k), cur.getY(k), cur.getZ(k)).normalize();
-                  const sDir = new THREE.Vector3(ox / oLen, oy / oLen, oz / oLen);
-                  accum.add(pDir.sub(sDir));
-                }
-                if (accum.lengthSq() > 1e-8) {
-                  boostDir = accum.normalize();
-                  if (eta < 0) boostDir.negate();
-                }
-              }
-              if (!boostDir) {
-                const th = Number(st.theta ?? 0.8);
-                const ph = Number(st.phi ?? 0.5);
-                boostDir = new THREE.Vector3(
-                  Math.sin(th) * Math.cos(ph),
-                  Math.cos(th),
-                  Math.sin(th) * Math.sin(ph)
-                ).normalize();
-              }
+              const boostDir = new THREE.Vector3(0, 0, 1);
               const dir = glyph.position.clone().normalize();
               const paraLen = dir.dot(boostDir);
               const para = boostDir.clone().multiplyScalar(paraLen);
