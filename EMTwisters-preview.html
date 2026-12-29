@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.183838">
+  <meta name="app-version" content="2026.12.28.184731">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2158,15 +2158,18 @@ modules.push({
     const k2 = -2 * cross_im;
 
     const kLen = Math.sqrt(k1*k1 + k2*k2 + k3*k3) || 0.001;
-    const kDir = new THREE.Vector3(k1, k3, k2).normalize();
+    // Project onto the future light cone surface (slope = radius 3 / height 4 = 0.75)
+    const coneSlope = 3 / 4;
+    const hLen = Math.hypot(k1, k2);
+    const kDir = hLen > 1e-6
+      ? new THREE.Vector3((k1 / hLen) * coneSlope, 1, (k2 / hLen) * coneSlope).normalize()
+      : new THREE.Vector3(coneSlope, 1, 0).normalize();
 
-    // Update flagpole arrow
+    // Update flagpole arrow (rides directly along the future light cone)
     this.flagpoleArrow.setDirection(kDir);
     this.flagpoleArrow.setLength(3, 0.4, 0.2);
 
-    // Flag plane: perpendicular to k, oriented by spinor phase
-    // The flag plane normal is the null direction itself
-    // We orient the plane so its normal is along k
+    // Flag plane: perpendicular to the light ray, rotated by 2*phase
     if (st.show_flagplane) {
       this.flagPlaneGroup.visible = true;
       this.flagPlaneGroup.position.copy(kDir.clone().multiplyScalar(2));
@@ -2175,6 +2178,7 @@ modules.push({
     } else {
       this.flagPlaneGroup.visible = false;
     }
+
     // Light cone visibility
     this.lightconeGroup.visible = st.show_lightcone;
 
