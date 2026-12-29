@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.190914">
+  <meta name="app-version" content="2026.12.28.193621">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2051,19 +2051,103 @@ modules.push({
     { id: 're_pi1', type: 'range', label: 'Re(π₁′)', min: -2, max: 2, step: 0.01, value: 0 },
     { id: 'im_pi1', type: 'range', label: 'Im(π₁′)', min: -2, max: 2, step: 0.01, value: 0 },
     { id: 'show_flagplane', type: 'check', label: 'Show Flag Plane', value: true },
-    { id: 'show_lightcone', type: 'check', label: 'Show Light Cone', value: true },
+    { id: 'show_lightcone', type: 'check', label: 'Show Light Cone', value: false },
     { id: 'spin_speed', type: 'range', label: 'Spin Speed', min: 0, max: 3, step: 0.1, value: 0.5 }
   ],
   build() {
     Object.assign(this.state, {
       re_pi0: 1, im_pi0: 0, re_pi1: 0, im_pi1: 0,
-      show_flagplane: true, show_lightcone: true, spin_speed: 0.5,
-      phase: 0, time: 0
+      show_flagplane: true, show_lightcone: false, spin_speed: 0.8,
+      phase: 0, time: 0,
+      tour_playing: true, tour_idx: 0, tour_elapsed: 0,
+      tour_from: { re_pi0: 1, im_pi0: 0, re_pi1: 0, im_pi1: 0, spin_speed: 0.8 }
     });
+    this.tourSteps = [
+      {
+        dur: 6,
+        text: '1. <b>North Pole (+z)</b>: π = (1, 0). The blue flagpole points straight up, while the yellow flag spins around it as phase advances.',
+        vals: { re_pi0: 1, im_pi0: 0, re_pi1: 0, im_pi1: 0, spin_speed: 0.8 }
+      },
+      {
+        dur: 6,
+        text: '2. <b>Tilt to Equator (+x)</b>: Blending π₀′ and π₁′ smoothly swings the light ray sideways into the horizontal plane.',
+        vals: { re_pi0: 0.71, im_pi0: 0, re_pi1: 0.71, im_pi1: 0, spin_speed: 0.8 }
+      },
+      {
+        dur: 6,
+        text: '3. <b>South Pole (−z)</b>: π = (0, 1). Now the flagpole points straight down—exact opposite of step 1—with the flag spinning underneath.',
+        vals: { re_pi0: 0, im_pi0: 0, re_pi1: 1, im_pi1: 0, spin_speed: 0.8 }
+      },
+      {
+        dur: 6,
+        text: '4. <b>Pure Phase Twist (2-for-1)</b>: Watch the ray stay frozen while phase spins the yellow flag twice as fast as the underlying spinor.',
+        vals: { re_pi0: 0.71, im_pi0: 0, re_pi1: 0, im_pi1: 0.71, spin_speed: 1.4 }
+      }
+    ];
     this.meshes = {};
     this.buildScene();
     this.buildChart();
+    this.initTourUI();
     this.update();
+  },
+  initTourUI() {
+    // Floating annotation banner
+    let banner = document.getElementById('spinor-tour-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'spinor-tour-banner';
+      Object.assign(banner.style, {
+        position: 'fixed',
+        bottom: '24px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        maxWidth: '560px',
+        padding: '12px 18px',
+        background: 'rgba(10, 16, 30, 0.9)',
+        border: '1px solid #44aaff',
+        borderRadius: '10px',
+        color: '#eaf4ff',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '14px',
+        lineHeight: '1.45',
+        textAlign: 'center',
+        zIndex: '9999',
+        pointerEvents: 'none',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.45)'
+      });
+      document.body.appendChild(banner);
+    }
+    banner.style.display = 'block';
+    banner.innerHTML = this.tourSteps[0].text;
+    this.tourBanner = banner;
+
+    // Play / Pause button in the controls panel
+    const anchor = document.getElementById('spin_speed')?.closest('.control-group')
+      || document.getElementById('spin_speed')?.parentElement;
+    if (anchor && !document.getElementById('btnSpinorTourToggle')) {
+      const btn = document.createElement('button');
+      btn.id = 'btnSpinorTourToggle';
+      btn.textContent = '⏸ Pause Guided Tour';
+      Object.assign(btn.style, {
+        width: '100%',
+        marginTop: '10px',
+        padding: '7px 10px',
+        borderRadius: '6px',
+        border: '1px solid #44aaff',
+        background: '#16243a',
+        color: '#eaf4ff',
+        cursor: 'pointer',
+        fontSize: '13px'
+      });
+      btn.addEventListener('click', () => {
+        this.state.tour_playing = !this.state.tour_playing;
+        btn.textContent = this.state.tour_playing ? '⏸ Pause Guided Tour' : '▶ Resume Guided Tour';
+        if (this.tourBanner) {
+          this.tourBanner.style.opacity = this.state.tour_playing ? '1' : '0.6';
+        }
+      });
+      anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+    }
   },
   buildScene() {
     // Clear previous content
@@ -2185,8 +2269,28 @@ modules.push({
     this.updateHUD(pi0, pi1, k0, k1, k2, k3);
   },
   tick(dt) {
+    if (this.state.tour_playing && this.tourSteps) {
+      const step = this.tourSteps[this.state.tour_idx];
+      this.state.tour_elapsed += dt;
+      const t = Math.min(this.state.tour_elapsed / step.dur, 1);
+      const easeT = Math.min(t * 2, 1);
+      const smooth = 0.5 - 0.5 * Math.cos(Math.PI * easeT);
+
+      for (const k of ['re_pi0', 'im_pi0', 're_pi1', 'im_pi1', 'spin_speed']) {
+        const val = this.state.tour_from[k] + (step.vals[k] - this.state.tour_from[k]) * smooth;
+        this.state[k] = val;
+        const el = document.getElementById(k);
+        if (el) el.value = val;
+      }
+      if (this.tourBanner) this.tourBanner.innerHTML = step.text;
+
+      if (t >= 1) {
+        this.state.tour_from = { ...step.vals };
+        this.state.tour_idx = (this.state.tour_idx + 1) % this.tourSteps.length;
+        this.state.tour_elapsed = 0;
+      }
+    }
     this.state.time += dt * this.state.spin_speed;
-    // Auto-rotate phase visualization
     this.state.phase += dt * this.state.spin_speed;
     this.update();
   },
