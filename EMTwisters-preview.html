@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.200911">
+  <meta name="app-version" content="2026.12.28.220235">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2143,9 +2143,20 @@ modules.push({
         this.state.tour_playing = !this.state.tour_playing;
         btn.textContent = this.state.tour_playing ? '⏸ Pause Guided Tour' : '▶ Resume Guided Tour';
         if (this.tourBanner) {
-          this.tourBanner.style.opacity = this.state.tour_playing ? '1' : '0.6';
+          this.tourBanner.style.display = this.state.tour_playing ? 'block' : 'none';
         }
       });
+      // Hide banner when switching away from Module 2
+      const modSelect = document.querySelector('select');
+      if (modSelect && !modSelect._tourBound) {
+        modSelect._tourBound = true;
+        modSelect.addEventListener('change', () => {
+          const b = document.getElementById('spinor-tour-banner');
+          if (b && !modSelect.value.includes('2') && !modSelect.selectedOptions[0]?.text.startsWith('2.')) {
+            b.style.display = 'none';
+          }
+        });     
+      }
       anchor.parentElement.insertBefore(btn, anchor.nextSibling);
     }
   },
@@ -2317,6 +2328,9 @@ modules.push({
     this.state.time += dt * this.state.spin_speed * 0.5;
     this.state.phase += dt * this.state.spin_speed * 0.5;
     this.update();
+  },
+  dispose() {
+    if (this.tourBanner) this.tourBanner.style.display = 'none';
   },
   drawChart(pi0, pi1) {
     const ctx = this.chartCtx;
