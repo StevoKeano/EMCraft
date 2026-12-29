@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.195519">
+  <meta name="app-version" content="2026.12.28.200911">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2297,12 +2297,21 @@ modules.push({
         const el = document.getElementById(k);
         if (el) el.value = val;
       }
-      if (this.tourBanner) this.tourBanner.innerHTML = step.text;
+      const flagDeg = Math.round(((2 * (this.state.phase || 0) * 180 / Math.PI) % 720 + 720) % 720);
+      const spinDeg = Math.round(flagDeg / 2);
+      const colorNote = flagDeg >= 360
+        ? '<span style="color:#ff6b81">● Red = 360°–720° (spinor −π, flipped)</span>'
+        : '<span style="color:#7fd1ff">● Blue = 0°–360° (spinor +π, original)</span>';
+      if (this.tourBanner) {
+        this.tourBanner.innerHTML =
+          `${step.text}<br><span style="font-size:12px;opacity:.9">Flag: <b>${flagDeg}°</b> / 720° &nbsp;|&nbsp; Spinor: <b>${spinDeg}°</b> &nbsp;|&nbsp; ${colorNote}</span>`;
+      }
 
       if (t >= 1) {
         this.state.tour_from = { ...step.vals };
         this.state.tour_idx = (this.state.tour_idx + 1) % this.tourSteps.length;
         this.state.tour_elapsed = 0;
+        this.state.phase = 0;
       }
     }
     this.state.time += dt * this.state.spin_speed * 0.5;
