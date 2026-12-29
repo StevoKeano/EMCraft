@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.193907">
+  <meta name="app-version" content="2026.12.28.195519">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2183,6 +2183,7 @@ modules.push({
       new THREE.WireframeGeometry(planeGeo),
       new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.75 })
     );
+    this.flagPlaneWire = planeWire;
     this.flagPlaneGroup.add(planeWire);
 
     const flagEdgeArrow = new THREE.ArrowHelper(
@@ -2248,12 +2249,22 @@ modules.push({
     this.flagpoleArrow.setDirection(kDir);
     this.flagpoleArrow.setLength(3, 0.4, 0.2);
 
+    const phi = st.phase || 0;
+    const flagDeg = ((2 * phi * 180 / Math.PI) % 720 + 720) % 720;
+    const isFlipped = flagDeg >= 360; // true on 360°–720° (spinor is -π)
+
     // Flag plane: perpendicular to the light ray, rotated by 2*phase
     if (st.show_flagplane) {
       this.flagPlaneGroup.visible = true;
       this.flagPlaneGroup.position.copy(kDir.clone().multiplyScalar(2));
       this.flagPlaneGroup.lookAt(kDir.clone().multiplyScalar(5));
-      this.flagPlaneGroup.rotateZ(2 * (st.phase || 0));
+      this.flagPlaneGroup.rotateZ(2 * phi);
+      if (this.flagPlaneMesh && this.flagPlaneMesh.material) {
+        this.flagPlaneMesh.material.color.setHex(isFlipped ? 0xff4d6d : 0x44aaff);
+      }
+      if (this.flagPlaneWire && this.flagPlaneWire.material) {
+        this.flagPlaneWire.material.color.setHex(isFlipped ? 0xff6b81 : 0x7fd1ff);
+      }
     } else {
       this.flagPlaneGroup.visible = false;
     }
@@ -2264,8 +2275,12 @@ modules.push({
     // Spinor sphere position
     this.spinorSphere.position.copy(kDir.clone().multiplyScalar(0.5));
 
-    // Draw 2D chart
-    this.drawChart(pi0, pi1);
+    // Rotate 2D Argand dials by e^(i*phi) so they orbit at half the flag's speed
+    const c = Math.cos(phi), s = Math.sin(phi);
+    const rotPi0 = { re: pi0.re * c - pi0.im * s, im: pi0.re * s + pi0.im * c };
+    const rotPi1 = { re: pi1.re * c - pi1.im * s, im: pi1.re * s + pi1.im * c };
+    this.drawChart(rotPi0, rotPi1);
+
     this.updateHUD(pi0, pi1, k0, k1, k2, k3);
   },
   tick(dt) {
