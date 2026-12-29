@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.184731">
+  <meta name="app-version" content="2026.12.28.185530">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2158,12 +2158,14 @@ modules.push({
     const k2 = -2 * cross_im;
 
     const kLen = Math.sqrt(k1*k1 + k2*k2 + k3*k3) || 0.001;
-    // Project onto the future light cone surface (slope = radius 3 / height 4 = 0.75)
+    // True (k1, k0, k2) light-cone projection (slope = radius 3 / height 4 = 0.75)
     const coneSlope = 3 / 4;
-    const hLen = Math.hypot(k1, k2);
-    const kDir = hLen > 1e-6
-      ? new THREE.Vector3((k1 / hLen) * coneSlope, 1, (k2 / hLen) * coneSlope).normalize()
-      : new THREE.Vector3(coneSlope, 1, 0).normalize();
+    const safeK0 = k0 > 1e-6 ? k0 : 1e-6;
+    const kDir = new THREE.Vector3(
+      (k1 / safeK0) * coneSlope,
+      1,
+      (k2 / safeK0) * coneSlope
+    ).normalize();
 
     // Update flagpole arrow (rides directly along the future light cone)
     this.flagpoleArrow.setDirection(kDir);
