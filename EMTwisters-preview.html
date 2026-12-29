@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.183110">
+  <meta name="app-version" content="2026.12.28.183838">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2088,14 +2088,29 @@ modules.push({
     this.flagpoleArrow = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(0,0,0), 3, 0x7fd1ff, 0.4, 0.2);
     content.add(this.flagpoleArrow);
 
-    // Flag plane (two vectors spanning the plane)
+    // Flag plane (translucent surface + grid + edge vector so rotation is clearly visible)
     this.flagPlaneGroup = new THREE.Group();
     const planeGeo = new THREE.PlaneGeometry(2, 2, 4, 4);
     const planeMat = new THREE.MeshBasicMaterial({ color: 0x44aaff, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
     this.flagPlaneMesh = new THREE.Mesh(planeGeo, planeMat);
     this.flagPlaneGroup.add(this.flagPlaneMesh);
-    content.add(this.flagPlaneGroup);
 
+    const planeWire = new THREE.LineSegments(
+      new THREE.WireframeGeometry(planeGeo),
+      new THREE.LineBasicMaterial({ color: 0x7fd1ff, transparent: true, opacity: 0.75 })
+    );
+    this.flagPlaneGroup.add(planeWire);
+
+    const flagEdgeArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(0, 0, 0),
+      1.25,
+      0xffdd44,
+      0.28,
+      0.16
+    );
+    this.flagPlaneGroup.add(flagEdgeArrow);
+    content.add(this.flagPlaneGroup);
     // Spinor phase indicator sphere
     const sphereGeo = new THREE.SphereGeometry(0.15, 16, 16);
     const sphereMat = new THREE.MeshBasicMaterial({ color: 0xffdd44 });
