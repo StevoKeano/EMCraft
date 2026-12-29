@@ -248,7 +248,7 @@ body.panel-open #canvasLegend, .panel.open ~ #canvasLegend{left:min(340px, calc(
 #canvasLegend:empty{display:none!important}
 .lg-note{opacity:.75;font-size:10px;margin:2px 0 6px;color:#9cb6d6}
 </style>
-  <meta name="app-version" content="2026.12.28.134909">
+  <meta name="app-version" content="2026.12.28.183110">
 <style id="emcraftCircleIconsStyle">
   a.info-circle-link, a.home-circle-link {
     display: inline-flex !important;
@@ -2156,10 +2156,10 @@ modules.push({
       this.flagPlaneGroup.visible = true;
       this.flagPlaneGroup.position.copy(kDir.clone().multiplyScalar(2));
       this.flagPlaneGroup.lookAt(kDir.clone().multiplyScalar(5));
+      this.flagPlaneGroup.rotateZ(2 * (st.phase || 0));
     } else {
       this.flagPlaneGroup.visible = false;
     }
-
     // Light cone visibility
     this.lightconeGroup.visible = st.show_lightcone;
 
