@@ -1,22 +1,28 @@
 {
-  "generated_at": "2026-12-29T07:30:01-06:00",
+  "generated_at": "2026-12-30T07:30:01-06:00",
   "local_stats": {
     "session_dbs": 0,
     "compression_ratio": 0.0,
     "indexed_documents": 0,
     "logged_events": 0,
-    "raw_bytes": 63,
+    "raw_bytes": 0,
     "returned_bytes": 0,
-    "saved_bytes": 63,
-    "reduction_pct": 100.0,
+    "saved_bytes": 0,
+    "reduction_pct": 0.0,
     "source": "live_api",
     "recent_events": []
   },
   "upstream": {
     "baseline_sha": "f9c55474ebf4",
-    "head_sha": "7477d88f8c48",
+    "head_sha": "a83ffa2990c9",
     "in_sync": false,
     "pending_commits": [
+      "a83ffa2 docs(readme): update stats, star chart and npm downloads grid",
+      "38b8244 data: adoption history for 2026-12-30",
+      "adf7c3c docs(readme): update stats, star chart and npm downloads grid",
+      "69f916e data: adoption history for 2026-12-29",
+      "0d77bee fix(replace): a websearch is cut by what it searched, and the handle hint names only words ctx_search ranks by (#1667, #1668)",
+      "98a3e08 test: a websearch replace queries what was searched, and the handle hint holds no stopwords or one-letter words",
       "7477d88 docs(readme): update stats, star chart and npm downloads grid",
       "95b5c60 data: adoption history for 2026-12-28",
       "425b3c7 fix(omp): the state of a bash run costs no output line of the preview and shows once (#1661)",
@@ -60,13 +66,7 @@
       "3219923 test(policy): red for Bash rules that miss exec, eval, shells fed on stdin, $'...', variables, find -exec, git -c, PowerShell rules and run.mjs calls",
       "5baa06e fix(policy): read managed settings first, the started folder's project rules, and fail closed on a bad file under REQUIRE_SECURITY",
       "44d97f5 test(policy): red for managed settings, the started folder's project rules and one bad file under REQUIRE_SECURITY",
-      "6bdc7ff fix(policy): Read rules follow links, read /path from the settings root, fold case on macOS and Windows, take bare tool names and [...] classes",
-      "1dc38ac test(policy): red for Read rules that miss links, settings-root /path, letter case, bare tool names and [...] classes",
-      "2af5d0d test(hooks): the #1648 case names an unquoted path with \"/\" so Windows reads it as the shell does (#1648)",
-      "4b55cf5 fix(pi): tool parameters name no JSON Schema dialect, so a draft-07 Ajv takes the first call (#1649)",
-      "347b492 test(pi): red for Pi tool parameters naming draft 2020-12, which a draft-07 Ajv cannot compile on the first call (#1649)",
-      "89c88f1 docs(install): Claude Code own files pass whole through a Bash cat too (#1648)",
-      "5f68c45 fix(hooks): a Bash cat of an own instruction file reaches the model whole, as a Read does (#1648)"
+      "6bdc7ff fix(policy): Read rules follow links, read /path from the settings root, fold case on macOS and Windows, take bare tool names and [...] classes"
     ],
     "prompt_ready": true,
     "prompt_path": "/tmp/cm_upstream_update.md"
