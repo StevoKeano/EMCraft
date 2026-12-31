@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T07:30:01-06:00",
+  "generated_at": "2026-12-31T07:30:02-06:00",
   "local_stats": {
     "session_dbs": 0,
     "compression_ratio": 0.0,
@@ -14,9 +14,17 @@
   },
   "upstream": {
     "baseline_sha": "f9c55474ebf4",
-    "head_sha": "a83ffa2990c9",
+    "head_sha": "71d4b9596bfe",
     "in_sync": false,
     "pending_commits": [
+      "71d4b95 fix(pi): a nested call (parentToolCallId) returns to its calling tool, so it is not replaced or read-denied (#1674)",
+      "ef5ac67 test(pi): red for #1674 a nested call (parentToolCallId) is replaced and denied as a model call",
+      "44ac988 docs(readme): update stats, star chart and npm downloads grid",
+      "bf29c5e data: adoption history for 2026-12-31",
+      "393dee5 fix(store): a store newer than this build names the update of this copy, not ctx_doctor (#1671)",
+      "c852467 test(store): red for #1671 a store newer than this build says run ctx_doctor, which cannot change it",
+      "e50fccc fix(execute): a job past 600 s can ask for its own timeoutMs, and the TIMEOUT line names that route (#1669)",
+      "dfc1097 test(execute): red for #1669 a job past 600 s has no route that returns its output",
       "a83ffa2 docs(readme): update stats, star chart and npm downloads grid",
       "38b8244 data: adoption history for 2026-12-30",
       "adf7c3c docs(readme): update stats, star chart and npm downloads grid",
@@ -58,15 +66,7 @@
       "8796d75 test(search): red for a stored file that a newer Read deny rule covers and ctx_search and ctx_resume still show",
       "b5e79bc fix(project): contain tool paths to the worktree and the registered worktrees, not every folder next to the repo",
       "ac63053 test(project): red for a containment root that holds every folder next to the repo",
-      "5b16698 fix(policy): WebFetch deny and ask rules apply to ctx_index(url) in the hook and the tool, and to every redirect hop",
-      "d56c4a6 test(policy): red for WebFetch rules that miss ctx_index(url) and its redirect hops",
-      "8fb9393 fix(tools): ctx_execute, ctx_batch and ctx_index apply the deny and ask rules, read a walked file by its checked real path, and fail closed under REQUIRE_SECURITY",
-      "81ea6a5 fix(policy): Bash rules reach exec, eval, shells fed on stdin, $'...', variables, find -exec, git -c, PowerShell code and run.mjs calls",
-      "f2f7bef test(tools): red for tools that check no Bash or ask rule, read a walked file by its link name, and fail open under REQUIRE_SECURITY",
-      "3219923 test(policy): red for Bash rules that miss exec, eval, shells fed on stdin, $'...', variables, find -exec, git -c, PowerShell rules and run.mjs calls",
-      "5baa06e fix(policy): read managed settings first, the started folder's project rules, and fail closed on a bad file under REQUIRE_SECURITY",
-      "44d97f5 test(policy): red for managed settings, the started folder's project rules and one bad file under REQUIRE_SECURITY",
-      "6bdc7ff fix(policy): Read rules follow links, read /path from the settings root, fold case on macOS and Windows, take bare tool names and [...] classes"
+      "5b16698 fix(policy): WebFetch deny and ask rules apply to ctx_index(url) in the hook and the tool, and to every redirect hop"
     ],
     "prompt_ready": true,
     "prompt_path": "/tmp/cm_upstream_update.md"
